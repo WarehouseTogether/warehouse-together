@@ -1,0 +1,120 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "defaultValue": "",
+      "label": "PO Number",
+      "name": "txt_poid",
+      "placeholder": "Enter New Text Field",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "PO Line ID",
+      "name": "txt_PO_Line_ID",
+      "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+      "type": "guid"
+    },
+    {
+      "autoPopulateColumn": "",
+      "autocomplete_search_id": true,
+      "autocomplete_show_id": true,
+      "defaultValue": "",
+      "label": "Product",
+      "lookup_source": "products",
+      "name": "txt_product",
+      "placeholder": "Autocomplete...",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Quantity",
+      "name": "txt_quantity",
+      "placeholder": "Enter New Number Field",
+      "readOnly": false,
+      "required": true,
+      "type": "number",
+      "min": 1,
+      "step": 1
+    },
+    {
+      "button_label": "Add",
+      "id": "action_1745271880374",
+      "name": "button_1745271880374",
+      "placeholder": "Enter New Text Field",
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "purchase_order_lines",
+            "params": {
+              "po_number": {
+                "type": "form_field",
+                "value": "txt_poid"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-orders/{order_id}/lines",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_PO_Line_ID"
+            },
+            "product_id": {
+              "type": "form_field",
+              "value": "txt_product"
+            },
+            "expected_quantity": {
+              "type": "form_field",
+              "value": "txt_quantity"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "txt_poid"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Add PO Line"
+  },
+  "load_sql": "select * from inbound_orders where type = 'PURCHASE_ORDER' and id = :po_number",
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "ui": {
+    "modal_min_width": 500
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

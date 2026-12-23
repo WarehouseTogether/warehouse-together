@@ -1,0 +1,113 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "alias": {
+          "link": "",
+          "sort_order": 8,
+          "title": "alias",
+          "type": "varchar",
+          "visible": false
+        },
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Covered Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "allocation_status": {
+          "link": {
+            "link_page": "orderline_allocation_status",
+            "parameters": {
+              "Order_ID": {
+                "mapping-type": "column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Coverage Status",
+          "type": "text",
+          "visible": true
+        },
+        "creation_date": {
+          "link": "",
+          "sort_order": 6,
+          "title": "creation_date",
+          "type": "timestamp",
+          "visible": true
+        },
+        "customer": {
+          "link": "",
+          "sort_order": 3,
+          "title": "customer",
+          "type": "varchar",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "id",
+          "type": "varchar",
+          "visible": true
+        },
+        "order_quantity": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Order Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "order_type": {
+          "link": "",
+          "sort_order": 5,
+          "title": "order_type",
+          "type": "text",
+          "visible": false
+        },
+        "picked_quantity": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Picked Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "ship_by_date": {
+          "link": "",
+          "sort_order": 7,
+          "title": "ship_by_date",
+          "type": "timestamp",
+          "visible": false
+        },
+        "shipping_address": {
+          "link": "",
+          "sort_order": 4,
+          "title": "shipping_address",
+          "type": "varchar",
+          "visible": false
+        },
+        "unallocated_quantity": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Outstanding Quantity",
+          "type": "int8",
+          "visible": false
+        }
+      },
+      "sql": "WITH active_allocations AS (\n    SELECT\n        a.orderline_id,\n        SUM(a.quantity) AS allocated_quantity\n    FROM allocations a\n    WHERE a.status IN ('ALLOCATED', 'COMMITTED')\n    GROUP BY a.orderline_id\n),\nshipped_quantities AS (\n    SELECT\n        osl.orderline_id,\n        SUM(osl.quantity) AS shipped_quantity\n    FROM outbound_shipment_lines osl\n    WHERE osl.status = 'SHIPPED'\n    GROUP BY osl.orderline_id\n),\npicked_quantities AS (\n    SELECT\n        td.orderline_id,\n        SUM(COALESCE(td.actual_quantity, 0)) AS picked_quantity\n    FROM task_detail td\n    JOIN task_header th ON th.id = td.task_header_id\n    WHERE UPPER(th.task_type) IN ('PICK', 'MULTI_PICK')\n    GROUP BY td.orderline_id\n),\nline_status AS (\n    SELECT\n        o.id,\n        o.alias,\n        o.customer,\n        o.shipping_address,\n        o.ship_by_date,\n        o.creation_date,\n        o.order_type,\n        ol.fulfilment_quantity AS order_quantity,\n        LEAST(\n            ol.fulfilment_quantity,\n            COALESCE(aa.allocated_quantity, 0) + COALESCE(sq.shipped_quantity, 0)\n        ) AS covered_quantity,\n        LEAST(\n            ol.fulfilment_quantity,\n            GREATEST(COALESCE(pq.picked_quantity, 0), COALESCE(sq.shipped_quantity, 0))\n        ) AS picked_quantity\n    FROM orders o\n    JOIN orderlines ol ON ol.order_id = o.id\n    LEFT JOIN active_allocations aa ON aa.orderline_id = ol.id\n    LEFT JOIN shipped_quantities sq ON sq.orderline_id = ol.id\n    LEFT JOIN picked_quantities pq ON pq.orderline_id = ol.id\n    WHERE o.alias LIKE :status_code\n),\norder_status AS (\n    SELECT\n        ls.id,\n        ls.alias,\n        ls.customer,\n        ls.shipping_address,\n        ls.ship_by_date,\n        ls.creation_date,\n        ls.order_type,\n        SUM(ls.order_quantity) AS order_quantity,\n        SUM(ls.covered_quantity) AS allocated_quantity,\n        SUM(ls.picked_quantity) AS picked_quantity\n    FROM line_status ls\n    GROUP BY\n        ls.id,\n        ls.alias,\n        ls.customer,\n        ls.shipping_address,\n        ls.ship_by_date,\n        ls.creation_date,\n        ls.order_type\n)\nSELECT\n    os.id,\n    os.alias,\n    os.customer,\n    os.shipping_address,\n    os.ship_by_date,\n    os.creation_date,\n    os.order_type,\n    os.order_quantity,\n    os.allocated_quantity,\n    os.order_quantity - os.allocated_quantity AS unallocated_quantity,\n    os.picked_quantity,\n    CASE\n        WHEN os.allocated_quantity = 0 THEN 'Unallocated'\n        WHEN os.allocated_quantity < os.order_quantity THEN 'Partially Allocated'\n        ELSE 'Fully Covered'\n    END AS allocation_status\nFROM order_status os\n"
+    }
+  },
+  "header": {
+    "header_text": "View order quantity covered by active allocations or completed shipments",
+    "title": "Order Allocation Status"
+  },
+  "parameters": {
+    "status_code": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    }
+  }
+}

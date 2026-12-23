@@ -1,0 +1,135 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "New Lookup Source"
+  },
+  "parameters": {},
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "maxlength": 200,
+      "placeholder": "products"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text"
+    },
+    {
+      "name": "sql_query",
+      "label": "SQL Query",
+      "type": "code",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "defaultValue": "SELECT\n  id AS value,\n  name AS label\nFROM wms.products\nWHERE name ILIKE :term_prefix\nORDER BY name"
+    },
+    {
+      "name": "min_term_length",
+      "label": "Min Term",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "defaultValue": 0
+    },
+    {
+      "name": "default_limit",
+      "label": "Default Limit",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 1000,
+      "defaultValue": 20
+    },
+    {
+      "name": "max_limit",
+      "label": "Max Limit",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 1000,
+      "defaultValue": 100
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout ms",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "defaultValue": 1500
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "type": "button",
+      "name": "btn_create",
+      "id": "btn_create",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/engine/lookup-sources",
+          "json_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "sql_query": {
+              "type": "form_field",
+              "value": "sql_query"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            },
+            "min_term_length": {
+              "type": "form_field",
+              "value": "min_term_length"
+            },
+            "default_limit": {
+              "type": "form_field",
+              "value": "default_limit"
+            },
+            "max_limit": {
+              "type": "form_field",
+              "value": "max_limit"
+            },
+            "timeout_ms": {
+              "type": "form_field",
+              "value": "timeout_ms"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Lookup source {result.data.code} created"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

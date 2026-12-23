@@ -1,0 +1,50 @@
+{
+  "type": "workbench",
+  "header": {
+    "title": "Data Automation"
+  },
+  "parameters": {
+    "trigger_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Automation trigger to edit"
+    }
+  },
+  "workbench": {
+    "form": {
+      "page": "admin_automation_edit",
+      "title": "Automation",
+      "parameters": {
+        "trigger_id": {
+          "type": "url_param",
+          "value": "trigger_id"
+        }
+      }
+    },
+    "table": {
+      "page": "admin_automation_functions",
+      "title": "Automation Functions",
+      "show_actions": true,
+      "parameters": {
+        "trigger_id": {
+          "type": "url_param",
+          "value": "trigger_id"
+        }
+      }
+    },
+    "validation": {
+      "source": "form_load",
+      "child": "form",
+      "field": "trigger_id",
+      "matches_parent_parameter": "trigger_id",
+      "message": "Data automation was not found. Open it from Data Automations."
+    },
+    "layout": {
+      "desktop": "rows",
+      "form_width": "medium",
+      "section_style": "flat",
+      "form_content_width": "full",
+      "show_section_headers": true
+    }
+  }
+}

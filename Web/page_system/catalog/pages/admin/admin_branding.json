@@ -1,0 +1,65 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Branding",
+    "header_text": "The logo shown in the app header and on the sign-in page."
+  },
+  "parameters": {},
+  "load_sql": "SELECT (SELECT value FROM engine.global_settings WHERE key = 'branding_logo_url') AS logo_url",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "value",
+      "label": "Logo URL",
+      "autoPopulateColumn": "logo_url",
+      "placeholder": "https://..."
+    },
+    {
+      "type": "image",
+      "label": "Preview",
+      "source_field": "value"
+    },
+    {
+      "button_label": "Save",
+      "id": "btn_save_branding",
+      "name": "btn_save_branding",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/gui/admin/settings",
+          "json_mapping": {
+            "key": {
+              "type": "literal",
+              "value": "branding_logo_url"
+            },
+            "value": {
+              "type": "form_field",
+              "value": "value"
+            },
+            "description": {
+              "type": "literal",
+              "value": "URL for app header logo"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Saved"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

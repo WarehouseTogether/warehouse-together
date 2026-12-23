@@ -1,0 +1,248 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "First day",
+      "default": "today",
+      "sort_order": 1
+    },
+    "days": {
+      "type": "integer",
+      "label": "Days",
+      "default": 7,
+      "options": [
+        {
+          "value": 7,
+          "label": "1 week"
+        },
+        {
+          "value": 14,
+          "label": "2 weeks"
+        }
+      ],
+      "sort_order": 2
+    },
+    "hours": {
+      "type": "string",
+      "label": "Working hours per person",
+      "default": "7",
+      "options": [
+        {
+          "value": "5",
+          "label": "5 hours a person"
+        },
+        {
+          "value": "6",
+          "label": "6 hours a person"
+        },
+        {
+          "value": "6.5",
+          "label": "6.5 hours a person"
+        },
+        {
+          "value": "7",
+          "label": "7 hours a person"
+        },
+        {
+          "value": "7.5",
+          "label": "7.5 hours a person"
+        },
+        {
+          "value": "8",
+          "label": "8 hours a person"
+        },
+        {
+          "value": "10",
+          "label": "10 hours a person"
+        },
+        {
+          "value": "12",
+          "label": "12 hours a person"
+        }
+      ],
+      "sort_order": 3
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH input AS (SELECT coalesce(CAST(:day AS date),current_date) first_day,coalesce(CAST(nullif(CAST(:days AS text),'') AS integer),7) days),\n late AS (SELECT dispatch_by::date AS day,bool_or(pick_minutes_late>=0.5) pick,bool_or(pack_minutes_late>=0.5) pack FROM input CROSS JOIN LATERAL wms.planning_deadlines(first_day+days-1) WHERE timing='DUE' GROUP BY 1)\nSELECT p.day||':'||activity_code id,to_char(p.day,'Dy DD Mon') day_label,activity,CASE WHEN missing_standards THEN 'SETUP' WHEN short_hours>0 THEN 'SHORT' WHEN CASE activity_code WHEN 'PICK' THEN l.pick WHEN 'PACK' THEN l.pack END THEN 'LATE' WHEN needed_hours=0 THEN 'NONE' ELSE 'COVERED' END status,\n needed_hours,assigned_hours,short_hours,people_needed,assigned_people,people_short,p.day,activity_code\n FROM input CROSS JOIN LATERAL wms.planning_staffing(first_day,days,coalesce(CAST(nullif(CAST(:hours AS text),'') AS numeric),7)) p LEFT JOIN late l ON l.day=p.day ORDER BY p.day,activity",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "day_label": {
+          "type": "text",
+          "visible": true,
+          "title": "Day",
+          "sort_order": 2,
+          "sort_by": "day"
+        },
+        "activity": {
+          "type": "text",
+          "visible": true,
+          "title": "Activity",
+          "sort_order": 3
+        },
+        "status": {
+          "type": "text",
+          "visible": true,
+          "title": "Status",
+          "display_type": "status",
+          "status_values": {
+            "COVERED": {
+              "label": "Covered",
+              "severity": "success"
+            },
+            "SHORT": {
+              "label": "Short",
+              "severity": "danger"
+            },
+            "SETUP": {
+              "label": "Set up standards",
+              "severity": "warning"
+            },
+            "NONE": {
+              "label": "Nothing left to do",
+              "severity": "neutral"
+            },
+            "LATE": {
+              "label": "Enough hours, but late for a collection",
+              "severity": "warning"
+            }
+          },
+          "sort_order": 4
+        },
+        "people_short": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Extra people needed",
+          "display_type": "number",
+          "sort_order": 5
+        },
+        "people_needed": {
+          "type": "numeric",
+          "visible": true,
+          "title": "People needed",
+          "display_type": "number",
+          "sort_order": 6
+        },
+        "assigned_people": {
+          "type": "numeric",
+          "visible": true,
+          "title": "People assigned",
+          "display_type": "number",
+          "sort_order": 7
+        },
+        "needed_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours needed",
+          "display_type": "number",
+          "decimal_places": 1,
+          "sort_order": 8
+        },
+        "assigned_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours assigned",
+          "display_type": "number",
+          "decimal_places": 1,
+          "sort_order": 9
+        },
+        "short_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours short",
+          "display_type": "number",
+          "decimal_places": 1,
+          "sort_order": 10
+        },
+        "day": {
+          "type": "text",
+          "visible": false,
+          "title": "Day",
+          "sort_order": 11
+        },
+        "activity_code": {
+          "type": "text",
+          "visible": false,
+          "title": "Activity code",
+          "sort_order": 12
+        }
+      },
+      "buttons": {
+        "cover": {
+          "title": "Find cover",
+          "link": {
+            "link_page": "planning_cover",
+            "open_mode": "direct",
+            "parameters": {
+              "activity": {
+                "type": "table_column",
+                "value": "activity_code"
+              },
+              "day": {
+                "type": "table_column",
+                "value": "day"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "hourly": {
+          "title": "Hourly detail",
+          "link": {
+            "link_page": "planning_capacity",
+            "open_mode": "direct",
+            "parameters": {
+              "day": {
+                "type": "table_column",
+                "value": "day"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2
+        },
+        "rota": {
+          "title": "Show rota",
+          "link": {
+            "link_page": "planning_rota",
+            "open_mode": "direct",
+            "parameters": {
+              "date": {
+                "type": "table_column",
+                "value": "day"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 3
+        },
+        "dispatch": {
+          "title": "Dispatch coverage",
+          "link": {
+            "link_page": "planning_deadlines",
+            "open_mode": "direct",
+            "parameters": {
+              "day": {
+                "type": "table_column",
+                "value": "day"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 4
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Staffing plan"
+  }
+}

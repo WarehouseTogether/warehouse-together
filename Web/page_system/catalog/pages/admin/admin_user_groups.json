@@ -1,0 +1,145 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Permission Groups"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  r.id,\n  r.name,\n  CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END AS permission_group,\n  r.description,\n  COUNT(ru.user_id) AS user_count,\n  (r.name IN ('admin', 'superuser', 'operative', 'stock_control')) AS is_builtin\nFROM public.role AS r\nLEFT JOIN public.roles_users AS ru ON ru.role_id = r.id\nGROUP BY r.id, r.name, r.description\nORDER BY permission_group",
+      "columns": {
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "ID",
+          "type": "int4",
+          "visible": false
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Name",
+          "type": "text",
+          "visible": false
+        },
+        "permission_group": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Group",
+          "type": "text",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "user_count": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Users",
+          "type": "int8",
+          "visible": true
+        },
+        "is_builtin": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Built In",
+          "type": "bool",
+          "visible": true
+        }
+      },
+      "buttons": {
+        "btn_add_group": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "admin_user_group_add",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "New Group",
+          "icon": "mdi-plus"
+        },
+        "btn_edit_group": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "admin_user_group_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "role_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit",
+          "icon": "mdi-pencil"
+        },
+        "btn_group_members": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "admin_user_group_members",
+            "open_mode": "side",
+            "parameters": {
+              "role_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Users",
+          "icon": "mdi-account-multiple"
+        },
+        "btn_delete_group": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 4,
+          "title": "Delete",
+          "colour": "#dc2626",
+          "disabled_when": {
+            "any": [
+              {
+                "source": "row",
+                "field": "is_builtin",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "source": "row",
+                "field": "user_count",
+                "op": "gt",
+                "value": 0
+              }
+            ]
+          },
+          "disabled_reason": "Built-in groups and groups with users can't be deleted.",
+          "action": {
+            "type": "operation",
+            "operation": "users.delete_group",
+            "selection": "single",
+            "input": {
+              "role_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "confirm": "Delete the permission group \"{row.permission_group}\"?",
+            "on_success": {
+              "refresh": "table",
+              "message": "Group deleted"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "permission_group",
+        "description"
+      ]
+    }
+  }
+}

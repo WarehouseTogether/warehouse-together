@@ -1,0 +1,104 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Validate and activate profile",
+    "header_text": "Checks all questions, choices, conditions, destinations and outcome definitions before activation. If validation fails, return to the steps list to correct the profile."
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "instructions",
+      "text": "Checks all questions, choices, conditions, destinations and outcome definitions before activation. If validation fails, return to the steps list to correct the profile.",
+      "alertType": "info"
+    },
+    {
+      "name": "id",
+      "label": "Profile code",
+      "type": "text",
+      "autoPopulateColumn": "id",
+      "readOnly": true
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "autoPopulateColumn": "name",
+      "readOnly": true
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "autoPopulateColumn": "description",
+      "readOnly": true
+    },
+    {
+      "name": "steps",
+      "label": "Steps",
+      "type": "hidden",
+      "autoPopulateColumn": "steps"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Validate and activate",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/inspections/profiles",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "id"
+            },
+            "name": {
+              "type": "form_field",
+              "value": "name"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "steps": {
+              "type": "form_field",
+              "value": "steps"
+            },
+            "active": {
+              "type": "literal",
+              "value": true
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inspection_configuration",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT p.id,p.name,p.description,COALESCE((SELECT jsonb_agg(jsonb_build_object('step_code',s.step_code,'sequence',s.sequence,'step_type',s.step_type,'label',s.label,'configuration',s.configuration,'run_when',s.run_when) ORDER BY s.sequence) FROM wms.inspection_profile_steps s WHERE s.inspection_profile_id=p.id),'[]'::jsonb) AS steps FROM wms.inspection_profiles p WHERE p.id=:profile_id",
+  "parameters": {
+    "profile_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

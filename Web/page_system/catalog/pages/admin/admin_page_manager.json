@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Page Manager"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "page_manager"
+  }
+}

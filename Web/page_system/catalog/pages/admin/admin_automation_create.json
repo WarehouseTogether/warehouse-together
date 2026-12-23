@@ -1,0 +1,157 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Create Data Automation"
+  },
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "name": "name",
+      "label": "Display name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "trigger_name",
+      "label": "Automation identifier",
+      "type": "text",
+      "required": false,
+      "placeholder": "Leave blank to generate from timing, table and events"
+    },
+    {
+      "name": "table_name",
+      "label": "Table name",
+      "type": "text",
+      "required": true,
+      "placeholder": "wms.inventory"
+    },
+    {
+      "name": "timing",
+      "label": "Timing",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "BEFORE",
+          "label": "BEFORE"
+        },
+        {
+          "value": "AFTER",
+          "label": "AFTER"
+        }
+      ],
+      "defaultValue": "AFTER"
+    },
+    {
+      "name": "events",
+      "label": "Events",
+      "type": "select",
+      "multiple": true,
+      "required": true,
+      "options": [
+        {
+          "value": "INSERT",
+          "label": "INSERT"
+        },
+        {
+          "value": "UPDATE",
+          "label": "UPDATE"
+        },
+        {
+          "value": "DELETE",
+          "label": "DELETE"
+        }
+      ],
+      "defaultValue": [
+        "INSERT",
+        "UPDATE"
+      ]
+    },
+    {
+      "name": "function_parameters",
+      "label": "Function parameters",
+      "type": "text",
+      "placeholder": "Leave blank for NEW.id (OLD.id when DELETE is ticked)"
+    },
+    {
+      "type": "alert",
+      "name": "parameters_help",
+      "alertType": "info",
+      "text": "Use NEW.* for INSERT/UPDATE and OLD.* for DELETE (these values are passed to your SQL function)."
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea"
+    },
+    {
+      "name": "display_weight",
+      "label": "Display weight",
+      "type": "text"
+    },
+    {
+      "type": "button",
+      "name": "btn_create",
+      "id": "btn_create",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT\n  COALESCE(NULLIF(btrim(:trigger_name), ''),\n    regexp_replace(lower(concat_ws('_', 'data_auto', btrim(:timing), btrim(:table_name),\n      NULLIF(array_to_string(CAST(:events AS text[]), '_'), ''))), '[^a-z0-9_]', '_', 'g')) AS trigger_name,\n  array_to_string(CAST(:events AS text[]), ',') AS events,\n  COALESCE(NULLIF(btrim(:function_parameters), ''),\n    CASE WHEN 'DELETE' = ANY(CAST(:events AS text[])) THEN 'OLD.id' ELSE 'NEW.id' END) AS function_parameters",
+        "request": {
+          "method": "POST",
+          "url": "/gui/admin/automations/triggers",
+          "json_mapping": {
+            "name": {
+              "type": "form_field",
+              "value": "name"
+            },
+            "table_name": {
+              "type": "form_field",
+              "value": "table_name"
+            },
+            "timing": {
+              "type": "form_field",
+              "value": "timing"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "display_weight": {
+              "type": "form_field",
+              "value": "display_weight"
+            },
+            "events": {
+              "type": "action_result",
+              "value": "events"
+            },
+            "trigger_name": {
+              "type": "action_result",
+              "value": "trigger_name"
+            },
+            "function_parameters": {
+              "type": "action_result",
+              "value": "function_parameters"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Data automation created"
+        }
+      }
+    }
+  ]
+}

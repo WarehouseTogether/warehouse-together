@@ -1,0 +1,119 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "New Search Source"
+  },
+  "parameters": {},
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "maxlength": 200,
+      "placeholder": "items"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text"
+    },
+    {
+      "name": "result_type",
+      "label": "Result Type",
+      "type": "text",
+      "required": true,
+      "maxlength": 100,
+      "placeholder": "Item, Shipment, Order",
+      "defaultValue": "Item"
+    },
+    {
+      "name": "target_page",
+      "label": "Target Page",
+      "type": "model_select",
+      "lookup_source": "pages",
+      "required": true,
+      "placeholder": "Select a page...",
+      "defaultValue": "edit_item"
+    },
+    {
+      "name": "min_term_length",
+      "label": "Min Chars",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 100,
+      "defaultValue": 2
+    },
+    {
+      "name": "max_results",
+      "label": "Max Results",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 20,
+      "defaultValue": 1
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout ms",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "defaultValue": 1500
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "name": "param_mapping",
+      "label": "Parameter Mapping JSON",
+      "type": "code",
+      "language": "json",
+      "rows": 6,
+      "placeholder": "{\"item_id\": \"product_id\"}",
+      "defaultValue": "{\n  \"item_id\": \"product_id\"\n}",
+      "help": "Map target page parameters to SQL result columns, for example {\"item_id\": \"product_id\"}."
+    },
+    {
+      "name": "sql_query",
+      "label": "SQL Query",
+      "type": "code",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "defaultValue": "SELECT\n  id AS product_id,\n  description AS title,\n  id AS subtitle\nFROM wms.products\nWHERE id ILIKE :term_prefix\n   OR description ILIKE :term_like\nORDER BY\n  CASE WHEN id ILIKE :term_prefix THEN 0 ELSE 1 END,\n  description",
+      "help": "Use :term, :term_prefix, and :term_like. Return title, optional subtitle/badge, and mapped parameter columns."
+    },
+    {
+      "type": "button",
+      "name": "btn_create",
+      "id": "btn_create",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "operation",
+        "operation": "sources.search_create",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Search source {result.code} created"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

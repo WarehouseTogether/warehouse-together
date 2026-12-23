@@ -1,0 +1,81 @@
+# Push a tag such as v0.1.0 to test, publish and deploy that version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag, VERSION and CHANGELOG agree
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          grep -qF "## [$(cat VERSION)]" CHANGELOG.md
+
+  checks:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the package
+        run: |
+          python3 deployment/package_release.py
+          name="warehouse-together-$(cat VERSION).tar.gz"
+          mkdir release
+          mv output/*-candidate.tar.gz "release/$name"
+          (cd release && sha256sum "$name" > "$name.sha256")
+          # This version's section of the changelog becomes the release notes.
+          awk -v heading="## [$(cat VERSION)]" 'index($0, "## [") == 1 {on = index($0, heading) == 1; next} on' CHANGELOG.md > notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+
+  demo:
+    needs: publish
+    if: ${{ vars.DEMO_HOST != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: demo
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Send the package to the demo server
+        env:
+          DEMO_HOST: ${{ vars.DEMO_HOST }}
+          DEMO_USER: ${{ vars.DEMO_USER }}
+          DEMO_KNOWN_HOSTS: ${{ vars.DEMO_KNOWN_HOSTS }}
+          DEMO_SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEMO_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077 && printf '%s\n' "$DEMO_SSH_KEY" > ~/.ssh/demo)
+          # This key can only run deployment/demo/receive-release.sh, which reads the package from here.
+          ssh -i ~/.ssh/demo -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$DEMO_USER@$DEMO_HOST" < warehouse-together-*.tar.gz
+      - name: Check the public site
+        env:
+          DEMO_HOST: ${{ vars.DEMO_HOST }}
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "https://$DEMO_HOST/health" | tee health.json
+          test "v$(jq -r .version health.json)" = "$GITHUB_REF_NAME"

@@ -1,0 +1,137 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "create_asn": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_inbound_asn",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Create Inbound ASN"
+        },
+        "view_contents": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inbound_shipment_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "reference": {
+                "type": "table_column",
+                "value": "reference"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 2,
+          "title": "View ASN Lines"
+        }
+      },
+      "columns": {
+        "client": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "container_numbers": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Container Numbers",
+          "type": "text",
+          "visible": true
+        },
+        "containerized_lines": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Containerized Lines",
+          "type": "int8",
+          "visible": false
+        },
+        "receivable_lines": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Receivable Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "completed_containers": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Completed Containers",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Shipment ID",
+          "type": "varchar",
+          "visible": false
+        },
+        "num_shipment_lines": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Shipment Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "planned_start_at": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Planned Start",
+          "type": "datetime",
+          "visible": true
+        },
+        "reference": {
+          "link": {
+            "link_page": "inbound_shipment_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "reference": {
+                "mapping-type": "column",
+                "value": "reference"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Shipment Reference",
+          "type": "varchar",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "total_expected_quantity": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Total Expected Units",
+          "type": "int8",
+          "visible": true
+        },
+        "type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Type",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    i.id,\n    i.reference,\n    COALESCE(c.name, i.client_id) AS client,\n    i.type,\n    i.status,\n    i.planned_start_at,\n    COUNT(l.id) AS num_shipment_lines,\n    COUNT(NULLIF(BTRIM(l.container_number), '')) AS containerized_lines,\n    COUNT(*) FILTER (WHERE l.status IN ('OPEN', 'PARTIALLY_RECEIVED')) AS receivable_lines,\n    STRING_AGG(DISTINCT BTRIM(l.container_number), ', ' ORDER BY BTRIM(l.container_number)) FILTER (WHERE NULLIF(BTRIM(l.container_number), '') IS NOT NULL) AS container_numbers,\n    STRING_AGG(DISTINCT BTRIM(l.container_number), ', ' ORDER BY BTRIM(l.container_number)) FILTER (WHERE l.status = 'CLOSED') AS completed_containers,\n    COALESCE(SUM(l.expected_quantity), 0) AS total_expected_quantity\nFROM inbound_shipments i\nLEFT JOIN inbound_shipment_lines l ON i.id = l.inbound_shipment_id\nLEFT JOIN clients c ON c.id = i.client_id\nWHERE UPPER(COALESCE(i.type, '')) = 'ASN'\nGROUP BY i.id, i.reference, c.name, i.client_id, i.type, i.status, i.planned_start_at\nORDER BY i.planned_start_at NULLS LAST, i.reference",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "ASN headers and lines at every preparation stage. Add PO-linked products and containers before receiving.",
+    "title": "Inbound ASNs"
+  },
+  "parameters": {},
+  "type": "Table"
+}

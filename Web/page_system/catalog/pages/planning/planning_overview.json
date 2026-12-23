@@ -1,0 +1,48 @@
+{
+  "type": "dashboard",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "dashboard": {
+    "widgets": [
+      {
+        "page": "planning_widget_staffing",
+        "width": 6,
+        "height": 2
+      },
+      {
+        "page": "planning_widget_gaps",
+        "width": 6,
+        "height": 2
+      },
+      {
+        "page": "planning_widget_arrivals",
+        "width": 3,
+        "height": 1
+      },
+      {
+        "page": "planning_widget_checks",
+        "width": 3,
+        "height": 1
+      },
+      {
+        "page": "planning_widget_off",
+        "width": 6,
+        "height": 1
+      },
+      {
+        "page": "planning_widget_check_list",
+        "width": 12,
+        "height": 2
+      }
+    ],
+    "refresh": 60
+  },
+  "header": {
+    "title": "Planning overview"
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Printers"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  p.id,\n  p.code,\n  p.name,\n  COALESCE(p.description, '') AS description,\n  CASE p.kind WHEN 'label' THEN 'Label' WHEN 'document' THEN 'Document' ELSE initcap(p.kind) END AS kind_label,\n  CASE\n    WHEN p.connection_type = 'network' AND COALESCE(p.host, '') <> '' THEN p.host || ':' || COALESCE(p.port, 9100)\n    WHEN p.connection_type = 'cups' AND COALESCE(p.queue_name, '') <> '' THEN 'CUPS: ' || p.queue_name\n    WHEN p.connection_type = 'usb' THEN 'USB'\n    ELSE p.connection_type\n  END AS connection,\n  p.driver,\n  CASE p.driver WHEN 'zpl' THEN 'ZPL (Zebra)' WHEN 'esc_pos' THEN 'ESC/POS' WHEN 'cups_pdf' THEN 'CUPS PDF' WHEN 'raw' THEN 'Raw' ELSE p.driver END AS driver_label,\n  p.dpi,\n  p.is_active\nFROM engine.printer p\nORDER BY p.name, p.id",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "type": "int4",
+          "sort_order": 1,
+          "visible": false,
+          "link": ""
+        },
+        "name": {
+          "title": "Name",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": {
+            "link_page": "admin_printer_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "printer_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "code": {
+          "title": "Code",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "kind_label": {
+          "title": "Type",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "connection": {
+          "title": "Connection",
+          "type": "text",
+          "sort_order": 5,
+          "visible": true,
+          "link": ""
+        },
+        "driver_label": {
+          "title": "Driver",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "dpi": {
+          "title": "DPI",
+          "type": "int4",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "is_active": {
+          "title": "Status",
+          "type": "bool",
+          "sort_order": 8,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "sort_order": 9,
+          "visible": true,
+          "link": ""
+        },
+        "driver": {
+          "title": "Driver code",
+          "type": "text",
+          "sort_order": 10,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_add_printer": {
+          "title": "Add Printer",
+          "icon": "mdi-plus",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_printer_add",
+            "open_mode": "modal"
+          }
+        },
+        "btn_edit_printer": {
+          "title": "Edit",
+          "icon": "mdi-pencil",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "link": {
+            "link_page": "admin_printer_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "printer_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "btn_test_print": {
+          "title": "Test Print",
+          "icon": "mdi-printer-check",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "disabled_when": {
+            "any": [
+              {
+                "source": "row",
+                "field": "driver",
+                "op": "ne",
+                "value": "zpl"
+              },
+              {
+                "source": "row",
+                "field": "is_active",
+                "op": "eq",
+                "value": false
+              }
+            ]
+          },
+          "disabled_reason": "Test prints need an active ZPL printer.",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Send a test label to {row.name}?",
+            "sql": "SELECT\n  p.id AS printer_id,\n  '^XA^CI28^CF0,40^FO40,40^FDTest print^FS^CF0,28^FO40,100^FD' || translate(p.code, '^~', '') || '^FS^FO40,140^FD' || translate(p.name, '^~', '') || '^FS^FO40,180^FD' || to_char(now(), 'YYYY-MM-DD HH24:MI') || '^FS^XZ' AS raw_content\nFROM engine.printer p\nWHERE p.id = CAST(:id AS INTEGER)",
+            "request": {
+              "method": "POST",
+              "url": "/api/printing/jobs",
+              "json_mapping": {
+                "printer_id": {
+                  "type": "action_result",
+                  "value": "printer_id"
+                },
+                "raw_content": {
+                  "type": "action_result",
+                  "value": "raw_content"
+                },
+                "job_type": {
+                  "type": "literal",
+                  "value": "raw"
+                },
+                "content_type": {
+                  "type": "literal",
+                  "value": "application/zpl"
+                },
+                "copies": {
+                  "type": "literal",
+                  "value": 1
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "none",
+              "message": "Test print queued"
+            }
+          }
+        },
+        "btn_deactivate_printer": {
+          "title": "Make Inactive",
+          "icon": "mdi-close-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 4,
+          "disabled_when": {
+            "source": "row",
+            "field": "is_active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Already inactive.",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Make {row.name} inactive? It will no longer appear in printer selection lists.",
+            "request": {
+              "method": "DELETE",
+              "url": "/api/printing/printers/{printer_id}",
+              "path_mapping": {
+                "printer_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Printer marked inactive"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "name",
+        "code",
+        "description"
+      ]
+    }
+  }
+}

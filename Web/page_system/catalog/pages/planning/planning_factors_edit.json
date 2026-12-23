@@ -1,0 +1,83 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_order_type_code": {
+      "type": "string",
+      "default": ""
+    },
+    "p_activity_code": {
+      "type": "string",
+      "default": ""
+    },
+    "p_effective_from": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT order_type_code, activity_code, effective_from, units_per_order FROM wms.labour_workload_factors WHERE order_type_code=CAST(:p_order_type_code AS text) AND activity_code=CAST(:p_activity_code AS text) AND effective_from=CAST(:p_effective_from AS date)",
+  "form_structure": [
+    {
+      "name": "order_type_code",
+      "label": "Order type",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_order_types",
+      "readOnly": true,
+      "autoPopulateColumn": "order_type_code"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_activities",
+      "readOnly": true,
+      "autoPopulateColumn": "activity_code"
+    },
+    {
+      "name": "effective_from",
+      "label": "From",
+      "type": "date",
+      "required": true,
+      "readOnly": true,
+      "autoPopulateColumn": "effective_from"
+    },
+    {
+      "name": "units_per_order",
+      "label": "Units per order",
+      "type": "number",
+      "required": true,
+      "autoPopulateColumn": "units_per_order",
+      "step": "any",
+      "help": "For example, 4 if a typical order has 4 lines to pick."
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.labour_workload_factors SET units_per_order=CAST(:units_per_order AS numeric) WHERE order_type_code=CAST(:p_order_type_code AS text) AND activity_code=CAST(:p_activity_code AS text) AND effective_from=CAST(:p_effective_from AS date)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit workload factor"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

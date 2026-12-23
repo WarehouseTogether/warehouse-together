@@ -1,0 +1,115 @@
+{
+  "form_structure": [
+    {
+      "label": "Shipment ID",
+      "name": "txt_id",
+      "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+      "required": true,
+      "type": "guid"
+    },
+    {
+      "label": "Reference",
+      "name": "txt_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "name": "client_id",
+      "label": "Client",
+      "type": "model_select",
+      "lookup_source": "clients",
+      "required": true
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Type",
+      "name": "sel_type",
+      "options": [
+        {
+          "label": "Delivery",
+          "value": "Delivery"
+        },
+        {
+          "label": "Return",
+          "value": "Return"
+        },
+        {
+          "label": "Transfer",
+          "value": "Transfer"
+        }
+      ],
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "select"
+    },
+    {
+      "defaultValue": "OPEN",
+      "label": "Status",
+      "name": "txt_status",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "button_label": "Create",
+      "id": "save",
+      "name": "btn_Save",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inbound_shipments",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-shipments",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_id"
+            },
+            "reference": {
+              "type": "form_field",
+              "value": "txt_reference"
+            },
+            "client_id": {
+              "type": "form_field",
+              "value": "client_id"
+            },
+            "type": {
+              "type": "form_field",
+              "value": "sel_type"
+            },
+            "status": {
+              "type": "form_field",
+              "value": "txt_status"
+            }
+          },
+          "path_mapping": {}
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Inbound Shipment"
+  },
+  "load_sql": "",
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

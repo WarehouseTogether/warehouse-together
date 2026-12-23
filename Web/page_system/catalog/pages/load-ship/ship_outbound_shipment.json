@@ -1,0 +1,103 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "reference",
+      "label": "Reference",
+      "name": "reference",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "status",
+      "label": "Status",
+      "name": "status",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "open_container_count",
+      "label": "Open containers",
+      "name": "open_container_count",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "open_line_count",
+      "label": "Open lines",
+      "name": "open_line_count",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "open_quantity",
+      "label": "Open quantity",
+      "name": "open_quantity",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "tracking_reference",
+      "label": "Tracking reference",
+      "name": "tracking_reference",
+      "type": "text"
+    },
+    {
+      "button_label": "Confirm Ship",
+      "id": "btn_ship",
+      "name": "btn_ship",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "tracking_reference": {
+              "type": "form_field",
+              "value": "tracking_reference"
+            }
+          },
+          "method": "POST",
+          "path_mapping": {
+            "shipment_id": {
+              "type": "url_param",
+              "value": "shipment_id"
+            }
+          },
+          "url": "/api/outbound-shipments/{shipment_id}/ship"
+        },
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Ship this outbound shipment now? This will decrement inventory and close its open shipment lines."
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Shipment shipped"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Ship Shipment"
+  },
+  "load_sql": "SELECT\n    s.id AS shipment_id,\n    s.reference,\n    s.status,\n    COALESCE(s.carrier, '') AS carrier,\n    COALESCE(s.service_level, '') AS service_level,\n    COALESCE(s.tracking_reference, '') AS tracking_reference,\n    COUNT(l.id) FILTER (WHERE l.status = 'OPEN') AS open_line_count,\n    COALESCE(SUM(l.quantity) FILTER (WHERE l.status = 'OPEN'), 0) AS open_quantity,\n    COUNT(DISTINCT COALESCE(l.root_container_id_snapshot, l.source_container_id_snapshot)) FILTER (WHERE l.status = 'OPEN' AND COALESCE(l.root_container_id_snapshot, l.source_container_id_snapshot) IS NOT NULL) AS open_container_count\nFROM outbound_shipments s\nLEFT JOIN outbound_shipment_lines l ON l.outbound_shipment_id = s.id\nWHERE s.id = :shipment_id\nGROUP BY s.id, s.reference, s.status, s.carrier, s.service_level, s.tracking_reference",
+  "parameters": {
+    "shipment_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "ui": {
+    "modal_min_width": 640
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

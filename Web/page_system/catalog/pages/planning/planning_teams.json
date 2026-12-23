@@ -1,0 +1,75 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT id,name,CASE WHEN active THEN 'Yes' ELSE 'No' END active FROM wms.labour_teams ORDER BY name",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": true,
+          "title": "Code",
+          "sort_order": 1
+        },
+        "name": {
+          "type": "text",
+          "visible": true,
+          "title": "Name",
+          "sort_order": 2
+        },
+        "active": {
+          "type": "text",
+          "visible": true,
+          "title": "Active",
+          "sort_order": 3
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_teams_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add",
+          "link": {
+            "link_page": "planning_teams_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        },
+        "delete": {
+          "title": "Delete team",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete the selected team?",
+            "sql": "WITH removed AS (\n  DELETE FROM wms.labour_teams WHERE id = :id\n    AND NOT EXISTS (SELECT FROM public.\"user\" WHERE team_id = :id)\n  RETURNING 1\n)\nSELECT CASE WHEN EXISTS (SELECT FROM removed) THEN 'Team deleted.'\nWHEN NOT EXISTS (SELECT FROM wms.labour_teams WHERE id = :id) THEN 'This team has already been deleted.'\nELSE wms.planning_refuse('Reassign the employees in this team before deleting it, or mark the team inactive.') END AS outcome",
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.outcome}"
+            }
+          },
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Teams"
+  }
+}

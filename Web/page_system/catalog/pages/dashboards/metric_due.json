@@ -1,0 +1,19 @@
+{
+  "header": {
+    "title": "Due in the next two hours"
+  },
+  "parameters": {
+    "client_id": {
+      "default": "",
+      "description": "Client ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "kpi",
+    "refresh": 60,
+    "sql": "SELECT count(*) AS value FROM wms.orders WHERE (:client_id = '' OR client_id = :client_id) AND status NOT IN ('SHIPPED', 'SHIPPED_WITH_SHORTS', 'SHORTED', 'CANCELLED') AND cancelled_at IS NULL AND ship_by_date BETWEEN now() AND now() + interval '2 hours'",
+    "warning": 1
+  }
+}

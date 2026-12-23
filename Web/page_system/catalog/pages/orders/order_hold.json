@@ -1,0 +1,88 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Put Order On Hold"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT id, customer, status, hold_reason AS reason FROM wms.orders WHERE id = :order_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "about",
+      "alertType": "info",
+      "text": "The order takes no new stock or picking and cannot ship until you take it off hold. Picking that has already started will finish."
+    },
+    {
+      "type": "text",
+      "name": "id",
+      "label": "Order",
+      "readOnly": true,
+      "autoPopulateColumn": "id"
+    },
+    {
+      "type": "text",
+      "name": "customer",
+      "label": "Customer",
+      "readOnly": true,
+      "autoPopulateColumn": "customer"
+    },
+    {
+      "type": "text",
+      "name": "status",
+      "label": "Status",
+      "readOnly": true,
+      "autoPopulateColumn": "status"
+    },
+    {
+      "type": "textarea",
+      "name": "reason",
+      "label": "Why is it on hold?",
+      "required": true,
+      "autoPopulateColumn": "reason"
+    },
+    {
+      "type": "button",
+      "id": "save",
+      "button_label": "Put On Hold",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/orders/{order_id}/hold",
+          "json_mapping": {
+            "reason": {
+              "type": "form_field",
+              "value": "reason"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "url_param",
+              "value": "order_id"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.data.message}"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1771316772715": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "frm_add_barcode",
+            "open_mode": "modal",
+            "parameters": {
+              "product_id": {
+                "type": "url_param",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Add Barcode"
+        },
+        "btn_delete_barcode": {
+          "action_type": "request",
+          "color": "error",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 2,
+          "title": "Delete",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Are you sure you want to delete this barcode?",
+            "on_success": {
+              "refresh": "none"
+            },
+            "request": {
+              "method": "DELETE",
+              "url": "/api/products/{product_id}/barcodes/{barcode_id}",
+              "path_mapping": {
+                "product_id": {
+                  "type": "form_field",
+                  "value": "product_id"
+                },
+                "barcode_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            }
+          }
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "barcode": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Barcode",
+          "type": "text",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Created At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 0,
+          "title": "ID",
+          "type": "int8",
+          "visible": true
+        },
+        "is_primary": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Primary",
+          "type": "bool",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT * FROM product_barcodes WHERE product_id LIKE :product_id"
+    }
+  },
+  "header": {
+    "title": "Item Barcodes"
+  },
+  "parameters": {
+    "product_id": {
+      "default": "%",
+      "description": "Product ID for UOMs",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

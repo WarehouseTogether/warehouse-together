@@ -1,0 +1,130 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "From",
+      "default": "today",
+      "sort_order": 1
+    },
+    "to": {
+      "type": "date",
+      "label": "To",
+      "default": "today",
+      "sort_order": 2
+    },
+    "group_by": {
+      "type": "string",
+      "label": "Group by",
+      "default": "BOTH",
+      "options": [
+        {
+          "value": "BOTH",
+          "label": "Employee and activity"
+        },
+        {
+          "value": "EMPLOYEE",
+          "label": "Employee"
+        },
+        {
+          "value": "TEAM",
+          "label": "Team"
+        },
+        {
+          "value": "ACTIVITY",
+          "label": "Activity"
+        }
+      ],
+      "sort_order": 3
+    },
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 4
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH work AS (\n SELECT p.*,CASE WHEN p.user_id IS NULL THEN 'Unattributed' ELSE wms.planning_name(p.user_id) END employee,CASE WHEN p.user_id IS NULL THEN 'Unattributed' ELSE coalesce(t.name,'No team') END team,a.operation a_operation,a.name activity,initcap(a.work_unit) work_unit,\n -- Time with no output counts as nothing earned. Work without a standard is left out of the percentages.\n coalesce(p.timed_earned_minutes,CASE WHEN p.units=0 AND a.seconds_per_unit IS NOT NULL THEN 0 END) earned\n FROM wms.planning_productivity(coalesce(CAST(:day AS date),current_date),coalesce(CAST(:to AS date),current_date)) p LEFT JOIN public.\"user\" u ON u.id=p.user_id LEFT JOIN wms.labour_teams t ON t.id=u.team_id LEFT JOIN wms.labour_activities a ON a.code=p.activity_code WHERE (coalesce(:team,'')='' OR u.team_id=:team)\n ), totals AS (\n SELECT CASE WHEN :group_by IN ('BOTH','EMPLOYEE') THEN employee END employee,CASE WHEN :group_by<>'ACTIVITY' THEN team END team,CASE WHEN :group_by IN ('BOTH','ACTIVITY') THEN activity END activity,\n count(DISTINCT work_unit)=1 one_unit,bool_or(a_operation IS NOT NULL) counted,min(work_unit) work_unit,sum(units) units,sum(units-timed_units) untimed,sum(timed_units) timed_units,sum(worked_minutes) worked,\n sum(earned) earned,sum(worked_minutes) FILTER(WHERE earned IS NOT NULL) rated,\n sum(earned) FILTER(WHERE expected_minutes IS NOT NULL) level_earned,sum(expected_minutes) FILTER(WHERE earned IS NOT NULL) expected\n FROM work GROUP BY 1,2,3)\n SELECT employee,team,activity,CASE WHEN one_unit THEN work_unit ELSE 'Mixed' END work_unit,CASE WHEN one_unit AND (counted OR units<>0) THEN round(units,2) END units,round(worked/60,2) hours,\n CASE WHEN one_unit AND (counted OR units<>0) AND rated>=15 AND rated*2>=worked AND (timed_units>0 OR units=0) THEN round(timed_units*60/worked,1) END units_per_hour,CASE WHEN rated>=15 AND rated*2>=worked AND (timed_units>0 OR units=0) THEN round(earned*100/rated) END standard_pct,CASE WHEN rated>=15 AND rated*2>=worked AND (timed_units>0 OR units=0) AND expected>0 THEN round(level_earned*100/expected) END level_pct,\n CASE WHEN untimed>0 THEN CASE WHEN one_unit THEN trim_scale(round(untimed,2))||' of these units have' ELSE 'Some output has' END||' no recorded time' END note\n FROM totals ORDER BY employee,team,activity",
+      "columns": {
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 1
+        },
+        "team": {
+          "type": "text",
+          "visible": true,
+          "title": "Team",
+          "sort_order": 2
+        },
+        "activity": {
+          "type": "text",
+          "visible": true,
+          "title": "Activity",
+          "sort_order": 3
+        },
+        "units": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Units",
+          "display_type": "number",
+          "sort_order": 4
+        },
+        "work_unit": {
+          "type": "text",
+          "visible": true,
+          "title": "Unit",
+          "sort_order": 5
+        },
+        "hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours without breaks",
+          "display_type": "number",
+          "decimal_places": 2,
+          "sort_order": 6
+        },
+        "units_per_hour": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Units per hour",
+          "display_type": "number",
+          "decimal_places": 1,
+          "sort_order": 7
+        },
+        "standard_pct": {
+          "type": "numeric",
+          "visible": true,
+          "title": "% of standard",
+          "display_type": "percentage",
+          "decimal_places": 0,
+          "show_progress_bar": false,
+          "sort_order": 8
+        },
+        "level_pct": {
+          "type": "numeric",
+          "visible": true,
+          "title": "% for their level",
+          "display_type": "percentage",
+          "decimal_places": 0,
+          "show_progress_bar": false,
+          "sort_order": 9
+        },
+        "note": {
+          "type": "text",
+          "visible": true,
+          "title": "Note",
+          "sort_order": 10
+        }
+      },
+      "buttons": {}
+    }
+  },
+  "header": {
+    "title": "Employee productivity"
+  }
+}

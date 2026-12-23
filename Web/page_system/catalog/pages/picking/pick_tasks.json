@@ -1,0 +1,152 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "allocated_stock_id": {
+          "link": "",
+          "sort_order": 20,
+          "title": "Reservation",
+          "type": "int8",
+          "visible": false
+        },
+        "assigned_user": {
+          "link": "",
+          "sort_order": 9,
+          "title": "With",
+          "type": "varchar",
+          "visible": true
+        },
+        "completed_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Picked",
+          "type": "numeric",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 20,
+          "title": "Line",
+          "type": "int8",
+          "visible": false
+        },
+        "last_updated": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": true,
+          "display_type": "datetime"
+        },
+        "move_from_location_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "From",
+          "type": "text",
+          "visible": true
+        },
+        "move_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "To pick",
+          "type": "numeric",
+          "visible": true
+        },
+        "move_to_container": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Into",
+          "type": "varchar",
+          "visible": true
+        },
+        "move_to_location_id": {
+          "link": "",
+          "sort_order": 20,
+          "title": "To",
+          "type": "text",
+          "visible": false
+        },
+        "priority": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Priority",
+          "type": "int2",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Item",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "PLANNED": {
+              "label": "Not released",
+              "severity": "neutral"
+            },
+            "RELEASED": {
+              "label": "Waiting",
+              "severity": "info"
+            },
+            "ASSIGNED": {
+              "label": "On a trolley",
+              "severity": "info"
+            },
+            "IN_PROGRESS": {
+              "label": "In progress",
+              "severity": "success"
+            },
+            "PARTIAL": {
+              "label": "Part picked",
+              "severity": "warning"
+            }
+          }
+        },
+        "task_header_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Task",
+          "type": "int8",
+          "visible": true
+        },
+        "type": {
+          "link": "",
+          "sort_order": 20,
+          "title": "Type",
+          "type": "varchar",
+          "visible": false
+        },
+        "user_id": {
+          "link": "",
+          "sort_order": 20,
+          "title": "User",
+          "type": "int4",
+          "visible": false
+        }
+      },
+      "sql": "SELECT \n    td.id,\n    td.status,\n    td.task_header_id,\n    td.product_id,\n    p.description,\n    td.planned_quantity AS move_quantity,\n    td.actual_quantity AS completed_quantity,\n    td.from_location_id AS move_from_location_id,\n    td.to_location_id AS move_to_location_id,\n    td.to_container_id AS move_to_container,\n    td.allocation_id AS allocated_stock_id,\n    th.task_type AS type,\n    th.priority,\n    th.creation_date AS last_updated,\n    th.user_id,\n    COALESCE(u.username, u.email) AS assigned_user\nFROM task_detail td\nJOIN task_header th ON td.task_header_id = th.id\nJOIN products p ON td.product_id = p.id\nLEFT JOIN \"user\" u ON th.user_id = u.id\nWHERE th.task_type = 'PICK' AND th.status NOT IN ('COMPLETE', 'CANCELLED') AND td.status NOT IN ('COMPLETE', 'SHORT', 'CANCELLED')\nORDER BY th.priority DESC, th.creation_date ASC"
+    }
+  },
+  "header": {
+    "title": "Picking Tasks",
+    "header_text": "Picking still to do, most urgent first."
+  },
+  "parameters": {},
+  "type": "Table"
+}

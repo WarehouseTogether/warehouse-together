@@ -1,0 +1,118 @@
+{
+  "header": {
+    "title": "Inventory by Condition",
+    "header_text": "Stock for the selected condition. Select a line to change all or part of its quantity."
+  },
+  "parameters": {
+    "product_id": {
+      "type": "string",
+      "default": "%"
+    },
+    "location_id": {
+      "type": "string",
+      "default": "%"
+    },
+    "condition_code": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "elements": {
+    "table": {
+      "columns": {
+        "id": {
+          "title": "Stock line",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 1
+        },
+        "product_id": {
+          "title": "Product",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "owner_id": {
+          "title": "Owner",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "location_id": {
+          "title": "Location",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 4
+        },
+        "container_id": {
+          "title": "Container",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 5
+        },
+        "lot_code": {
+          "title": "Lot",
+          "type": "text",
+          "visible": true,
+          "sort_order": 6
+        },
+        "receipt_id": {
+          "title": "Receipt",
+          "type": "text",
+          "visible": true,
+          "sort_order": 7
+        },
+        "condition_code": {
+          "title": "Condition",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 8
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 9
+        },
+        "allocated_quantity": {
+          "title": "Allocated",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 10
+        },
+        "available_quantity": {
+          "title": "Available",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 11
+        }
+      },
+      "buttons": {
+        "change": {
+          "title": "Change Condition",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_change_condition",
+            "open_mode": "modal",
+            "parameters": {
+              "inventory_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "back": {
+          "title": "Stock Conditions",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "stock_conditions",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        }
+      },
+      "sql": "SELECT i.id,i.product_id,i.owner_id,i.location_id,i.container_id,l.lot_code,i.receipt_id,i.condition_code,i.quantity,COALESCE(a.quantity,0) AS allocated_quantity,CASE WHEN c.allocatable AND lt.pick_from AND (loc.location_lock_id IS NULL OR (ll.status='ACTIVE' AND NOT ll.out_lock)) AND NOT EXISTS(SELECT 1 FROM engine.global_settings gs WHERE gs.key='inventory_adjustment_suspense_location_id' AND gs.value=i.location_id) THEN greatest(i.quantity-COALESCE(a.quantity,0),0) ELSE 0 END AS available_quantity FROM wms.inventory i JOIN wms.condition_codes c ON c.code=i.condition_code LEFT JOIN wms.inventory_lots l ON l.id=i.lot_id LEFT JOIN wms.locations loc ON loc.id=i.location_id LEFT JOIN wms.location_types lt ON lt.id=loc.location_type_id LEFT JOIN wms.location_locks ll ON ll.id=loc.location_lock_id LEFT JOIN (SELECT inventory_id,sum(quantity) AS quantity FROM wms.allocations WHERE status IN ('ALLOCATED', 'COMMITTED') GROUP BY inventory_id) a ON a.inventory_id=i.id WHERE i.quantity>0 AND (:condition_code='' OR i.condition_code=:condition_code) AND i.product_id LIKE :product_id AND i.location_id LIKE :location_id ORDER BY i.location_id,i.product_id,i.id"
+    }
+  }
+}

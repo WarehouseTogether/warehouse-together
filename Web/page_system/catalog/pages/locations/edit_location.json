@@ -1,0 +1,76 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "defaultValue": "",
+      "label": "Location ID",
+      "name": "txt_locid",
+      "placeholder": "Enter Location ID",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "location_type_id",
+      "defaultValue": "",
+      "label": "Location Type",
+      "lookup_source": "location_types",
+      "name": "txt_type",
+      "placeholder": "Autocomplete...",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "autoPopulateColumn": "zone_id",
+      "autocomplete_search_id": false,
+      "autocomplete_show_id": false,
+      "label": "Zone",
+      "lookup_source": "zones",
+      "name": "autocomplete_1771707271921",
+      "type": "autocomplete"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "action_update_location_1745784680512",
+      "name": "button_update_location_1745784680512",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE locations SET location_type_id = :txt_type, zone_id = :autocomplete_1771707271921 WHERE id = :txt_locid",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "locations",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Modify the details for the selected Location.",
+    "title": "Edit Location"
+  },
+  "load_sql": "SELECT id, location_type_id, zone_id FROM locations WHERE id = :location_id",
+  "parameters": {
+    "location_id": {
+      "default": null,
+      "description": "The ID of the Location to edit.",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

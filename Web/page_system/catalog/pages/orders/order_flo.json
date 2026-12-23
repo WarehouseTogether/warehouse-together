@@ -1,0 +1,255 @@
+{
+  "edges": [
+    {
+      "animated": false,
+      "from": "node-1766859381727",
+      "id": "reactflow__edge-node-1766859381727-node-1766859755880",
+      "to": "node-1766859755880",
+      "type": "smoothstep"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859755880",
+      "id": "reactflow__edge-node-1766859755880-node-1766859648565",
+      "to": "node-1766859648565",
+      "type": "smoothstep"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859855862",
+      "id": "reactflow__edge-node-1766859855862-node-1766859381727",
+      "to": "node-1766859381727",
+      "type": "smoothstep"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859648565",
+      "id": "reactflow__edge-node-1766859648565-node-1766859642182",
+      "to": "node-1766859642182",
+      "type": "smoothstep"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859346143",
+      "id": "edge-node-1766859346143-source-right-node-1772439172669-target-left-1772439191401",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1772439172669",
+      "type": "bezier"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859346143",
+      "id": "edge-node-1766859346143-source-right-node-1766859855862-target-left-1772439201082",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1766859855862",
+      "type": "bezier"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859346143",
+      "id": "edge-node-1766859346143-source-right-node-1766859865561-target-left-1772439203301",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1766859865561",
+      "type": "bezier"
+    },
+    {
+      "animated": false,
+      "from": "node-1766859346143",
+      "id": "edge-node-1766859346143-source-right-node-1766860047328-target-left-1772439206068",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1766860047328",
+      "type": "bezier"
+    },
+    {
+      "from": "node-1772439295043",
+      "id": "edge-node-1772439295043-source-right-node-1772439301395-target-left-1772439308201",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1772439301395",
+      "type": "bezier"
+    },
+    {
+      "from": "node-1772439282824",
+      "id": "edge-node-1772439282824-source-right-node-1772439295043-target-left-1772439312203",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1772439295043",
+      "type": "bezier"
+    },
+    {
+      "from": "node-1772439172669",
+      "id": "edge-node-1772439172669-source-right-node-1772439282824-target-left-1772439316035",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "to": "node-1772439282824",
+      "type": "bezier"
+    }
+  ],
+  "flow_config": {
+    "viewport": {
+      "x": 83,
+      "y": -50,
+      "zoom": 1
+    }
+  },
+  "form_structure": [],
+  "nodes": [
+    {
+      "display": "dot",
+      "id": "node-1766859346143",
+      "label": "Order  Inbound",
+      "position": {
+        "x": -24.30356495735731,
+        "y": 162
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1766859381727",
+      "label": "Order Waved",
+      "position": {
+        "x": 423.9691364250615,
+        "y": 161
+      },
+      "type": "page"
+    },
+    {
+      "display": "box",
+      "id": "node-1766859642182",
+      "label": "Container Pick",
+      "position": {
+        "x": 1017.0394202347061,
+        "y": 167.90684509318226
+      },
+      "type": "handheld"
+    },
+    {
+      "display": "box",
+      "id": "node-1766859648565",
+      "label": "Cluster By Container",
+      "position": {
+        "x": 773.1011535880352,
+        "y": 168.26232579792858
+      },
+      "type": "scheduler"
+    },
+    {
+      "display": "dot",
+      "id": "node-1766859755880",
+      "label": "Wave Released",
+      "position": {
+        "x": 592.1061430469827,
+        "y": 161
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1766859855862",
+      "label": "Singles Wave Profile",
+      "link_page": "view_waves?filters=%7B\"wave_profile_name\"%3A%7B\"type\"%3A\"is-like\"%2C\"value\"%3A\"Single+Line+Orders\"%7D%7D",
+      "position": {
+        "x": 189.45347073864366,
+        "y": 161.619420883557
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1766859865561",
+      "label": "Multi Line Orders Wave Profile",
+      "link_page": "view_waves?filters=%7B\"wave_profile_name\"%3A%7B\"type\"%3A\"is-like\"%2C\"value\"%3A\"Multi+Line+Orders\"%7D%7D",
+      "position": {
+        "x": 158.96799059577074,
+        "y": 291.7454550357445
+      },
+      "type": "page"
+    },
+    {
+      "display": "box",
+      "id": "node-1766859955527",
+      "label": "Auto Wave",
+      "position": {
+        "x": 384.2601642416257,
+        "y": 95.35218118834993
+      },
+      "type": "scheduler"
+    },
+    {
+      "display": "box",
+      "id": "node-1766860020545",
+      "label": "Auto Release",
+      "position": {
+        "x": 617.972301995566,
+        "y": 94.60629138700759
+      },
+      "type": "scheduler"
+    },
+    {
+      "display": "dot",
+      "id": "node-1766860047328",
+      "label": "Custom Wave Profiles",
+      "link_page": "view_wave_profiles",
+      "position": {
+        "x": 158.66667769417222,
+        "y": 532.7774873867987
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1772439172669",
+      "label": "Wholesale Orders (Pick From Bulk)",
+      "position": {
+        "x": 145,
+        "y": 412
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1772439282824",
+      "label": "Stage To Dock",
+      "position": {
+        "x": 501,
+        "y": 411
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1772439295043",
+      "label": "Load",
+      "position": {
+        "x": 732,
+        "y": 412
+      },
+      "type": "page"
+    },
+    {
+      "display": "dot",
+      "id": "node-1772439301395",
+      "label": "Ship",
+      "position": {
+        "x": 912,
+        "y": 414
+      },
+      "type": "page"
+    }
+  ],
+  "type": "process_flow",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "New Group"
+  },
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "name",
+      "label": "Group Name",
+      "required": true,
+      "placeholder": "Enter a custom group name"
+    },
+    {
+      "type": "text",
+      "name": "description",
+      "label": "Description"
+    },
+    {
+      "button_label": "Create Group",
+      "id": "btn_add_group",
+      "name": "btn_add_group",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "operation": "users.create_group",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Group created"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

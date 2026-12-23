@@ -1,0 +1,99 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Inspection profiles",
+    "header_text": "Create an inactive profile, configure its questions and actions, then validate and activate it. Existing inspections retain their saved steps."
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "sql": "SELECT p.id, p.name, p.description, p.active, COUNT(s.id) AS step_count FROM wms.inspection_profiles p LEFT JOIN wms.inspection_profile_steps s ON s.inspection_profile_id=p.id GROUP BY p.id ORDER BY p.id",
+      "columns": {
+        "id": {
+          "title": "Profile",
+          "type": "text",
+          "visible": true,
+          "sort_order": 1
+        },
+        "name": {
+          "title": "Name",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "active": {
+          "title": "Active",
+          "type": "bool",
+          "visible": true,
+          "sort_order": 4
+        },
+        "step_count": {
+          "title": "Steps",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 5
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add profile",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "inspection_profile_add",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "edit": {
+          "title": "Edit profile / make draft",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inspection_profile_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "profile_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "steps": {
+          "title": "Questions and steps",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inspection_steps",
+            "open_mode": "direct",
+            "parameters": {
+              "profile_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "activate": {
+          "title": "Validate and activate",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inspection_profile_activate",
+            "open_mode": "direct",
+            "parameters": {
+              "profile_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

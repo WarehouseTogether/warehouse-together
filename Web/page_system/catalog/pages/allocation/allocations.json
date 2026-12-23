@@ -1,0 +1,106 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "allocation_date": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Allocation Date",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "allocation_type": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Type",
+          "type": "varchar",
+          "visible": true
+        },
+        "created_by_username": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Created By",
+          "type": "varchar",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Allocation ID",
+          "type": "int8",
+          "visible": true
+        },
+        "inventory_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "inventory_id",
+          "type": "int8",
+          "visible": true
+        },
+        "last_updated": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Last Updated",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Location",
+          "type": "varchar",
+          "visible": true
+        },
+        "move_type": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Move Type",
+          "type": "varchar",
+          "visible": true
+        },
+        "orderline_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Order Line",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "quantity": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    a.id,\n    a.inventory_id,\n    a.allocation_date,\n    a.allocation_type,\n    a.status,\n    a.quantity,\n    a.move_type,\n    a.orderline_id,\n    a.last_updated,\n    u.username as created_by_username,\n    p.id as product_id,\n    p.description as product_description,\n    i.location_id\nFROM allocations a\nLEFT JOIN inventory i ON a.inventory_id = i.id\nLEFT JOIN products p ON i.product_id = p.id\nLEFT JOIN \"user\" u ON a.created_by = u.id\nORDER BY a.allocation_date DESC"
+    }
+  },
+  "header": {
+    "title": "Allocations List"
+  },
+  "parameters": {},
+  "type": "Table"
+}

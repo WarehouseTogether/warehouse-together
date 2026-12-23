@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes are documented here. Versions follow Semantic Versioning.
+
+## [Unreleased]
+
+### Added
+
+- Import and export: check and load Excel or CSV files of items, barcodes, pack sizes, locations, suppliers, orders, purchase orders and stock, with layouts users set up themselves. Download any table page as Excel or CSV.
+- Orders hold a delivery address, contact, customer reference, instructions and carrier service. Delivery notes print from the order and the packing bench.
+- Put orders on hold, and cancel them after release as long as nothing has been picked.
+- Open Work page to give work to someone, return it to the queue and change its priority.
+- Request and cancel counts from the Count Task Queue.
+- Shift Manager permission group.
+- A setup list on the start screen of a new system, for administrators: locations, items, email and users.
+- Email page under Admin → Global Settings: set up the mail server used for password reset links, and send a test. The mail password is stored encrypted.
+- `file` form fields, and page operations that answer with a file.
+- Public demo server: sample warehouse data, entry without a password, automatic HTTPS and a nightly reset. See `docs/operations/demo-server.md`.
+- Release pipeline: pushing a version tag runs every check, publishes the package and updates the demo server.
+
+### Changed
+
+- First sign-in: a person given a temporary password goes straight to choosing their own, without typing the temporary one again. New users and password resets ask for this unless it is turned off.
+- The API description now needs sign-in.
+- Password reset links work for 2 hours, requests are limited, and the answer no longer shows whether an address has an account.
+- User and permission group pages now sit together under Configuration → Users. The older pages they replaced are hidden from the menu but still open from existing links.
+
+### Removed
+
+- Unused stock photos, logos, styles, page code, and Python and JavaScript packages.
+- The unfinished getting-started page and a debug page that showed the signed-in user's settings.
+- Two hidden staff planning pages, replaced by the Planning pages.
+
+### Fixed
+
+- The Docker image could not be built, because a package needed on Linux was missing from the locked list.
+- The scheduler could not start in Docker, because its port check needed a tool the image does not have.
+- Finishing a production order was refused by the database on systems that had been upgraded.
+- New installations were missing shift patterns, time recording, stock reason codes, standard import layouts and some database defaults.
+- The release package left out the planning migration files, so a new installation from it stopped part way.
+- A temporary password could be "changed" to itself, and Enter did not save a new password.
+- Signing in failed when the email address was typed with capital letters.
+- "Forgot password?" on the sign-in screen did nothing, and asking for a reset link failed because no mail server could be set up.
+- The packing bench's packing slip setting only showed a message. It now prints a delivery note.
+
+### Upgrading
+
+- Apply migrations `20261223_120001`, `20261223_130001` and `20261223_140001` before restarting the web server, and install the new `openpyxl` requirement.
+
+## [0.1.0] - 2026-07-19
+
+### Added
+
+- Supported single-server Docker Compose deployment for PostgreSQL, Web, Scheduler, and Handset.
+- One `warehouse-together` lifecycle command for install, upgrade, backup, restore, status, and health checks.
+- Upgrade locking, maintenance mode, catalog conflict previews, verified backups, and deployment history.
+- Reproducible frontend build and CI release checks.
+

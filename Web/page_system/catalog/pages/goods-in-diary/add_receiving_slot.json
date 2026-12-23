@@ -1,0 +1,62 @@
+{
+  "form_structure": [
+    {
+      "label": "Slot ID",
+      "name": "slot_id",
+      "placeholder": "GOODS_IN_01",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Slot Name",
+      "name": "slot_name",
+      "placeholder": "Door 1",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "chk_active",
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "sort_order",
+      "label": "Sort Order",
+      "name": "sort_order",
+      "required": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Add Slot",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.receiving_slots WHERE id = upper(:slot_id)) THEN RAISE EXCEPTION 'Receiving slot % already exists.', upper(:slot_id); END IF; INSERT INTO wms.receiving_slots (id, name, active, sort_order) VALUES (upper(:slot_id), :slot_name, :chk_active, COALESCE(:sort_order, 0)); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Receiving Slot"
+  },
+  "load_sql": "SELECT true AS chk_active, 0 AS sort_order",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

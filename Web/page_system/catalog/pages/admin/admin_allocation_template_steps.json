@@ -1,0 +1,252 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Template Steps",
+    "header_text": "Steps run in order. Later steps only run if the current step's progression mode allows it."
+  },
+  "parameters": {
+    "template_id": {
+      "type": "integer",
+      "default": 0,
+      "description": "Allocation template ID"
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  s.id,\n  s.allocation_template_id AS template_id,\n  s.sequence,\n  COALESCE(s.step_name, '') AS step_name,\n  r.code AS rule_code,\n  COALESCE(NULLIF(r.description, ''), r.usage_type) AS rule_description,\n  r.is_active AS rule_active,\n  s.progression_mode,\n  s.must_fully_allocate,\n  s.sequence = min(s.sequence) OVER () AS is_first,\n  s.sequence = max(s.sequence) OVER () AS is_last\nFROM engine.allocation_template_sequences s\nJOIN engine.allocation_search_rules r ON r.id = s.allocation_search_rule_id\nWHERE s.allocation_template_id = :template_id\nORDER BY s.sequence, s.id",
+      "columns": {
+        "id": {
+          "title": "Step ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "template_id": {
+          "title": "Template ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "sequence": {
+          "title": "Step",
+          "type": "int4",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "step_name": {
+          "title": "Step Name",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "rule_code": {
+          "title": "Allocation Search Rule",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": {
+            "link_page": "admin_allocation_search_rule_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "code": {
+                "type": "table_column",
+                "value": "rule_code"
+              }
+            }
+          }
+        },
+        "rule_description": {
+          "title": "Rule Description",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "rule_active": {
+          "title": "Rule Status",
+          "type": "bool",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "progression_mode": {
+          "title": "Progression Mode",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "CONTINUE_IF_REMAINING": {
+              "label": "Continue if remaining",
+              "severity": "info"
+            },
+            "CONTINUE_IF_NO_MATCH": {
+              "label": "Continue if no match",
+              "severity": "neutral"
+            },
+            "STOP_ON_MATCH": {
+              "label": "Stop on match",
+              "severity": "warning"
+            }
+          }
+        },
+        "must_fully_allocate": {
+          "title": "Must Fully Allocate",
+          "type": "bool",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "is_first": {
+          "title": "First",
+          "type": "bool",
+          "sort_order": 8,
+          "visible": false,
+          "link": ""
+        },
+        "is_last": {
+          "title": "Last",
+          "type": "bool",
+          "sort_order": 9,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_add_step": {
+          "title": "Add Step",
+          "icon": "mdi-plus",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_allocation_template_step_add",
+            "open_mode": "modal",
+            "parameters": {
+              "template_id": {
+                "type": "url_param",
+                "value": "template_id"
+              }
+            }
+          }
+        },
+        "btn_edit_step": {
+          "title": "Edit Step",
+          "icon": "mdi-pencil",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "link": {
+            "link_page": "admin_allocation_template_step_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "step_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "btn_move_step_up": {
+          "title": "Move Up",
+          "icon": "mdi-arrow-up",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "action": {
+            "type": "operation",
+            "operation": "allocation_templates.move_step",
+            "selection": "single",
+            "input": {
+              "step_id": {
+                "type": "selected_row",
+                "value": "id"
+              },
+              "direction": {
+                "type": "literal",
+                "value": -1
+              }
+            },
+            "on_success": {
+              "refresh": "table"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_first",
+            "op": "eq",
+            "value": true
+          },
+          "disabled_reason": "This step is already first."
+        },
+        "btn_move_step_down": {
+          "title": "Move Down",
+          "icon": "mdi-arrow-down",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 4,
+          "action": {
+            "type": "operation",
+            "operation": "allocation_templates.move_step",
+            "selection": "single",
+            "input": {
+              "step_id": {
+                "type": "selected_row",
+                "value": "id"
+              },
+              "direction": {
+                "type": "literal",
+                "value": 1
+              }
+            },
+            "on_success": {
+              "refresh": "table"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_last",
+            "op": "eq",
+            "value": true
+          },
+          "disabled_reason": "This step is already last."
+        },
+        "btn_remove_step": {
+          "title": "Remove Step",
+          "icon": "mdi-delete",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 5,
+          "action": {
+            "type": "operation",
+            "operation": "allocation_templates.remove_step",
+            "selection": "single",
+            "input": {
+              "step_id": {
+                "type": "selected_row",
+                "value": "id"
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Step removed"
+            },
+            "confirm": "Remove step {row.sequence} ({row.rule_code}) from the template? The remaining steps are renumbered."
+          },
+          "colour": "#dc2626"
+        }
+      }
+    }
+  }
+}

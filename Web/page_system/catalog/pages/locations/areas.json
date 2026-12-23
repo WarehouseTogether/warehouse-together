@@ -1,0 +1,107 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_area": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_area",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Add Area"
+        },
+        "delete_area": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 3,
+          "title": "Delete Area",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM area_zones WHERE area_id = :id) THEN RAISE EXCEPTION 'Area % still has zone associations. Remove them first.', :id; END IF; DELETE FROM areas WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this area? It must have no zone associations.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "manage_zones": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "add_zone_to_area",
+            "parameters": {
+              "area_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Manage Zones"
+        },
+        "view_zones": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "Zones",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "View Zones"
+        }
+      },
+      "columns": {
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "id",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "name",
+          "type": "text",
+          "visible": true
+        },
+        "number_of_locations_in_area": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Locations In Area",
+          "type": "int8",
+          "visible": true
+        },
+        "number_of_zones_in_area": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Zones In Area",
+          "type": "int8",
+          "visible": true
+        },
+        "zones_link": {
+          "link": {
+            "link_page": "add_zone_to_area",
+            "parameters": {
+              "area_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 5,
+          "title": "Zones",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\r\n    a.*,\r\n    COALESCE(zc.zone_count, 0)      AS number_of_zones_in_area,\r\n    COALESCE(lc.location_count, 0)  AS number_of_locations_in_area,\r\n    'See Zones In Area'             AS Zones_Link\r\nFROM\r\n    areas AS a\r\n    LEFT JOIN (\r\n        SELECT\r\n            az.area_id,\r\n            COUNT(*) AS zone_count\r\n        FROM area_zones AS az\r\n        GROUP BY az.area_id\r\n    ) AS zc ON zc.area_id = a.id\r\n    LEFT JOIN (\r\n        SELECT\r\n            az.area_id,\r\n            COUNT(l.id) AS location_count\r\n        FROM area_zones AS az\r\n        JOIN locations AS l\r\n          ON l.zone_id = az.zone_id\r\n        GROUP BY az.area_id\r\n    ) AS lc ON lc.area_id = a.id\r\nORDER BY\r\n    a.name"
+    }
+  },
+  "header": {
+    "header_text": "Areas",
+    "title": "Areas"
+  }
+}

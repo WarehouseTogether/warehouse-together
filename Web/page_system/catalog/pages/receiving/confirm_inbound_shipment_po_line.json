@@ -1,0 +1,156 @@
+{
+  "form_structure": [
+    {
+      "name": "inbound_shipment_id",
+      "type": "hidden",
+      "autoPopulateColumn": "inbound_shipment_id"
+    },
+    {
+      "autoPopulateColumn": "reference",
+      "label": "Shipment Reference",
+      "name": "txt_reference",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "purchase_order_id",
+      "label": "PO Number",
+      "name": "txt_poid",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "po_line_id",
+      "label": "PO Line ID",
+      "name": "txt_po_line_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "product_id",
+      "label": "Product",
+      "name": "txt_product",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "product_description",
+      "label": "Description",
+      "name": "txt_description",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "remaining_to_plan",
+      "label": "Remaining From PO",
+      "name": "txt_remaining_quantity",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "label": "Shipment Line ID",
+      "name": "txt_shipment_line_id",
+      "required": true,
+      "type": "guid"
+    },
+    {
+      "label": "Container Number",
+      "name": "txt_container_number",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "remaining_to_plan",
+      "label": "Quantity To Add",
+      "min": 1,
+      "name": "txt_quantity",
+      "required": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Add Line",
+      "id": "confirm_add_line",
+      "name": "btn_confirm_add_line",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "inbound_shipment_lines",
+            "params": {
+              "reference": {
+                "type": "form_field",
+                "value": "txt_reference"
+              }
+            },
+            "open_mode": "modal"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-shipments/{shipment_id}/lines",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_shipment_line_id"
+            },
+            "inbound_order_line_id": {
+              "type": "form_field",
+              "value": "txt_po_line_id"
+            },
+            "expected_quantity": {
+              "type": "form_field",
+              "value": "txt_quantity"
+            },
+            "container_number": {
+              "type": "form_field",
+              "value": "txt_container_number"
+            }
+          },
+          "path_mapping": {
+            "shipment_id": {
+              "type": "form_field",
+              "value": "inbound_shipment_id"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "",
+    "title": "Confirm Shipment Line Quantity"
+  },
+  "load_sql": "SELECT\n    iship.reference,\n    iship.id AS inbound_shipment_id,\n    iship.client_id,\n    pol.id AS po_line_id,\n    pol.inbound_order_id AS purchase_order_id,\n    pol.product_id,\n    p.description AS product_description,\n    pol.expected_quantity,\n    GREATEST(pol.expected_quantity - COALESCE(linked.linked_shipment_quantity, 0), 0) AS remaining_to_plan,\n    po.owner_id\nFROM inbound_shipments iship\nJOIN inbound_orderlines pol ON pol.id = :po_line_id\nJOIN inbound_orders po ON po.id = pol.inbound_order_id AND po.type = 'PURCHASE_ORDER'\nJOIN products p ON p.id = pol.product_id\nLEFT JOIN (\n    SELECT inbound_order_line_id, SUM(expected_quantity) AS linked_shipment_quantity\n    FROM inbound_shipment_lines\n    WHERE inbound_order_line_id IS NOT NULL\n    GROUP BY inbound_order_line_id\n) linked ON linked.inbound_order_line_id = pol.id\nWHERE iship.reference = :reference",
+  "parameters": {
+    "po_line_id": {
+      "default": "",
+      "description": "PO Line ID",
+      "type": "string"
+    },
+    "reference": {
+      "default": "",
+      "description": "Inbound Shipment Reference",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "ui": {
+    "modal_min_width": 700
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

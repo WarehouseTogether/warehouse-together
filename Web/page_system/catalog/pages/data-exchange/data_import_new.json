@@ -1,0 +1,99 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Import a File"
+  },
+  "parameters": {
+    "source": {
+      "type": "string"
+    }
+  },
+  "load_sql": "SELECT (SELECT id FROM engine.data_layouts WHERE direction = 'IMPORT' AND active AND source = CAST(:source AS text) ORDER BY is_standard, id LIMIT 1) AS layout_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "about",
+      "alertType": "info",
+      "text": "The file is checked first. Nothing is saved until you have seen the result and pressed Load."
+    },
+    {
+      "type": "model_select",
+      "name": "layout_id",
+      "label": "Layout",
+      "required": true,
+      "lookup_source": "data_import_layouts",
+      "help": "What is in the file, and what its columns are called.",
+      "autoPopulateColumn": "layout_id"
+    },
+    {
+      "type": "file",
+      "name": "file",
+      "label": "File",
+      "accept": ".xlsx,.csv",
+      "help": "Excel (.xlsx) or CSV, up to 5,000 rows."
+    },
+    {
+      "type": "button",
+      "id": "check",
+      "button_label": "Check File",
+      "action": {
+        "type": "operation",
+        "operation": "data.check_file",
+        "selection": "none",
+        "input": {
+          "layout_id": {
+            "type": "form_field",
+            "value": "layout_id"
+          },
+          "file": {
+            "type": "form_field",
+            "value": "file"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "{result.message}",
+          "navigate": {
+            "page": "data_import",
+            "params": {
+              "run_id": {
+                "type": "action_result",
+                "value": "run_id"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    },
+    {
+      "type": "button",
+      "id": "template",
+      "button_label": "Download Blank File",
+      "action": {
+        "type": "operation",
+        "operation": "data.template",
+        "selection": "none",
+        "input": {
+          "layout_id": {
+            "type": "form_field",
+            "value": "layout_id"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Blank file downloaded"
+        }
+      }
+    }
+  ]
+}

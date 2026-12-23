@@ -1,0 +1,63 @@
+{
+  "form_structure": [
+    {
+      "label": "Condition Code",
+      "name": "txt_code",
+      "placeholder": "e.g. AWAITING_INSPECTION",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Description",
+      "name": "txt_description",
+      "placeholder": "Enter a clear description",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "type": "checkbox",
+      "name": "allocatable",
+      "label": "Available for fulfilment",
+      "defaultValue": false,
+      "value": false
+    },
+    {
+      "defaultValue": true,
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "value": true
+    },
+    {
+      "button_label": "Create Condition Code",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO wms.condition_codes (code, description, allocatable, active) VALUES (upper(trim(:txt_code)), :txt_description, :allocatable, :chk_active)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Create a stock condition. Its code and fulfilment setting cannot be changed after creation.",
+    "title": "Create Condition Code"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

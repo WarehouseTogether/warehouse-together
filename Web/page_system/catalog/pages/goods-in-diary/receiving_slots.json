@@ -1,0 +1,107 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_slot": {
+          "color": "primary",
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_receiving_slot",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Slot"
+        },
+        "btn_delete_slot": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": {
+              "message": "Delete the selected receiving slot? Any inbound shipments currently associated with this slot will become disassociated."
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Receiving slot deleted. Associated shipments have been disassociated."
+            },
+            "sql": "WITH disassociated AS (UPDATE wms.inbound_shipments SET receiving_slot_id = NULL WHERE receiving_slot_id = :id RETURNING id), deleted AS (DELETE FROM wms.receiving_slots WHERE id = :id RETURNING id) SELECT COUNT(*) AS disassociated_shipments FROM disassociated"
+          },
+          "colour": "#dc2626",
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 3,
+          "title": "Delete Slot"
+        },
+        "btn_edit_slot": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_receiving_slot",
+            "open_mode": "modal",
+            "parameters": {
+              "slot_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Slot"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "id": {
+          "link": {
+            "link_page": "edit_receiving_slot",
+            "open_mode": "modal",
+            "parameters": {
+              "slot_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Slot ID",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Slot Name",
+          "type": "text",
+          "visible": true
+        },
+        "open_shipments": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Open Shipments",
+          "type": "int8",
+          "visible": true
+        },
+        "sort_order": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Sort Order",
+          "type": "int4",
+          "visible": true
+        }
+      },
+      "sql": "SELECT rs.id, rs.name, rs.active, rs.sort_order, COUNT(s.id) FILTER (WHERE COALESCE(s.status, 'OPEN') NOT IN ('CLOSED', 'CANCELLED')) AS open_shipments FROM wms.receiving_slots rs LEFT JOIN wms.inbound_shipments s ON s.receiving_slot_id = rs.id GROUP BY rs.id, rs.name, rs.active, rs.sort_order ORDER BY rs.sort_order, rs.name"
+    }
+  },
+  "header": {
+    "title": "Receiving Slots"
+  },
+  "parameters": {},
+  "type": "Table"
+}

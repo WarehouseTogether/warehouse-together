@@ -1,0 +1,130 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Column"
+  },
+  "parameters": {
+    "column_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT c.layout_id, c.heading, c.heading AS heading_choice, c.used, c.default_value, c.value_map, CASE WHEN jsonb_array_length(COALESCE(l.file_headings, '[]'::jsonb)) > 0 THEN 1 ELSE 0 END AS has_sample FROM engine.data_layout_columns c JOIN engine.data_layouts l ON l.id = c.layout_id WHERE c.id = :column_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "hidden",
+      "name": "layout_id",
+      "autoPopulateColumn": "layout_id"
+    },
+    {
+      "type": "hidden",
+      "name": "has_sample",
+      "autoPopulateColumn": "has_sample"
+    },
+    {
+      "type": "checkbox",
+      "name": "used",
+      "label": "Use this column",
+      "autoPopulateColumn": "used"
+    },
+    {
+      "type": "model_select",
+      "name": "heading_choice",
+      "label": "Heading in the file",
+      "lookup_source": "data_layout_headings",
+      "lookup_params": {
+        "layout_id": "layout_id"
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "has_sample",
+        "op": "gt",
+        "value": 0
+      },
+      "autoPopulateColumn": "heading_choice"
+    },
+    {
+      "type": "text",
+      "name": "heading",
+      "label": "Heading in the file",
+      "visible_when": {
+        "not": {
+          "source": "form",
+          "field": "has_sample",
+          "op": "gt",
+          "value": 0
+        }
+      },
+      "help": "Capital letters, spaces and punctuation do not matter when importing.",
+      "autoPopulateColumn": "heading"
+    },
+    {
+      "type": "text",
+      "name": "default_value",
+      "label": "If blank, use",
+      "help": "Leave the heading empty to use this for every row.",
+      "autoPopulateColumn": "default_value"
+    },
+    {
+      "type": "textarea",
+      "name": "value_map",
+      "label": "Change values",
+      "placeholder": "Y = yes",
+      "help": "One change on each line: what the file says = what it should be.",
+      "autoPopulateColumn": "value_map"
+    },
+    {
+      "type": "button",
+      "id": "save",
+      "button_label": "Save",
+      "action": {
+        "type": "operation",
+        "operation": "data.update_column",
+        "selection": "none",
+        "input": {
+          "column_id": {
+            "type": "url_param",
+            "value": "column_id"
+          },
+          "used": {
+            "type": "form_field",
+            "value": "used"
+          },
+          "heading": {
+            "type": "form_field",
+            "value": "heading"
+          },
+          "heading_choice": {
+            "type": "form_field",
+            "value": "heading_choice"
+          },
+          "default_value": {
+            "type": "form_field",
+            "value": "default_value"
+          },
+          "value_map": {
+            "type": "form_field",
+            "value": "value_map"
+          },
+          "has_sample": {
+            "type": "form_field",
+            "value": "has_sample"
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Column saved"
+        }
+      }
+    }
+  ]
+}

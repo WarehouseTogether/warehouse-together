@@ -1,0 +1,92 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "release_location_lock": {
+          "link": {
+            "link_page": "release_location_lock",
+            "parameters": {
+              "location_lock_id": {
+                "type": "url_param",
+                "value": "location_lock_id"
+              }
+            }
+          },
+          "title": "Release location lock"
+        },
+        "unlock_location": {
+          "label": "Unlock location",
+          "action": {
+            "type": "sql",
+            "sql": "SELECT ARRAY[(:id)]::text[] AS location_ids",
+            "selection": "single",
+            "input": {},
+            "confirm": null,
+            "on_success": {
+              "refresh": "table"
+            },
+            "request": {
+              "json_mapping": {
+                "location_ids": {
+                  "type": "action_result",
+                  "value": "location_ids"
+                }
+              },
+              "method": "POST",
+              "url": "/api/location-locks/release"
+            }
+          }
+        }
+      },
+      "columns": {
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Location",
+          "type": "unknown",
+          "visible": true
+        },
+        "location_type_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Location type",
+          "type": "unknown",
+          "visible": true
+        },
+        "in_lock": {
+          "link": "",
+          "sort_order": 4,
+          "title": "IN lock",
+          "type": "bool",
+          "visible": true
+        },
+        "out_lock": {
+          "link": "",
+          "sort_order": 5,
+          "title": "OUT lock",
+          "type": "bool",
+          "visible": true
+        },
+        "zone_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Zone",
+          "type": "unknown",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    l.id,\n    l.zone_id,\n    l.location_type_id,\n    lk.in_lock,\n    lk.out_lock\nFROM locations l\nJOIN location_locks lk ON lk.id = l.location_lock_id\nWHERE l.location_lock_id = CAST(:location_lock_id AS BIGINT)\nORDER BY l.id"
+    }
+  },
+  "header": {
+    "header_text": "Locations sharing this location lock. Unlock Location removes the selected location; Release Location Lock unlocks every location in the group.",
+    "title": "Location Lock Details"
+  },
+  "parameters": {
+    "location_lock_id": {
+      "description": "Location lock ID from Location Locks",
+      "type": "integer"
+    }
+  },
+  "type": "Table"
+}

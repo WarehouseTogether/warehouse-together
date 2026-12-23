@@ -1,0 +1,78 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "carrier": {
+          "link": "",
+          "sort_order": 4.5,
+          "title": "Carrier",
+          "type": "text",
+          "visible": true
+        },
+        "container_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Container ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "container_type": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Type",
+          "type": "text",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Created At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "customer": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Customer",
+          "type": "varchar",
+          "visible": true
+        },
+        "parent_container_id": {
+          "link": "",
+          "sort_order": 1.5,
+          "title": "Parent Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "total_units": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Total Units",
+          "type": "int8",
+          "visible": true
+        },
+        "unique_orders": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Unique Orders",
+          "type": "int4",
+          "visible": true
+        },
+        "unique_skus": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Unique SKUs",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    c.id as container_id,\n    c.type_id as container_type,\n    c.created_at,\n    c.parent_container_id,\n    STRING_AGG(DISTINCT NULLIF(TRIM(o.customer), ''), ', ' ORDER BY NULLIF(TRIM(o.customer), '')) as customer,\n    STRING_AGG(DISTINCT COALESCE(carr.name, cs.name, cs.code), ', ' ORDER BY COALESCE(carr.name, cs.name, cs.code)) as carrier,\n    COUNT(DISTINCT i.id) as total_units,\n    COUNT(DISTINCT o.id) as unique_orders,\n    COUNT(DISTINCT i.product_id) as unique_skus\nFROM containers c\nLEFT JOIN inventory i ON i.container_id = c.id\nLEFT JOIN allocations a ON a.inventory_id = i.id\nLEFT JOIN orderlines ol ON ol.id = a.orderline_id\nLEFT JOIN orders o ON o.id = ol.order_id\nLEFT JOIN carrier_services cs ON cs.id = o.carrier_service_id AND cs.client_id = o.client_id\nLEFT JOIN carrier_accounts ca ON ca.id = cs.carrier_account_id AND ca.client_id = cs.client_id\nLEFT JOIN carriers carr ON carr.code = ca.carrier_code\nWHERE i.location_id = 'PACK_OUT'\nGROUP BY c.id, c.type_id, c.created_at, c.parent_container_id"
+    }
+  },
+  "header": {
+    "title": "Pack Out"
+  },
+  "parameters": {},
+  "type": "Table"
+}

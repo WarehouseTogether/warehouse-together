@@ -1,0 +1,80 @@
+{
+  "type": "Table",
+  "name": "data_import_rows",
+  "header": {
+    "title": "Import Rows"
+  },
+  "parameters": {
+    "run_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Import"
+    }
+  },
+  "elements": {
+    "table": {
+      "columns": {
+        "row_number": {
+          "title": "Row",
+          "type": "integer",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "record_key": {
+          "title": "Record",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "status": {
+          "title": "Result",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "READY": {
+              "label": "Ready",
+              "severity": "info"
+            },
+            "LOADED": {
+              "label": "Loaded",
+              "severity": "success"
+            },
+            "SKIPPED": {
+              "label": "Left alone",
+              "severity": "neutral"
+            },
+            "PROBLEM": {
+              "label": "Problem",
+              "severity": "warning"
+            }
+          }
+        },
+        "message": {
+          "title": "Details",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "contents": {
+          "title": "In the File",
+          "type": "text",
+          "sort_order": 5,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {},
+      "search_columns": [
+        "record_key",
+        "message"
+      ],
+      "sql": "SELECT r.row_number, r.record_key, r.status, r.message, (SELECT string_agg(cell, ' | ' ORDER BY n) FROM jsonb_array_elements_text(r.file_rows -> 0 -> 1) WITH ORDINALITY AS cells(cell, n) WHERE cell <> '') || CASE WHEN jsonb_array_length(r.file_rows) > 1 THEN ' (+ ' || jsonb_array_length(r.file_rows) - 1 || ' more rows)' ELSE '' END AS contents FROM engine.data_run_records r WHERE r.run_id = :run_id ORDER BY (r.status = 'PROBLEM') DESC, r.row_number"
+    }
+  }
+}

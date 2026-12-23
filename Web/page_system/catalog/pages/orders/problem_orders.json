@@ -1,0 +1,285 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_view_lines": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "problem_order_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Problem Lines"
+        },
+        "btn_retry_order": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "frm_retry_problem_order",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              },
+              "wave_id": {
+                "type": "table_column",
+                "value": "wave_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Retry Allocation"
+        },
+        "btn_open_wave": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "wave_order_selection",
+            "open_mode": "same_tab",
+            "parameters": {
+              "wave_id": {
+                "type": "table_column",
+                "value": "wave_id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Open Wave"
+        },
+        "btn_remove_from_wave": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "frm_remove_problem_order_from_wave",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              },
+              "wave_id": {
+                "type": "table_column",
+                "value": "wave_id"
+              }
+            }
+          },
+          "sort_order": 4,
+          "title": "Remove From Wave"
+        },
+        "btn_view_inventory": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "orderline_allocation_status",
+            "open_mode": "modal",
+            "parameters": {
+              "Order_ID": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 5,
+          "title": "Allocation Status"
+        },
+        "hold_order": {
+          "title": "Put On Hold",
+          "sort_order": 6,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "order_hold",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          }
+        },
+        "cancel_order": {
+          "title": "Cancel Order",
+          "sort_order": 7,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "order_cancel",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "colour": "#dc2626"
+        }
+      },
+      "columns": {
+        "allocated_percent": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Covered %",
+          "type": "numeric",
+          "visible": true
+        },
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Covered Qty",
+          "type": "numeric",
+          "visible": true
+        },
+        "allocation_status": {
+          "link": {
+            "link_page": "problem_order_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "mapping-type": "column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 6,
+          "title": "Coverage Status",
+          "type": "text",
+          "visible": true
+        },
+        "customer": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Customer",
+          "type": "varchar",
+          "visible": true
+        },
+        "failed_line_count": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Failed Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "failure_reason": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Failure Reason",
+          "type": "text",
+          "visible": true
+        },
+        "last_failure_at": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Last Failure",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "latest_failure_log": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Failure Log",
+          "type": "text",
+          "visible": false
+        },
+        "order_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Order ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "problem_line_count": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Problem Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "ship_by_date": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Ship By",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "short_quantity": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Short Qty",
+          "type": "numeric",
+          "visible": true
+        },
+        "total_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Ordered Qty",
+          "type": "int8",
+          "visible": false
+        },
+        "wave_id": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Wave ID",
+          "type": "int8",
+          "visible": false
+        },
+        "wave_name": {
+          "link": {
+            "link_page": "wave_orders",
+            "parameters": {
+              "wave_id": {
+                "mapping-type": "column",
+                "value": "wave_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Wave",
+          "type": "text",
+          "visible": true
+        },
+        "wave_released": {
+          "link": "",
+          "sort_order": 15,
+          "title": "Wave Released",
+          "type": "text",
+          "visible": false
+        },
+        "wave_status": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Wave Status",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "WITH problem_lines AS (\n    SELECT d.*, ol.order_id, ol.product_id, p.description AS product_description\n    FROM wms.wave_assignment_demand d\n    JOIN orderlines ol ON ol.id = d.orderline_id\n    JOIN products p ON p.id = ol.product_id\n    WHERE d.unallocated_quantity <> 0\n), latest_queue AS (\n    SELECT DISTINCT ON (wave_assignment_id) wave_assignment_id, status, log, created_at\n    FROM allocation_queue WHERE wave_assignment_id IS NOT NULL\n    ORDER BY wave_assignment_id, created_at DESC, id DESC\n)\nSELECT pl.order_id, o.customer, o.ship_by_date, w.id AS wave_id, w.name AS wave_name,\n    w.status AS wave_status, CASE WHEN w.released_at IS NOT NULL THEN 'Yes' ELSE 'No' END AS wave_released,\n    SUM(pl.supply_quantity) AS total_quantity,\n    SUM(pl.allocated_quantity + pl.shipped_quantity) AS allocated_quantity,\n    SUM(pl.unallocated_quantity) AS short_quantity,\n    CASE WHEN SUM(pl.supply_quantity) = 0 THEN 100.0 ELSE\n        ROUND(100.0 * SUM(pl.allocated_quantity + pl.shipped_quantity) / SUM(pl.supply_quantity), 2) END AS allocated_percent,\n    CASE WHEN MIN(pl.unallocated_quantity) < 0 THEN 'Quantity conflict'\n         WHEN SUM(pl.allocated_quantity + pl.shipped_quantity) = 0 THEN 'Unallocated'\n         ELSE 'Partially allocated' END AS allocation_status,\n    COUNT(*) AS problem_line_count,\n    COUNT(*) FILTER (WHERE lq.status = 'FAILED') AS failed_line_count,\n    MAX(lq.created_at) FILTER (WHERE lq.status = 'FAILED') AS last_failure_at,\n    LEFT(MAX(lq.log) FILTER (WHERE lq.status = 'FAILED'), 250) AS latest_failure_log,\n    CASE WHEN MIN(pl.unallocated_quantity) < 0 THEN 'Quantity conflict'\n         ELSE COALESCE(LEFT(MAX(lq.log) FILTER (WHERE lq.status = 'FAILED'), 250), 'Allocation shortage') END AS failure_reason\nFROM problem_lines pl JOIN orders o ON o.id = pl.order_id\nJOIN waves w ON w.id = pl.wave_id\nLEFT JOIN latest_queue lq ON lq.wave_assignment_id = pl.wave_assignment_id\nWHERE w.cancelled_at IS NULL AND w.closed_at IS NULL AND o.cancelled_at IS NULL\n    AND w.name ILIKE :wave_name AND o.customer ILIKE :customer AND o.id ILIKE :order_id\nGROUP BY pl.order_id, o.id, w.id\nHAVING :allocation_status = '%'\n    OR (:allocation_status = 'Unallocated' AND SUM(pl.allocated_quantity + pl.shipped_quantity) = 0)\n    OR (:allocation_status = 'Partially allocated' AND SUM(pl.allocated_quantity + pl.shipped_quantity) > 0)\nORDER BY last_failure_at DESC NULLS LAST, o.ship_by_date NULLS LAST, w.name, pl.order_id"
+    }
+  },
+  "header": {
+    "header_text": "Waved orders whose quantity is not covered by an active allocation or completed shipment. Investigate at order or line level, then retry allocation, review stock, or remove the order from its wave.",
+    "title": "Problem Orders"
+  },
+  "parameters": {
+    "allocation_status": {
+      "default": "%",
+      "description": "Filter by Unallocated, Partially allocated, or % for all",
+      "type": "string"
+    },
+    "customer": {
+      "default": "%",
+      "type": "string"
+    },
+    "order_id": {
+      "default": "%",
+      "type": "string"
+    },
+    "wave_name": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

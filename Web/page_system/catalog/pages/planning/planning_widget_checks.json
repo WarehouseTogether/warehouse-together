@@ -1,0 +1,22 @@
+{
+  "type": "widget",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "widget": {
+    "kind": "kpi",
+    "sql": "SELECT count(*) value,7 days FROM wms.planning_rota_checks(coalesce(CAST(:day AS date),current_date),coalesce(CAST(:day AS date),current_date)+6) WHERE severity<>'info'",
+    "link": "planning_rota_checks",
+    "refresh": 60,
+    "linkField": "days",
+    "linkParam": "days",
+    "warning": 1
+  },
+  "header": {
+    "title": "Rota problems, next 7 days"
+  }
+}

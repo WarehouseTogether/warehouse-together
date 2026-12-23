@@ -1,0 +1,50 @@
+{
+  "type": "workbench",
+  "header": {
+    "title": "Import"
+  },
+  "parameters": {
+    "run_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Import to open"
+    }
+  },
+  "workbench": {
+    "form": {
+      "page": "data_import_summary",
+      "title": "Summary",
+      "parameters": {
+        "run_id": {
+          "type": "url_param",
+          "value": "run_id"
+        }
+      }
+    },
+    "table": {
+      "page": "data_import_rows",
+      "title": "Rows",
+      "show_actions": true,
+      "parameters": {
+        "run_id": {
+          "type": "url_param",
+          "value": "run_id"
+        }
+      }
+    },
+    "validation": {
+      "source": "form_load",
+      "child": "form",
+      "field": "id",
+      "matches_parent_parameter": "run_id",
+      "message": "This import was not found. Open it from Imports."
+    },
+    "layout": {
+      "desktop": "rows",
+      "form_width": "medium",
+      "section_style": "flat",
+      "form_content_width": "full",
+      "show_section_headers": false
+    }
+  }
+}

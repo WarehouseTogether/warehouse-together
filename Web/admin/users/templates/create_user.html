@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}User Administration{% endblock %}
+
+{% block content %}
+<form method="post">
+    {{ form.hidden_tag() }}
+    <p>
+        {{ form.email.label }}<br>
+        {{ form.email(size=32) }}<br>
+    </p>
+    <p>
+        {{ form.username.label }}<br>
+        {{ form.username(size=32) }}<br>
+    </p>
+    <p>
+        {{ form.password.label }}<br>
+        {{ form.password(size=32) }}<br>
+    </p>
+    <p>
+        {{ form.password_confirm.label }}<br>
+        {{ form.password_confirm(size=32) }}<br>
+    </p>
+    <p>
+        {{ form.roles.label }}<br>
+        {{ form.roles(size=8) }}<br>
+    </p>
+    <p>{{ form.active() }} {{ form.active.label }}</p>
+    <p>
+        {{ form.force_password_change() }}
+        {{ form.force_password_change.label }}
+    </p>
+    <p>{{ form.submit() }}</p>
+</form>
+<a href="{{ url_for('user_administration.list_users') }}">Back to User List</a>
+
+{% endblock %}

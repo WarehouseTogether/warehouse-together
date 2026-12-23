@@ -1,0 +1,78 @@
+{
+  "form_structure": [
+    {
+      "alertType": "warning",
+      "label": "Alert",
+      "name": "alert_1779699055104",
+      "text": "Are you sure you want to archive this item?",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "id",
+      "label": "SKU",
+      "name": "txt_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "description",
+      "label": "Description",
+      "name": "txt_description",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "button_label": "Archive Item",
+      "id": "btn_archive",
+      "name": "btn_archive",
+      "type": "button",
+      "variant": "danger",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        },
+        "request": {
+          "url": "/api/products/{product_id}",
+          "method": "PATCH",
+          "json_mapping": {
+            "active": {
+              "type": "literal",
+              "value": false
+            }
+          },
+          "path_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "txt_id"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Archive the selected item so it can be hidden from operational views.",
+    "title": "Archive Item"
+  },
+  "load_sql": "SELECT id, description FROM wms.products WHERE id = :item_id",
+  "parameters": {
+    "item_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

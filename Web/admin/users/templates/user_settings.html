@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}User Settings{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>User Settings</h1>
+    <p>Select a setting to manage.</p>
+    <ul class="list-group">
+    {% for link in settings_links %}
+        <li class="list-group-item">
+            <a href="{{ url_for(link.endpoint) }}">{{ link.name }}</a>
+        </li>
+    {% endfor %}
+    </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{
+  "type": "workbench",
+  "header": {
+    "title": "Allocation Template"
+  },
+  "parameters": {
+    "template_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Allocation template to edit"
+    }
+  },
+  "workbench": {
+    "form": {
+      "page": "admin_allocation_template_edit",
+      "title": "Template",
+      "parameters": {
+        "template_id": {
+          "type": "url_param",
+          "value": "template_id"
+        }
+      }
+    },
+    "table": {
+      "page": "admin_allocation_template_steps",
+      "title": "Template Steps",
+      "show_actions": true,
+      "parameters": {
+        "template_id": {
+          "type": "url_param",
+          "value": "template_id"
+        }
+      }
+    },
+    "validation": {
+      "source": "form_load",
+      "child": "form",
+      "field": "template_id",
+      "matches_parent_parameter": "template_id",
+      "message": "Allocation template was not found. Open it from Allocation Templates."
+    },
+    "layout": {
+      "desktop": "rows",
+      "form_width": "medium",
+      "section_style": "flat",
+      "form_content_width": "full",
+      "show_section_headers": false
+    }
+  }
+}

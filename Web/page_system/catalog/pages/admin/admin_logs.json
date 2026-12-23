@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Logs"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "logs"
+  }
+}

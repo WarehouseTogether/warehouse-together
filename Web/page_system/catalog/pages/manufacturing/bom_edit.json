@@ -1,0 +1,276 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "BOM Details"
+  },
+  "form_structure": [
+    {
+      "name": "bom_id",
+      "label": "BOM",
+      "type": "hidden",
+      "autoPopulateColumn": "bom_id"
+    },
+    {
+      "name": "expected_version",
+      "label": "Version",
+      "type": "hidden",
+      "autoPopulateColumn": "expected_version"
+    },
+    {
+      "name": "code",
+      "label": "BOM Code",
+      "type": "text",
+      "autoPopulateColumn": "code",
+      "readOnly": true
+    },
+    {
+      "name": "revision",
+      "label": "Revision",
+      "type": "number",
+      "autoPopulateColumn": "revision",
+      "readOnly": true
+    },
+    {
+      "name": "product_id",
+      "label": "Finished Product",
+      "type": "text",
+      "autoPopulateColumn": "product_id",
+      "readOnly": true
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "text",
+      "autoPopulateColumn": "status",
+      "readOnly": true
+    },
+    {
+      "name": "output_quantity",
+      "label": "Output Quantity (base units)",
+      "type": "number",
+      "autoPopulateColumn": "output_quantity",
+      "required": true,
+      "disabled_when": {
+        "source": "form",
+        "field": "status",
+        "op": "ne",
+        "value": "DRAFT"
+      }
+    },
+    {
+      "name": "instructions",
+      "label": "Assembly Instructions",
+      "type": "textarea",
+      "autoPopulateColumn": "instructions",
+      "disabled_when": {
+        "source": "form",
+        "field": "status",
+        "op": "ne",
+        "value": "DRAFT"
+      }
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save Draft",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/boms/{bom_id}",
+          "path_mapping": {
+            "bom_id": {
+              "type": "form_field",
+              "value": "bom_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "output_quantity": {
+              "type": "form_field",
+              "value": "output_quantity"
+            },
+            "instructions": {
+              "type": "form_field",
+              "value": "instructions"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "DRAFT"
+      }
+    },
+    {
+      "type": "button",
+      "name": "release",
+      "id": "release",
+      "button_label": "Release BOM",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/boms/{bom_id}",
+          "path_mapping": {
+            "bom_id": {
+              "type": "form_field",
+              "value": "bom_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "status": {
+              "type": "literal",
+              "value": "RELEASED"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "DRAFT"
+      }
+    },
+    {
+      "type": "button",
+      "name": "retire",
+      "id": "retire",
+      "button_label": "Retire BOM",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/boms/{bom_id}",
+          "path_mapping": {
+            "bom_id": {
+              "type": "form_field",
+              "value": "bom_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "status": {
+              "type": "literal",
+              "value": "RETIRED"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "RELEASED"
+      }
+    },
+    {
+      "type": "button",
+      "name": "copy",
+      "id": "copy",
+      "button_label": "Create New Revision",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/boms",
+          "path_mapping": {},
+          "json_mapping": {
+            "copy_from_id": {
+              "type": "form_field",
+              "value": "copy_from_id"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "boms",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    },
+    {
+      "name": "copy_from_id",
+      "label": "Source BOM",
+      "type": "hidden",
+      "autoPopulateColumn": "copy_from_id"
+    },
+    {
+      "type": "button",
+      "name": "lines",
+      "id": "lines",
+      "button_label": "Components",
+      "action": {
+        "type": "navigate",
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "bom_lines",
+            "params": {
+              "bom_id": {
+                "type": "form_field",
+                "value": "bom_id"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "selection": "none"
+      }
+    }
+  ],
+  "load_sql": "SELECT *,id AS bom_id,id AS copy_from_id,version AS expected_version FROM wms.boms WHERE id=:bom_id",
+  "parameters": {
+    "bom_id": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

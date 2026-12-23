@@ -1,0 +1,125 @@
+{
+  "edges": [
+    {
+      "id": "receive-return-to-received-returns",
+      "from": "receive-return",
+      "to": "received-returns",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "edge-create-return-source-right-open-returns-target-left-1787748807207",
+      "from": "create-return",
+      "to": "open-returns",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "type": "bezier",
+      "animated": false
+    },
+    {
+      "id": "open-returns-to-return-lines",
+      "from": "open-returns",
+      "to": "return-lines",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "return-lines-to-receive-return",
+      "from": "return-lines",
+      "to": "receive-return",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "received-returns-to-inbound-inspection",
+      "from": "received-returns",
+      "to": "inbound-inspection",
+      "type": "smoothstep",
+      "animated": false
+    }
+  ],
+  "flow_config": {
+    "fit_view": true,
+    "interactive": true,
+    "pan_on_drag": true,
+    "zoom_on_scroll": true
+  },
+  "header": {
+    "header_text": "Authorise expected customer returns, receive them through the handset, and keep the stock controlled until inspection is available.",
+    "title": "Returns Overview"
+  },
+  "nodes": [
+    {
+      "id": "open-returns",
+      "label": "Open Returns",
+      "description": "Review expected returns and their receipt progress.",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": 236.15825242718444,
+        "y": 39.82281553398056
+      },
+      "link_page": "open_returns"
+    },
+    {
+      "id": "create-return",
+      "label": "Create Return",
+      "description": "Create a customer return authorisation.",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": -3.447087378640731,
+        "y": 39.82281553398059
+      },
+      "link_page": "create_return"
+    },
+    {
+      "id": "receive-return",
+      "label": "Receive Return",
+      "description": "Handset: Inbound / Returns / Receive Return",
+      "type": "handheld",
+      "display": "box",
+      "position": {
+        "x": 507.1660194174756,
+        "y": 39.82281553398059
+      }
+    },
+    {
+      "id": "received-returns",
+      "label": "Return Receipts",
+      "description": "Review return receipts, current stock locations and disposition state.",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": 945.8843131080441,
+        "y": 41.280582524271864
+      },
+      "link_page": "return_receipt_history"
+    },
+    {
+      "description": "Select an open return, then manage its authorised products and quantities.",
+      "display": "dot",
+      "id": "return-lines",
+      "label": "Add Expected Products",
+      "link_page": "open_returns",
+      "position": {
+        "x": 370,
+        "y": 220
+      },
+      "type": "page"
+    },
+    {
+      "description": "Resume configured return inspections and record their outcomes.",
+      "display": "dot",
+      "id": "inbound-inspection",
+      "label": "Inspect Returns",
+      "position": {
+        "x": 1200,
+        "y": 41
+      },
+      "type": "page",
+      "link_page": "qc_in_progress"
+    }
+  ],
+  "type": "process_flow"
+}

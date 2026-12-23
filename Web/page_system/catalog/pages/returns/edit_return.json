@@ -1,0 +1,93 @@
+{
+  "form_structure": [
+    {
+      "alertType": "info",
+      "defaultValue": "",
+      "label": "",
+      "name": "edit_guidance",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "The RMA number and owner are fixed once a return is authorised. You can update the expected arrival date while it remains open.",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "return_id",
+      "defaultValue": "",
+      "label": "RMA Number",
+      "name": "txt_return_id",
+      "placeholder": "",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "defaultValue": "",
+      "label": "Owner",
+      "name": "owner_id",
+      "placeholder": "",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "expected_arrival_date",
+      "defaultValue": "",
+      "label": "Expected Arrival",
+      "name": "expected_arrival_date",
+      "placeholder": "Optional",
+      "readOnly": false,
+      "required": false,
+      "type": "date"
+    },
+    {
+      "button_label": "Save Changes",
+      "defaultValue": "",
+      "id": "action_edit_return",
+      "label": "",
+      "name": "button_edit_return",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nDECLARE\n    current_status text;\nBEGIN\n    SELECT status\n    INTO current_status\n    FROM inbound_orders\n    WHERE id = :txt_return_id\n      AND type = 'CUSTOMER_RETURN'\n    FOR UPDATE;\n\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'Return % was not found.', :txt_return_id;\n    END IF;\n\n    IF UPPER(COALESCE(current_status, 'OPEN')) <> 'OPEN' THEN\n        RAISE EXCEPTION 'Return % can no longer be changed.', :txt_return_id;\n    END IF;\n\n    UPDATE inbound_orders\n    SET expected_arrival_date = NULLIF(:expected_arrival_date, '')::timestamptz\n    WHERE id = :txt_return_id\n      AND type = 'CUSTOMER_RETURN';\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "open_returns",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Update the expected arrival date without changing return ownership or receipt lineage.",
+    "title": "Edit Return"
+  },
+  "load_sql": "SELECT\n    id AS return_id,\n    owner_id,\n    expected_arrival_date\nFROM inbound_orders\nWHERE id = :return_id\n  AND type = 'CUSTOMER_RETURN'\n  AND UPPER(COALESCE(status, 'OPEN')) = 'OPEN'",
+  "parameters": {
+    "return_id": {
+      "default": "",
+      "description": "Return to edit",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

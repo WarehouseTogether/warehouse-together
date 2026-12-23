@@ -1,0 +1,36 @@
+{
+  "type": "matrix",
+  "parameters": {
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 1
+    }
+  },
+  "matrix": {
+    "sql": "SELECT u.id row_key,wms.planning_name(u.id) row_title,s.code col_key,s.name col_title,coalesce(q.level,0) value FROM public.\"user\" u CROSS JOIN wms.labour_skills s LEFT JOIN wms.user_labour_skills q ON q.user_id=u.id AND q.skill_code=s.code WHERE u.active AND s.active AND (u.team_id IS NOT NULL OR EXISTS(SELECT FROM wms.user_labour_skills k WHERE k.user_id=u.id)) AND (coalesce(:team,'')='' OR u.team_id=:team) ORDER BY row_title,col_title",
+    "row_heading": "Employee",
+    "cell": {
+      "type": "select",
+      "options": [
+        {
+          "value": 0,
+          "label": "Untrained"
+        }
+      ],
+      "lookup_source": "planning_levels"
+    },
+    "save_action": {
+      "type": "sql",
+      "sql": "SELECT wms.planning_set_skill(CAST(:row_key AS integer),:col_key,CAST(:value AS integer))",
+      "on_success": {
+        "message": "Saved"
+      }
+    }
+  },
+  "header": {
+    "title": "Skills matrix"
+  }
+}

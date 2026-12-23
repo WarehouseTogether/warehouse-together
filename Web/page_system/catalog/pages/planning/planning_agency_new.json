@@ -1,0 +1,58 @@
+{
+  "type": "Form",
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "name": "username",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "help": "They can be rostered and have time recorded, but cannot sign in. Add their qualifications before building their rota."
+    },
+    {
+      "name": "team_id",
+      "label": "Team",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_teams"
+    },
+    {
+      "name": "contracted_weekly_hours",
+      "label": "Weekly hours",
+      "type": "number",
+      "required": false,
+      "step": "any",
+      "defaultValue": ""
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT wms.planning_refuse('There is already someone called '||username) FROM public.\"user\" WHERE lower(username)=lower(btrim(:username));\nINSERT INTO public.\"user\"(username,password,fs_uniquifier,active,team_id,contracted_weekly_hours)\nVALUES(btrim(:username),'$2b$12$'||repeat('.',53),replace(gen_random_uuid()::text,'-',''),true,:team_id,CAST(NULLIF(CAST(:contracted_weekly_hours AS text),'') AS numeric))",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{form.username} added"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add agency worker"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

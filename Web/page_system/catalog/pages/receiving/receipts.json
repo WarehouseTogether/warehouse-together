@@ -1,0 +1,101 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Receipt ID",
+          "type": "varchar",
+          "visible": false
+        },
+        "inbound_shipment_line_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Shipment Line",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "purchase_order_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Purchase Order",
+          "type": "varchar",
+          "visible": true
+        },
+        "purchase_order_line_id": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Purchase Order Line",
+          "type": "text",
+          "visible": true
+        },
+        "quantity": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Quantity Received",
+          "type": "int4",
+          "visible": true
+        },
+        "receipt_type": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Receipt Type",
+          "type": "varchar",
+          "visible": true
+        },
+        "received_attributes": {
+          "link": {
+            "link_page": "receipt_attributes",
+            "open_mode": "modal",
+            "parameters": {
+              "receipt_id": {
+                "mapping-type": "column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 10,
+          "title": "Received Attributes",
+          "type": "text",
+          "visible": true
+        },
+        "received_date": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Received Date",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Receipt Status",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    ir.id,\n    ir.inbound_shipment_line_id,\n    ir.product_id,\n    pol.inbound_order_id AS purchase_order_id,\n    ir.inbound_order_line_id AS purchase_order_line_id,\n    ir.quantity,\n    ir.received_date,\n    ir.status,\n    ir.receipt_type,\n    'View Attributes' AS received_attributes\nFROM inbound_receipts ir\nLEFT JOIN inbound_orderlines pol ON ir.inbound_order_line_id = pol.id\nWHERE pol.inbound_order_id LIKE :po_number OR :po_number = '%'",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Received Goods",
+    "title": "Receipts"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    }
+  }
+}

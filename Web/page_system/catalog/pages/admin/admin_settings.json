@@ -1,0 +1,102 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Parameters"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  s.key,\n  CASE WHEN s.key ~* '(api_key|secret|token|password)' AND COALESCE(s.value, '') <> '' THEN '•••• ' || right(s.value, 4) ELSE s.value END AS value,\n  s.description,\n  s.updated_at\nFROM engine.global_settings AS s\nORDER BY s.key",
+      "columns": {
+        "key": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Key",
+          "type": "text",
+          "visible": true
+        },
+        "value": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Value",
+          "type": "text",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "updated_at": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Updated",
+          "type": "timestamptz",
+          "visible": false
+        }
+      },
+      "buttons": {
+        "btn_add_setting": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "admin_setting_add",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Add Setting",
+          "icon": "mdi-plus"
+        },
+        "btn_edit_setting": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "admin_setting_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "setting_key": {
+                "type": "table_column",
+                "value": "key"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit",
+          "icon": "mdi-pencil"
+        },
+        "btn_delete_setting": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 3,
+          "title": "Delete",
+          "colour": "#dc2626",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete the setting {row.key}? Anything that reads it goes back to its default.",
+            "request": {
+              "method": "DELETE",
+              "url": "/gui/admin/settings/{key}",
+              "path_mapping": {
+                "key": {
+                  "type": "form_field",
+                  "value": "key"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Setting deleted"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "key",
+        "description"
+      ]
+    }
+  }
+}

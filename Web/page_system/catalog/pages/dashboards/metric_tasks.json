@@ -1,0 +1,14 @@
+{
+  "header": {
+    "title": "Open tasks"
+  },
+  "parameters": {},
+  "type": "widget",
+  "widget": {
+    "color": "#0284c7",
+    "kind": "kpi",
+    "link": "view_move_tasks",
+    "refresh": 60,
+    "sql": "SELECT count(*) AS value FROM wms.task_header WHERE status NOT IN ('COMPLETE', 'CANCELLED')"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "type": "Form",
+  "parameters": {
+    "employee": {
+      "type": "string",
+      "default": ""
+    },
+    "start": {
+      "type": "string",
+      "default": ""
+    },
+    "end": {
+      "type": "string",
+      "default": ""
+    },
+    "day": {
+      "type": "date",
+      "default": "today"
+    },
+    "activity": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT nullif(:employee,'') user_id,coalesce(nullif(:start,''),to_char(coalesce(CAST(:day AS date),current_date)+time '08:00','YYYY-MM-DD\"T\"HH24:MI')) starts_at,coalesce(nullif(:end,''),to_char(coalesce(CAST(:day AS date),current_date)+time '16:00','YYYY-MM-DD\"T\"HH24:MI')) ends_at,nullif(:activity,'') activity_code",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "name": "starts_at",
+      "label": "Starts",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "starts_at"
+    },
+    {
+      "name": "ends_at",
+      "label": "Ends",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "ends_at"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity for the whole shift",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_activities",
+      "help": "Leave blank to assign work later. For a normal shift with its breaks, use Build rota for one employee.",
+      "autoPopulateColumn": "activity_code",
+      "defaultValue": ""
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "PLANNED",
+          "label": "Planned"
+        },
+        {
+          "value": "CONFIRMED",
+          "label": "Confirmed"
+        }
+      ],
+      "defaultValue": "PLANNED"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "INSERT INTO wms.labour_shifts(user_id,starts_at,ends_at,status) VALUES(CAST(:user_id AS integer),CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),:status);\nSELECT wms.planning_assign(CAST(:user_id AS integer),CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),'ACTIVITY',:activity_code) WHERE NULLIF(CAST(:activity_code AS text),'') IS NOT NULL",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Shift added"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add shift"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

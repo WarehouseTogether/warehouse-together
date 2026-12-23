@@ -1,0 +1,72 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "txt_task_id",
+      "label": "Task ID",
+      "name": "txt_task_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "num_priority",
+      "label": "New Priority",
+      "min": 0,
+      "name": "num_priority",
+      "required": true,
+      "type": "number",
+      "help": "Higher numbers are done first."
+    },
+    {
+      "button_label": "Update Priority",
+      "id": "save",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Priority changed"
+        },
+        "request": {
+          "url": "/api/tasks/{task_id}",
+          "method": "PATCH",
+          "path_mapping": {
+            "task_id": {
+              "type": "form_field",
+              "value": "txt_task_id"
+            }
+          },
+          "json_mapping": {
+            "priority": {
+              "type": "form_field",
+              "value": "num_priority"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Change Task Priority"
+  },
+  "load_sql": "SELECT id AS txt_task_id, priority AS num_priority FROM task_header WHERE id = :task_id",
+  "parameters": {
+    "task_id": {
+      "default": "1",
+      "description": "Task Header ID",
+      "type": "number"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

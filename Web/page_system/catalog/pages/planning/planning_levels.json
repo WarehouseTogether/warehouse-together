@@ -1,0 +1,61 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT level,label,productivity_factor FROM wms.labour_skill_levels ORDER BY level",
+      "columns": {
+        "level": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Level",
+          "display_type": "number",
+          "sort_order": 1
+        },
+        "label": {
+          "type": "text",
+          "visible": true,
+          "title": "Name",
+          "sort_order": 2
+        },
+        "productivity_factor": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Productivity factor",
+          "display_type": "number",
+          "sort_order": 3
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_levels_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_level": {
+                "type": "table_column",
+                "value": "level"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add",
+          "link": {
+            "link_page": "planning_levels_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Skill levels"
+  }
+}

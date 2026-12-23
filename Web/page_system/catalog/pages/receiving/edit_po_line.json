@@ -1,0 +1,117 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "purchase_order_id",
+      "defaultValue": "",
+      "label": "PO Number",
+      "name": "txt_poid",
+      "placeholder": "",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "id",
+      "defaultValue": "",
+      "label": "PO Line ID",
+      "name": "txt_PO_Line_ID",
+      "placeholder": "",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "product_id",
+      "defaultValue": "",
+      "label": "Product",
+      "lookup_source": "products",
+      "name": "txt_product",
+      "placeholder": "Select Product...",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "autoPopulateColumn": "expected_quantity",
+      "defaultValue": "",
+      "label": "Quantity",
+      "name": "txt_quantity",
+      "placeholder": "Enter Quantity",
+      "readOnly": false,
+      "required": true,
+      "type": "number",
+      "min": 1,
+      "step": 1
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "action_update_po_line_174527xxxx",
+      "name": "button_update_po_line_174527xxxx",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "purchase_order_lines",
+            "params": {
+              "po_number": {
+                "type": "form_field",
+                "value": "txt_poid"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-orders/{order_id}/lines/{line_id}",
+          "method": "PATCH",
+          "json_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "txt_product"
+            },
+            "expected_quantity": {
+              "type": "form_field",
+              "value": "txt_quantity"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "txt_poid"
+            },
+            "line_id": {
+              "type": "form_field",
+              "value": "txt_PO_Line_ID"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Modify the details for the selected Purchase Order Line.",
+    "title": "Edit PO Line"
+  },
+  "load_sql": "SELECT id, inbound_order_id AS purchase_order_id, product_id, expected_quantity FROM inbound_orderlines WHERE id = :po_line_id",
+  "parameters": {
+    "po_line_id": {
+      "default": null,
+      "description": "The ID of the Purchase Order Line to edit.",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

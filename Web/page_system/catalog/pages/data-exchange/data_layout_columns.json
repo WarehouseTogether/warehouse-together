@@ -1,0 +1,235 @@
+{
+  "type": "Table",
+  "name": "data_layout_columns",
+  "header": {
+    "title": "Layout Columns"
+  },
+  "parameters": {
+    "layout_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Layout"
+    },
+    "direction": {
+      "type": "string"
+    }
+  },
+  "elements": {
+    "table": {
+      "columns": {
+        "position": {
+          "title": "Order",
+          "type": "integer",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "field": {
+          "title": "Fills In",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "heading": {
+          "title": "Heading In The File",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "status": {
+          "title": "Status",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "USED": {
+              "label": "Used",
+              "severity": "success"
+            },
+            "OFF": {
+              "label": "Not used",
+              "severity": "neutral"
+            },
+            "CHOOSE": {
+              "label": "Choose its heading",
+              "severity": "warning"
+            }
+          }
+        },
+        "needed": {
+          "title": "Needed",
+          "type": "text",
+          "sort_order": 5,
+          "visible": true,
+          "link": ""
+        },
+        "default_value": {
+          "title": "If Blank",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "value_map": {
+          "title": "Changes Values",
+          "type": "text",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "holds": {
+          "title": "What It Holds",
+          "type": "text",
+          "sort_order": 8,
+          "visible": true,
+          "link": ""
+        },
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "sort_order": 9,
+          "visible": false,
+          "link": ""
+        },
+        "is_text": {
+          "title": "Fixed Text",
+          "type": "boolean",
+          "sort_order": 10,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "sort_order": 1,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "data_layout_column_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "column_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "id",
+            "op": "empty"
+          },
+          "disabled_reason": "Standard layouts cannot be changed. Copy it, then change the copy."
+        },
+        "up": {
+          "title": "Move Up",
+          "sort_order": 2,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "operation",
+            "operation": "data.move_column_up",
+            "selection": "single",
+            "input": {
+              "column_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Moved up"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "id",
+            "op": "empty"
+          },
+          "disabled_reason": "Standard layouts cannot be changed. Copy it, then change the copy."
+        },
+        "down": {
+          "title": "Move Down",
+          "sort_order": 3,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "operation",
+            "operation": "data.move_column_down",
+            "selection": "single",
+            "input": {
+              "column_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Moved down"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "id",
+            "op": "empty"
+          },
+          "disabled_reason": "Standard layouts cannot be changed. Copy it, then change the copy."
+        },
+        "add_text": {
+          "title": "Add Fixed Text",
+          "sort_order": 4,
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "data_layout_text_add",
+            "open_mode": "modal",
+            "parameters": {
+              "layout_id": {
+                "type": "url_param",
+                "value": "layout_id"
+              }
+            }
+          },
+          "visible_when": {
+            "source": "params",
+            "field": "direction",
+            "op": "eq",
+            "value": "EXPORT"
+          }
+        },
+        "remove": {
+          "title": "Remove",
+          "sort_order": 5,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "operation",
+            "operation": "data.delete_text_column",
+            "selection": "single",
+            "input": {
+              "column_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Column removed"
+            },
+            "confirm": "Remove this column?"
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "is_text",
+            "op": "eq",
+            "value": true
+          }
+        }
+      },
+      "source": {
+        "type": "operation",
+        "operation": "data.layout_columns"
+      }
+    }
+  }
+}

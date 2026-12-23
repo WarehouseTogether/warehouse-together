@@ -1,0 +1,71 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Inspection types and defaults",
+    "header_text": "The type default is used when no product override exists. No default means no inspection."
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "sql": "SELECT t.id,t.name,t.active,t.default_inspection_profile_id,p.name AS default_profile FROM wms.inspection_types t LEFT JOIN wms.inspection_profiles p ON p.id=t.default_inspection_profile_id ORDER BY t.id",
+      "columns": {
+        "id": {
+          "title": "Type",
+          "type": "text",
+          "visible": true,
+          "sort_order": 1
+        },
+        "name": {
+          "title": "Name",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "active": {
+          "title": "Active",
+          "type": "bool",
+          "visible": true,
+          "sort_order": 3
+        },
+        "default_inspection_profile_id": {
+          "title": "Default profile",
+          "type": "text",
+          "visible": true,
+          "sort_order": 4
+        },
+        "default_profile": {
+          "title": "Profile name",
+          "type": "text",
+          "visible": true,
+          "sort_order": 5
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add type",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "inspection_type_edit",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "edit": {
+          "title": "Edit type / default",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inspection_type_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "type_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

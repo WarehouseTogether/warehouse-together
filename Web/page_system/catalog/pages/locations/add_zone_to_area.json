@@ -1,0 +1,52 @@
+{
+  "header": {
+    "title": "Area Zones",
+    "header_text": "Add zones to this area and view its assigned zones below."
+  },
+  "parameters": {
+    "area_id": {
+      "default": "",
+      "description": "Area to manage",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "workbench",
+  "workbench": {
+    "form": {
+      "page": "frm_add_area_zone",
+      "parameters": {
+        "area_id": {
+          "type": "url_param",
+          "value": "area_id"
+        }
+      },
+      "title": "Add Zone"
+    },
+    "layout": {
+      "desktop": "rows",
+      "form_content_width": "full",
+      "form_width": "medium",
+      "section_style": "flat",
+      "show_section_headers": false
+    },
+    "validation": {
+      "child": "form",
+      "field": "txt_area",
+      "matches_parent_parameter": "area_id",
+      "message": "Area was not found. Open this page from an existing area.",
+      "source": "form_load"
+    },
+    "table": {
+      "page": "Area_Zones",
+      "parameters": {
+        "area_id": {
+          "type": "url_param",
+          "value": "area_id"
+        }
+      },
+      "show_actions": true,
+      "title": "Zones in this Area"
+    }
+  }
+}

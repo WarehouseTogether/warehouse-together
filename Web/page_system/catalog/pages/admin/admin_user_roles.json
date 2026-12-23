@@ -1,0 +1,90 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Permission Groups"
+  },
+  "parameters": {
+    "user_id": {
+      "type": "integer",
+      "required": true,
+      "description": "User"
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  ru.user_id,\n  ru.role_id,\n  CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END AS permission_group,\n  r.description,\n  u.email\nFROM public.roles_users AS ru\nJOIN public.role AS r ON r.id = ru.role_id\nJOIN public.\"user\" AS u ON u.id = ru.user_id\nWHERE ru.user_id = :user_id\nORDER BY permission_group",
+      "columns": {
+        "user_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "User ID",
+          "type": "int4",
+          "visible": false
+        },
+        "role_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Group ID",
+          "type": "int4",
+          "visible": false
+        },
+        "email": {
+          "link": "",
+          "sort_order": 3,
+          "title": "User",
+          "type": "text",
+          "visible": false
+        },
+        "permission_group": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Group",
+          "type": "text",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "buttons": {
+        "btn_add_group": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "admin_user_role_add",
+            "open_mode": "modal",
+            "parameters": {
+              "user_id": {
+                "type": "url_param",
+                "value": "user_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Add Group",
+          "icon": "mdi-plus"
+        },
+        "btn_remove_group": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-close",
+          "sort_order": 2,
+          "title": "Remove",
+          "action": {
+            "type": "operation",
+            "operation": "users.remove_role",
+            "selection": "single",
+            "input": {},
+            "confirm": "Remove {row.email} from {row.permission_group}?",
+            "on_success": {
+              "refresh": "table",
+              "message": "Group removed"
+            }
+          }
+        }
+      }
+    }
+  }
+}

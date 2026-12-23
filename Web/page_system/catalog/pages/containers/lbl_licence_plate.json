@@ -1,0 +1,58 @@
+{
+  "header": {
+    "title": "Licence Plate Label"
+  },
+  "label": {
+    "datasets": {},
+    "layout": {
+      "version": 1,
+      "units": "mm",
+      "elements": [
+        {
+          "id": "text_ycrhoto",
+          "kind": "text",
+          "label": "Title",
+          "x_mm": 36,
+          "y_mm": 21,
+          "width_mm": 90,
+          "height_mm": 8,
+          "source": "literal",
+          "value": "Licence Plate Label",
+          "font_size_mm": 13.3
+        },
+        {
+          "id": "barcode_72yr5k3",
+          "kind": "barcode",
+          "label": "Barcode",
+          "x_mm": 93,
+          "y_mm": 40,
+          "width_mm": 29.5,
+          "height_mm": 14.5,
+          "source": "expr",
+          "value": "params.container_id",
+          "human_readable": true,
+          "module_width": 2
+        }
+      ]
+    },
+    "media": {
+      "dpmm": 8,
+      "height_mm": 150,
+      "orientation": "landscape",
+      "width_mm": 100
+    },
+    "printing": {
+      "copies": 1,
+      "printer_code": ""
+    },
+    "template_zpl": "^XA\n^PW800\n^LL1200\n^CI28\n^FO168,192\n^A0B,106,74\n^FB720,1,0,L,0\n^FDLicence Plate Label^FS\n^BY2,2,236\n^FO320,220\n^BCB,236,Y,N,N\n^FD{{ params.container_id | replace('^', ' ') | replace('~', '-') | replace('\\n', ' ') | replace('\\r', ' ') }}^FS\n^XZ"
+  },
+  "parameters": {
+    "container_id": {
+      "default": "",
+      "description": "Container Label To Print",
+      "type": "string"
+    }
+  },
+  "type": "label"
+}

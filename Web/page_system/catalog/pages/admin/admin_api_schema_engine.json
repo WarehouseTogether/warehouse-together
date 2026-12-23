@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "API Schema (Engine)"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "api_schema_engine"
+  }
+}

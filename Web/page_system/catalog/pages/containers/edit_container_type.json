@@ -1,0 +1,117 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "label": "Container Type ID",
+      "name": "txt_id",
+      "type": "text",
+      "readOnly": true,
+      "required": true
+    },
+    {
+      "autoPopulateColumn": "name",
+      "label": "Name",
+      "name": "txt_name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "autoPopulateColumn": "length",
+      "label": "Length",
+      "name": "num_length",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "step": 1
+    },
+    {
+      "autoPopulateColumn": "width",
+      "label": "Width",
+      "name": "num_width",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "step": 1
+    },
+    {
+      "autoPopulateColumn": "height",
+      "label": "Height",
+      "name": "num_height",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "step": 1
+    },
+    {
+      "autoPopulateColumn": "cube",
+      "label": "Current Capacity (Cube)",
+      "name": "num_cube",
+      "type": "number",
+      "readOnly": true
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        },
+        "request": {
+          "url": "/api/container-types/{container_type_id}",
+          "method": "PATCH",
+          "path_mapping": {
+            "container_type_id": {
+              "type": "form_field",
+              "value": "txt_id"
+            }
+          },
+          "json_mapping": {
+            "name": {
+              "type": "form_field",
+              "value": "txt_name"
+            },
+            "length": {
+              "type": "form_field",
+              "value": "num_length"
+            },
+            "width": {
+              "type": "form_field",
+              "value": "num_width"
+            },
+            "height": {
+              "type": "form_field",
+              "value": "num_height"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Container Type",
+    "header_text": "Update the name and dimensions. Capacity (cube) is recalculated from length \u00d7 width \u00d7 height when you save."
+  },
+  "load_sql": "SELECT id, name, length, width, height, cube FROM wms.container_types WHERE id = :container_type_id",
+  "parameters": {
+    "container_type_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Create BOM"
+  },
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "BOM Code",
+      "type": "text",
+      "autoPopulateColumn": "code",
+      "required": true
+    },
+    {
+      "name": "product_id",
+      "label": "Finished Product",
+      "type": "autocomplete",
+      "autoPopulateColumn": "product_id",
+      "required": true,
+      "lookup_source": "products",
+      "placeholder": "Search product ID or description\u2026",
+      "autocomplete_show_id": true
+    },
+    {
+      "name": "output_quantity",
+      "label": "Output Quantity (base units)",
+      "type": "number",
+      "autoPopulateColumn": "output_quantity",
+      "defaultValue": 1,
+      "required": true
+    },
+    {
+      "name": "instructions",
+      "label": "Assembly Instructions",
+      "type": "textarea",
+      "autoPopulateColumn": "instructions"
+    },
+    {
+      "type": "button",
+      "name": "create",
+      "id": "create",
+      "button_label": "Create BOM",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/boms",
+          "path_mapping": {},
+          "json_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            },
+            "product_id": {
+              "type": "form_field",
+              "value": "product_id"
+            },
+            "output_quantity": {
+              "type": "form_field",
+              "value": "output_quantity"
+            },
+            "instructions": {
+              "type": "form_field",
+              "value": "instructions"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "boms",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "",
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

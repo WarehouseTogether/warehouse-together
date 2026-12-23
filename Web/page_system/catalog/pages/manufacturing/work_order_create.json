@@ -1,0 +1,127 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Create Work Order"
+  },
+  "form_structure": [
+    {
+      "name": "id",
+      "label": "Work Order Reference",
+      "type": "text",
+      "autoPopulateColumn": "id",
+      "required": true
+    },
+    {
+      "name": "bom_id",
+      "label": "Released BOM",
+      "type": "autocomplete",
+      "autoPopulateColumn": "bom_id",
+      "required": true,
+      "lookup_source": "boms_released",
+      "placeholder": "Search released BOM code or product\u2026"
+    },
+    {
+      "name": "owner_id",
+      "label": "Stock Owner",
+      "type": "autocomplete",
+      "autoPopulateColumn": "owner_id",
+      "required": true,
+      "lookup_source": "owners",
+      "placeholder": "Search owner ID or name\u2026"
+    },
+    {
+      "name": "location_id",
+      "label": "Kitting Location",
+      "type": "autocomplete",
+      "autoPopulateColumn": "location_id",
+      "required": true,
+      "lookup_source": "locations",
+      "placeholder": "Search location ID\u2026"
+    },
+    {
+      "name": "quantity",
+      "label": "Quantity to Produce (base units)",
+      "type": "number",
+      "autoPopulateColumn": "quantity",
+      "required": true
+    },
+    {
+      "name": "due_date",
+      "label": "Due Date",
+      "type": "date",
+      "autoPopulateColumn": "due_date"
+    },
+    {
+      "name": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "autoPopulateColumn": "notes"
+    },
+    {
+      "type": "button",
+      "name": "create",
+      "id": "create",
+      "button_label": "Create Work Order",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/work-orders",
+          "path_mapping": {},
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "id"
+            },
+            "bom_id": {
+              "type": "form_field",
+              "value": "bom_id"
+            },
+            "owner_id": {
+              "type": "form_field",
+              "value": "owner_id"
+            },
+            "location_id": {
+              "type": "form_field",
+              "value": "location_id"
+            },
+            "quantity": {
+              "type": "form_field",
+              "value": "quantity"
+            },
+            "due_date": {
+              "type": "form_field",
+              "value": "due_date"
+            },
+            "notes": {
+              "type": "form_field",
+              "value": "notes"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "work_orders",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT 'WO-' || substring(gen_random_uuid()::text,1,8) AS id",
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

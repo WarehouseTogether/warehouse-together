@@ -1,0 +1,227 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Lifecycle"
+  },
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "about",
+      "alertType": "info",
+      "text": "Order statuses are derived from allocations, tasks and shipments. Wave statuses use only the quantities and work assigned to that wave. The first rule is a fall-through default; rules further down the list win when their conditions match. Statuses listed under terminal_statuses are sticky and will not be overwritten by a recompute."
+    },
+    {
+      "name": "is_default",
+      "label": "Using defaults",
+      "type": "hidden",
+      "autoPopulateColumn": "is_default"
+    },
+    {
+      "type": "alert",
+      "name": "using_defaults",
+      "alertType": "info",
+      "text": "Using the built-in defaults, shown below. Saving stores them as a custom config.",
+      "visible_when": {
+        "source": "form",
+        "field": "is_default",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "type": "alert",
+      "name": "custom_config",
+      "alertType": "warning",
+      "text": "Custom config saved",
+      "visible_when": {
+        "source": "form",
+        "field": "is_default",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "name": "config_json",
+      "label": "Config (JSON)",
+      "type": "code",
+      "language": "json",
+      "rows": 30,
+      "autoPopulateColumn": "config_json"
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.save_config",
+        "selection": "none",
+        "input": {
+          "config_json": {
+            "type": "form_field",
+            "value": "config_json"
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Lifecycle config saved"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_validate",
+      "id": "btn_validate",
+      "variant": "secondary",
+      "button_label": "Validate",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.validate_config",
+        "selection": "none",
+        "input": {
+          "config_json": {
+            "type": "form_field",
+            "value": "config_json"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Config is valid"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_discard",
+      "id": "btn_discard",
+      "variant": "secondary",
+      "button_label": "Discard changes",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.config",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page",
+          "message": "Changes discarded"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_load_defaults",
+      "id": "btn_load_defaults",
+      "variant": "secondary",
+      "button_label": "Load defaults",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.default_config",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "message": "{result.config_json}",
+          "message_mode": "dialog",
+          "copy": "{result.config_json}"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_reset",
+      "id": "btn_reset",
+      "variant": "secondary",
+      "button_label": "Reset to defaults",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.reset_config",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page",
+          "message": "Reverted to defaults"
+        },
+        "confirm": "Reset to the built-in default lifecycle config? Any custom edits will be lost."
+      },
+      "disabled_when": {
+        "source": "form",
+        "field": "is_default",
+        "op": "eq",
+        "value": true
+      },
+      "disabled_reason": "Already using the built-in defaults."
+    },
+    {
+      "type": "button",
+      "name": "btn_recompute_all",
+      "id": "btn_recompute_all",
+      "variant": "secondary",
+      "button_label": "Recompute all waves & orders",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.recompute_all",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "message": "Recomputed {result.waves_processed} waves and {result.orders_processed} orders"
+        },
+        "confirm": "Recompute the cached status of every wave and order using the current config?"
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_diagnose",
+      "id": "btn_diagnose",
+      "variant": "secondary",
+      "button_label": "Diagnose",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_lifecycle_diagnose",
+            "open_mode": "modal",
+            "params": {}
+          }
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_signals",
+      "id": "btn_signals",
+      "variant": "secondary",
+      "button_label": "Signals",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_lifecycle_signals",
+            "open_mode": "modal",
+            "params": {}
+          }
+        }
+      }
+    }
+  ],
+  "load_source": {
+    "type": "operation",
+    "operation": "lifecycle.config"
+  }
+}

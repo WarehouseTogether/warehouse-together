@@ -1,0 +1,25 @@
+{% extends "security/base.html" %}
+
+{% block title %}Create the First Account - Warehouse Together{% endblock %}
+{% block header %}Create the first account{% endblock %}
+
+{% block content %}
+  <form method="post" class="space-y-6">
+    {{ form.hidden_tag() }}
+    <p class="text-sm text-slate-600">This account will be an administrator. You can add everyone else after signing in.</p>
+    {% set input = "appearance-none block w-full px-3 py-2 border border-slate-300 rounded-xl shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" %}
+    {% for field, autocomplete in ((form.email, "username"), (form.password, "new-password"), (form.password_confirm, "new-password")) %}
+      <div>
+        {{ field.label(class="block text-sm font-medium text-slate-700") }}
+        <div class="mt-1">{{ field(class=input, autocomplete=autocomplete) }}</div>
+        {% for error in field.errors %}
+          <p class="mt-1 text-sm text-red-700">{{ error }}</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit"
+      class="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+      Create account
+    </button>
+  </form>
+{% endblock %}

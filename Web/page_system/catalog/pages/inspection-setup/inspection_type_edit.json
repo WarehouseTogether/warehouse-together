@@ -1,0 +1,101 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit inspection type",
+    "header_text": "Choose an active profile or leave the default blank. Changing the type code saves a separate type."
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "instructions",
+      "text": "Choose an active profile or leave the default blank. Changing the type code saves a separate type.",
+      "alertType": "info"
+    },
+    {
+      "name": "id",
+      "label": "Type code",
+      "type": "text",
+      "autoPopulateColumn": "id",
+      "required": true
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "autoPopulateColumn": "name",
+      "required": true
+    },
+    {
+      "name": "active",
+      "label": "Active",
+      "type": "checkbox",
+      "autoPopulateColumn": "active",
+      "defaultValue": true
+    },
+    {
+      "name": "default_inspection_profile_id",
+      "label": "Default profile (blank = no inspection)",
+      "type": "model_select",
+      "autoPopulateColumn": "default_inspection_profile_id",
+      "lookup_source": "inspection_profiles"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save type",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/inspections/types",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "id"
+            },
+            "name": {
+              "type": "form_field",
+              "value": "name"
+            },
+            "active": {
+              "type": "form_field",
+              "value": "active"
+            },
+            "default_inspection_profile_id": {
+              "type": "form_field",
+              "value": "default_inspection_profile_id"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inspection_types",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT COALESCE(t.id,'') AS id,COALESCE(t.name,'') AS name,COALESCE(t.active,true) AS active,t.default_inspection_profile_id FROM (SELECT 1) x LEFT JOIN wms.inspection_types t ON t.id=:type_id",
+  "parameters": {
+    "type_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

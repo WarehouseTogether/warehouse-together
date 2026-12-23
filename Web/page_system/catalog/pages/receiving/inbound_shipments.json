@@ -1,0 +1,178 @@
+{
+  "elements": {
+    "buttons": {
+      "buttons": {
+        "view-detail": {
+          "subpage": "lines",
+          "text": "View All Lines"
+        }
+      },
+      "type": "button-group"
+    },
+    "table": {
+      "buttons": {
+        "add_shipment": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_inbound_shipment",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Add Inbound Shipment"
+        },
+        "btn_1755617728652": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inbound_shipment_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "reference": {
+                "type": "table_column",
+                "value": "reference"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "View Contents"
+        },
+        "edit_inbound_shipment": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_inbound_shipment",
+            "open_mode": "modal",
+            "parameters": {
+              "shipment_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 1,
+          "title": "Edit Details"
+        }
+      },
+      "columns": {
+        "client": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "client_id": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Client ID",
+          "type": "text",
+          "visible": false
+        },
+        "id": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Shipment ID",
+          "type": "varchar",
+          "visible": false
+        },
+        "indicative_quantity": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Indicative Quantity",
+          "type": "int4",
+          "visible": false
+        },
+        "num_shipment_lines": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Shipment Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "planned_end_at": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Planned End",
+          "type": "datetime",
+          "visible": true
+        },
+        "planned_start_at": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Planned Start",
+          "type": "datetime",
+          "visible": true
+        },
+        "receiving_slot_id": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Receiving Slot ID",
+          "type": "text",
+          "visible": true
+        },
+        "reference": {
+          "link": {
+            "link_page": "inbound_shipment_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "reference": {
+                "mapping-type": "column",
+                "value": "reference"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Shipment Reference",
+          "type": "varchar",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "total_expected_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Total Expected Units",
+          "type": "int8",
+          "visible": true
+        },
+        "total_received_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Total Received",
+          "type": "int8",
+          "visible": true
+        },
+        "type": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Type",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "double_click": {
+        "action": "id",
+        "page": "detail"
+      },
+      "sql": "SELECT\n    i.id,\n    i.reference,\n    i.client_id,\n    COALESCE(c.name, i.client_id) AS client,\n    i.type,\n    i.status,\n    i.planned_start_at,\n    i.planned_end_at,\n    i.receiving_slot_id,\n    i.indicative_quantity,\n    COUNT(l.id) AS num_shipment_lines,\n    SUM(l.expected_quantity) AS total_expected_quantity,\n    COALESCE(SUM(r.quantity), 0) AS total_received_quantity\nFROM inbound_shipments i\nLEFT JOIN clients c ON c.id = i.client_id\nLEFT JOIN inbound_shipment_lines l ON i.id = l.inbound_shipment_id\nLEFT JOIN inbound_receipts r ON l.id = r.inbound_shipment_line_id\nGROUP BY i.id, i.reference, i.client_id, c.name, i.type, i.status, i.planned_start_at, i.planned_end_at, i.receiving_slot_id, i.indicative_quantity",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Shipments due in to be received",
+    "title": "Inbound Shipments"
+  },
+  "parameters": {
+    "Status": {
+      "default": "OPEN",
+      "description": "",
+      "type": "string"
+    }
+  }
+}

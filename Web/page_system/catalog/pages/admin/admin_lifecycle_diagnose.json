@@ -1,0 +1,109 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Diagnose"
+  },
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "name": "kind",
+      "label": "Type",
+      "type": "select",
+      "required": true,
+      "defaultValue": "wave",
+      "options": [
+        {
+          "value": "wave",
+          "label": "Wave"
+        },
+        {
+          "value": "order",
+          "label": "Order"
+        }
+      ]
+    },
+    {
+      "name": "wave_id",
+      "label": "Wave ID",
+      "type": "text",
+      "required": true,
+      "placeholder": "123",
+      "visible_when": {
+        "source": "form",
+        "field": "kind",
+        "op": "eq",
+        "value": "wave"
+      }
+    },
+    {
+      "name": "order_id",
+      "label": "Order ID",
+      "type": "text",
+      "required": true,
+      "placeholder": "ORD-1001",
+      "visible_when": {
+        "source": "form",
+        "field": "kind",
+        "op": "eq",
+        "value": "order"
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_diagnose",
+      "id": "btn_diagnose",
+      "variant": "primary",
+      "button_label": "Diagnose",
+      "action": {
+        "type": "operation",
+        "operation": "lifecycle.diagnose",
+        "selection": "none",
+        "input": {
+          "kind": {
+            "type": "form_field",
+            "value": "kind"
+          },
+          "wave_id": {
+            "type": "form_field",
+            "value": "wave_id"
+          },
+          "order_id": {
+            "type": "form_field",
+            "value": "order_id"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Diagnosis ready",
+          "navigate": {
+            "page": "admin_lifecycle_diagnosis",
+            "open_mode": "modal",
+            "params": {
+              "kind": {
+                "type": "action_result",
+                "value": "kind"
+              },
+              "record_id": {
+                "type": "action_result",
+                "value": "record_id"
+              },
+              "is_terminal": {
+                "type": "action_result",
+                "value": "is_terminal"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

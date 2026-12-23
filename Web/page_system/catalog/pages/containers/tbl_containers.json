@@ -1,0 +1,148 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "create_container": {
+          "colour": "",
+          "display_mode": "toolbar",
+          "link": {
+            "link_page": "frm_create_container",
+            "parameters": {}
+          },
+          "title": "Create New Container"
+        },
+        "delete_container": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2,
+          "title": "Delete Container",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM inventory WHERE container_id = :id) THEN RAISE EXCEPTION 'Container % still has stock associated with it.', :id; END IF; IF EXISTS (SELECT 1 FROM containers WHERE parent_container_id = :id) THEN RAISE EXCEPTION 'Container % still has child containers.', :id; END IF; DELETE FROM containers WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this empty container? It must have no stock or child containers.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "view_contents": {
+          "colour": "",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "title": "View Contents"
+        }
+      },
+      "columns": {
+        "container_type_name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Container Type",
+          "type": "varchar",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Created At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "id": {
+          "link": {
+            "link_page": "",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Container ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "location": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Location",
+          "type": "text",
+          "visible": true
+        },
+        "num_inventory_entries": {
+          "link": "",
+          "sort_order": 8,
+          "title": "# Inventory Entries",
+          "type": "int8",
+          "visible": true
+        },
+        "num_unique_products": {
+          "link": "",
+          "sort_order": 6,
+          "title": "# Unique Products",
+          "type": "int8",
+          "visible": true
+        },
+        "parent_container_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Parent Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "total_units": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Total Units",
+          "type": "numeric",
+          "visible": true
+        },
+        "type_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "type_id",
+          "type": "text",
+          "visible": false
+        },
+        "updated_at": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Last Updated",
+          "type": "timestamptz",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    c.id,\n    ct.name as container_type_name,\n    ct.id as type_id,\n    STRING_AGG(DISTINCT i.location_id, ', ') as location,\n    c.parent_container_id,\n    COUNT(DISTINCT i.product_id) as num_unique_products,\n    COALESCE(SUM(i.quantity), 0) as total_units,\n    COUNT(i.id) as num_inventory_entries,\n    c.created_at,\n    c.updated_at\nFROM containers c\nLEFT JOIN container_types ct ON c.type_id = ct.id\nLEFT JOIN inventory i ON c.id = i.container_id\nGROUP BY c.id, ct.name, ct.id, c.parent_container_id, c.created_at, c.updated_at\nORDER BY c.created_at DESC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Container Summary"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "Reserved for future filtering (currently unused)",
+      "type": "string"
+    }
+  },
+  "ui": {
+    "modal_min_width": 2000
+  }
+}

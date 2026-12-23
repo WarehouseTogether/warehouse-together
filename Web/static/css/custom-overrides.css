@@ -1,0 +1,10 @@
+/* Web/static/css/custom-overrides.css */
+/* Custom override for checkbox alignment */
+.form-check {
+  padding-left: 1.25rem !important;
+}
+
+.form-check-label {
+  margin-left: 0 !important;
+  vertical-align: middle; /* Align label text vertically with the checkbox */
+} 

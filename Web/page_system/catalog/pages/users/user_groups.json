@@ -1,0 +1,69 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1755873863068": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "users_in_groups_list",
+            "open_mode": "side",
+            "parameters": {
+              "group_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Users In Group"
+        },
+        "btn_1755878961720": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "frm_create_user_group",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 2,
+          "title": "Create New User Group"
+        }
+      },
+      "columns": {
+        "description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Description",
+          "type": "varchar",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "id",
+          "type": "int4",
+          "visible": false
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Group",
+          "type": "varchar",
+          "visible": true
+        },
+        "user_count": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Users",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "select r.id, CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END AS name, r.description, count(ru.user_id) as user_count from role r left join roles_users ru on ru.role_id = r.id group by r.id, r.name, r.description order by r.name"
+    }
+  },
+  "header": {
+    "title": "User Groups"
+  },
+  "parameters": {},
+  "type": "Table"
+}

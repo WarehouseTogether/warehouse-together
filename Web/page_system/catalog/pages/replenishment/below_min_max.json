@@ -1,0 +1,107 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1756575159256": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "table_column",
+                "value": "item_id"
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "type": "default",
+                "value": ""
+              },
+              "product_id": {
+                "type": "table_column",
+                "value": "item_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View SKU Inventory"
+        }
+      },
+      "columns": {
+        "item_id": {
+          "title": "Item",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "location_id": {
+          "title": "Location",
+          "link": {
+            "link_page": "locations",
+            "parameters": {
+              "location_id": {
+                "mapping-type": "column",
+                "value": "location_id"
+              }
+            }
+          },
+          "visible": true,
+          "type": "text",
+          "sort_order": 2
+        },
+        "max_replenishment_level": {
+          "title": "Location Max",
+          "link": "",
+          "visible": true,
+          "type": "int4",
+          "sort_order": 3
+        },
+        "min_replenishment_level": {
+          "title": "Location Min",
+          "link": "",
+          "visible": true,
+          "type": "int4",
+          "sort_order": 4
+        },
+        "product_description": {
+          "title": "Item Descriptio",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 5
+        },
+        "replenishments_in_progress": {
+          "title": "Pending Replen Qty",
+          "link": "",
+          "visible": true,
+          "type": "numeric",
+          "sort_order": 6
+        },
+        "total_quantity": {
+          "title": "Quantity In Loc",
+          "link": "",
+          "visible": true,
+          "type": "numeric",
+          "sort_order": 7
+        },
+        "owner_id": {
+          "title": "Owner",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 8
+        }
+      },
+      "sql": "WITH inv AS (\n    SELECT product_id, location_id, owner_id, SUM(quantity) AS total_quantity\n    FROM inventory\n    GROUP BY product_id, location_id, owner_id\n), rep AS (\n    SELECT td.product_id, td.to_location_id, i.owner_id,\n           SUM(LEAST(a.quantity, GREATEST(COALESCE(td.planned_quantity, 0) - COALESCE(td.actual_quantity, 0), 0))) AS in_flight\n    FROM task_detail td\n    JOIN task_header th ON th.id = td.task_header_id\n    JOIN allocations a ON a.id = td.allocation_id AND a.status = 'ALLOCATED'\n    JOIN inventory i ON i.id = a.inventory_id\n    WHERE UPPER(th.task_type) = 'REPLENISHMENT'\n      AND UPPER(COALESCE(th.status, '')) NOT IN ('COMPLETE', 'COMPLETED', 'CLOSED', 'CANCELLED', 'SHORT')\n      AND UPPER(COALESCE(td.status, '')) NOT IN ('COMPLETE', 'COMPLETED', 'CLOSED', 'CANCELLED', 'SHORT')\n    GROUP BY td.product_id, td.to_location_id, i.owner_id\n)\nSELECT rtl.location_id, rtl.item_id, rtl.owner_id,\n       p.description AS product_description,\n       COALESCE(inv.total_quantity, 0) AS total_quantity,\n       rtl.min AS min_replenishment_level,\n       rtl.max AS max_replenishment_level,\n       COALESCE(rep.in_flight, 0) AS replenishments_in_progress\nFROM replenishment_trigger_levels rtl\nJOIN products p ON p.id = rtl.item_id\nLEFT JOIN inv ON inv.product_id = rtl.item_id\n             AND inv.location_id = rtl.location_id\n             AND inv.owner_id = rtl.owner_id\nLEFT JOIN rep ON rep.product_id = rtl.item_id\n             AND rep.to_location_id = rtl.location_id\n             AND rep.owner_id = rtl.owner_id\nWHERE COALESCE(inv.total_quantity, 0) < rtl.min",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Outstanding replenishments",
+    "title": "Locations below min max"
+  }
+}

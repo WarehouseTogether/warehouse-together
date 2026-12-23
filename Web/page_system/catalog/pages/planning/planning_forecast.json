@@ -1,0 +1,62 @@
+{
+  "type": "matrix",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "First day",
+      "default": "today",
+      "sort_order": 1
+    },
+    "grain": {
+      "type": "string",
+      "label": "View",
+      "default": "day",
+      "options": [
+        {
+          "value": "day",
+          "label": "Seven days"
+        },
+        {
+          "value": "hour",
+          "label": "Hours"
+        }
+      ],
+      "sort_order": 2
+    }
+  },
+  "matrix": {
+    "sql": "WITH buckets AS (\n SELECT d::date planning_date,NULL::timestamptz h FROM generate_series(coalesce(CAST(:day AS date),current_date)::timestamp,(coalesce(CAST(:day AS date),current_date)+6)::timestamp,interval '1 day') d WHERE :grain='day'\n UNION ALL SELECT coalesce(CAST(:day AS date),current_date),h FROM wms.planning_hours(coalesce(CAST(:day AS date),current_date)) h WHERE :grain='hour')\n SELECT t.code row_key,t.name row_title,coalesce(b.h::text,b.planning_date::text) col_key,coalesce(to_char(b.h,CASE WHEN extract(timezone FROM b.planning_date::timestamptz)=extract(timezone FROM (b.planning_date+1)::timestamptz) THEN 'HH24:MI' ELSE 'HH24:MI TZ' END),to_char(b.planning_date,'Dy DD Mon')) col_title,\n coalesce((SELECT sum(f.expected_orders) FROM wms.order_forecast f WHERE f.order_type_code=t.code AND f.planning_date=b.planning_date AND (b.h IS NULL OR f.hour_start_at=b.h)), (SELECT v.volume FROM wms.order_forecast daily CROSS JOIN LATERAL wms.planning_split(t.code,b.planning_date,daily.expected_orders) v\n WHERE daily.order_type_code=t.code AND daily.planning_date=b.planning_date AND daily.hour_start_at IS NULL AND v.hour_at=b.h)) value\n FROM wms.order_types t CROSS JOIN buckets b WHERE t.active ORDER BY t.name,b.planning_date,b.h",
+    "row_heading": "Order type",
+    "cell": {
+      "type": "number",
+      "min": 0,
+      "step": 1
+    },
+    "save_action": {
+      "type": "sql",
+      "sql": "SELECT wms.planning_save_forecast(:row_key,CASE WHEN :grain='day' THEN CAST(:col_key AS date) ELSE CAST(CAST(:col_key AS timestamptz) AS date) END,CASE WHEN :grain='hour' THEN CAST(:col_key AS timestamptz) END,CAST(:value AS integer))",
+      "on_success": {
+        "message": "Saved"
+      }
+    },
+    "buttons": {
+      "generate": {
+        "title": "Generate forecast",
+        "link": {
+          "link_page": "planning_generate",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "url_param",
+              "value": "day"
+            }
+          }
+        },
+        "display_mode": "ALWAYS"
+      }
+    }
+  },
+  "header": {
+    "title": "Order forecast"
+  }
+}

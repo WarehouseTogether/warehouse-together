@@ -1,0 +1,10 @@
+[
+  {"template": "Delete {row.code}?", "values": {"row": {"code": "R9"}}, "expected": "Delete R9?"},
+  {"template": "Reset {form.email} on {params.site}", "values": {"form": {"email": "a@b.c"}, "params": {"site": "LDN"}}, "expected": "Reset a@b.c on LDN"},
+  {"template": "Owner {row.owner.name}", "values": {"row": {"owner": {"name": "Acme"}}}, "expected": "Owner Acme"},
+  {"template": "Missing [{row.nothing}] [{form.x}]", "values": {"row": {}}, "expected": "Missing [] []"},
+  {"template": "Roles {form.roles}", "values": {"form": {"roles": ["admin", "picker"]}}, "expected": "Roles admin, picker"},
+  {"template": "Active {row.active}", "values": {"row": {"active": false}}, "expected": "Active false"},
+  {"template": "Keep {this} and {other.x}", "values": {"row": {"x": 1}}, "expected": "Keep {this} and {other.x}"},
+  {"template": "Count {row.count}", "values": {"row": {"count": 3}}, "expected": "Count 3"}
+]

@@ -1,0 +1,99 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "alloc_status": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Allocation Status",
+          "type": "text",
+          "visible": true
+        },
+        "allocated_qty": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Allocated Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "creation_date": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Created",
+          "type": "timestamp",
+          "visible": true
+        },
+        "customer": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Customer",
+          "type": "varchar",
+          "visible": false
+        },
+        "id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Line",
+          "type": "varchar",
+          "visible": true
+        },
+        "order_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Order",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "ordered_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Ordered",
+          "type": "int4",
+          "visible": true
+        },
+        "fulfilment_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "To Fulfil",
+          "type": "int4",
+          "visible": true
+        },
+        "accepted_short_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Accepted Short",
+          "type": "int4",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\r\n    orderlines.order_id,\r\n    orderlines.id,\r\n    orders.creation_date,\r\n    orders.customer,\r\n    orderlines.product_id,\r\n    Products.description AS product_description,\r\n    orderlines.ordered_quantity,\r\n    orderlines.fulfilment_quantity,\r\n    orderlines.ordered_quantity - orderlines.fulfilment_quantity AS accepted_short_quantity,\r\n    COALESCE((SELECT SUM(a.quantity) FROM allocations a WHERE a.orderline_id = orderlines.id AND a.status IN ('ALLOCATED', 'COMMITTED')),0) AS allocated_qty,\r\n    CASE\r\n      WHEN COALESCE((SELECT SUM(a.quantity) FROM allocations a WHERE a.orderline_id = orderlines.id AND a.status IN ('ALLOCATED', 'COMMITTED')),0) = 0 THEN 'Unallocated'\r\n      WHEN COALESCE((SELECT SUM(a.quantity) FROM allocations a WHERE a.orderline_id = orderlines.id AND a.status IN ('ALLOCATED', 'COMMITTED')),0) >= orderlines.fulfilment_quantity THEN 'Fully allocated'\r\n      ELSE 'Partially allocated'\r\n    END AS alloc_status\r\nFROM\r\n    orderlines AS orderlines\r\n    JOIN orders AS Orders ON OrderLines.order_id = Orders.id\r\n    JOIN products AS Products ON OrderLines.product_id = Products.id\r\nWHERE\r\n    orderlines.order_id = :Order_ID"
+    }
+  },
+  "header": {
+    "header_text": "Review the products, ordered quantities, and allocation progress for this order.",
+    "title": "Order Lines"
+  },
+  "parameters": {
+    "Order_ID": {
+      "default": "",
+      "description": "Order to display",
+      "required": true,
+      "type": "string"
+    }
+  }
+}

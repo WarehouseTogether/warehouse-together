@@ -1,0 +1,521 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit inspection step",
+    "header_text": "Fill in the settings for the selected step type. Choices use one option per line. Conditions refer to an earlier question. Advanced JSON overrides the simple comparison; for example {\"all\":[{\"step\":\"damage\",\"op\":\"eq\",\"value\":false}]}."
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "instructions",
+      "text": "Fill in the settings for the selected step type. Choices use one option per line. Conditions refer to an earlier question. Advanced JSON overrides the simple comparison; for example {\"all\":[{\"step\":\"damage\",\"op\":\"eq\",\"value\":false}]}.",
+      "alertType": "info"
+    },
+    {
+      "name": "profile_id",
+      "label": "Profile",
+      "type": "model_select",
+      "autoPopulateColumn": "profile_id",
+      "required": true,
+      "lookup_source": "inspection_profiles"
+    },
+    {
+      "name": "step_id",
+      "label": "Step ID",
+      "type": "hidden",
+      "autoPopulateColumn": "step_id",
+      "defaultValue": 0
+    },
+    {
+      "name": "step_code",
+      "label": "Step code",
+      "type": "text",
+      "autoPopulateColumn": "step_code",
+      "required": true
+    },
+    {
+      "name": "sequence",
+      "label": "Order",
+      "type": "number",
+      "autoPopulateColumn": "sequence",
+      "required": true,
+      "defaultValue": 10
+    },
+    {
+      "name": "step_type",
+      "label": "Step type",
+      "type": "select",
+      "autoPopulateColumn": "step_type",
+      "options": [
+        {
+          "value": "QUESTION",
+          "label": "Question"
+        },
+        {
+          "value": "INFORMATION",
+          "label": "Information"
+        },
+        {
+          "value": "ACTION",
+          "label": "Action"
+        }
+      ],
+      "required": true,
+      "defaultValue": "QUESTION"
+    },
+    {
+      "name": "label",
+      "label": "Question or instructions",
+      "type": "textarea",
+      "autoPopulateColumn": "label",
+      "required": true
+    },
+    {
+      "name": "question_settings",
+      "label": "Question settings",
+      "type": "header",
+      "autoPopulateColumn": "question_settings",
+      "visible_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "QUESTION"
+      }
+    },
+    {
+      "name": "answer_type",
+      "label": "Answer type",
+      "type": "select",
+      "autoPopulateColumn": "answer_type",
+      "options": [
+        {
+          "value": "boolean",
+          "label": "Yes / No"
+        },
+        {
+          "value": "choice",
+          "label": "Choice"
+        },
+        {
+          "value": "number",
+          "label": "Number"
+        },
+        {
+          "value": "text",
+          "label": "Text"
+        }
+      ],
+      "defaultValue": "boolean",
+      "visible_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "QUESTION"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "QUESTION"
+      }
+    },
+    {
+      "name": "required",
+      "label": "Answer required",
+      "type": "checkbox",
+      "autoPopulateColumn": "required",
+      "defaultValue": true,
+      "visible_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "QUESTION"
+      }
+    },
+    {
+      "name": "options",
+      "label": "Choices (one per line)",
+      "type": "textarea",
+      "autoPopulateColumn": "options",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "QUESTION"
+          },
+          {
+            "source": "form",
+            "field": "answer_type",
+            "op": "eq",
+            "value": "choice"
+          }
+        ]
+      },
+      "required_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "QUESTION"
+          },
+          {
+            "source": "form",
+            "field": "answer_type",
+            "op": "eq",
+            "value": "choice"
+          }
+        ]
+      }
+    },
+    {
+      "name": "min",
+      "label": "Minimum (numeric questions)",
+      "type": "number",
+      "autoPopulateColumn": "min",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "QUESTION"
+          },
+          {
+            "source": "form",
+            "field": "answer_type",
+            "op": "eq",
+            "value": "number"
+          }
+        ]
+      }
+    },
+    {
+      "name": "max",
+      "label": "Maximum (numeric questions)",
+      "type": "number",
+      "autoPopulateColumn": "max",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "QUESTION"
+          },
+          {
+            "source": "form",
+            "field": "answer_type",
+            "op": "eq",
+            "value": "number"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action_settings",
+      "label": "Action settings",
+      "type": "header",
+      "autoPopulateColumn": "action_settings",
+      "visible_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "ACTION"
+      }
+    },
+    {
+      "name": "action",
+      "label": "Action",
+      "type": "select",
+      "autoPopulateColumn": "action",
+      "options": [
+        {
+          "value": "SET_OUTCOME",
+          "label": "Set outcome"
+        },
+        {
+          "value": "MOVE_STOCK",
+          "label": "Move stock"
+        },
+        {
+          "value": "SET_CONDITION",
+          "label": "Set stock condition"
+        }
+      ],
+      "defaultValue": "SET_OUTCOME",
+      "visible_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "ACTION"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "step_type",
+        "op": "eq",
+        "value": "ACTION"
+      }
+    },
+    {
+      "name": "outcome",
+      "label": "Outcome code",
+      "type": "text",
+      "autoPopulateColumn": "outcome",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "SET_OUTCOME"
+          }
+        ]
+      },
+      "required_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "SET_OUTCOME"
+          }
+        ]
+      }
+    },
+    {
+      "name": "condition_code",
+      "label": "Stock condition",
+      "type": "autocomplete",
+      "autoPopulateColumn": "condition_code",
+      "lookup_source": "condition_codes_active",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "SET_CONDITION"
+          }
+        ]
+      },
+      "required_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "SET_CONDITION"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reason_code",
+      "label": "Condition change reason",
+      "type": "autocomplete",
+      "autoPopulateColumn": "reason_code",
+      "lookup_source": "reason_codes_active",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "SET_CONDITION"
+          }
+        ]
+      },
+      "required_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "SET_CONDITION"
+          }
+        ]
+      }
+    },
+    {
+      "name": "location_id",
+      "label": "Destination location",
+      "type": "autocomplete",
+      "autoPopulateColumn": "location_id",
+      "lookup_source": "locations",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "MOVE_STOCK"
+          }
+        ]
+      },
+      "required_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "step_type",
+            "op": "eq",
+            "value": "ACTION"
+          },
+          {
+            "source": "form",
+            "field": "action",
+            "op": "eq",
+            "value": "MOVE_STOCK"
+          }
+        ]
+      }
+    },
+    {
+      "name": "conditions",
+      "label": "When this step runs",
+      "type": "header",
+      "autoPopulateColumn": "conditions"
+    },
+    {
+      "name": "condition_step",
+      "label": "Earlier question code (blank = always)",
+      "type": "text",
+      "autoPopulateColumn": "condition_step"
+    },
+    {
+      "name": "condition_op",
+      "label": "Comparison",
+      "type": "select",
+      "autoPopulateColumn": "condition_op",
+      "options": [
+        {
+          "value": "eq",
+          "label": "Equals"
+        },
+        {
+          "value": "ne",
+          "label": "Does not equal"
+        },
+        {
+          "value": "gt",
+          "label": "Greater than"
+        },
+        {
+          "value": "gte",
+          "label": "Greater than or equal"
+        },
+        {
+          "value": "lt",
+          "label": "Less than"
+        },
+        {
+          "value": "lte",
+          "label": "Less than or equal"
+        }
+      ],
+      "defaultValue": "eq"
+    },
+    {
+      "name": "condition_value",
+      "label": "Expected answer (true/false for Yes / No)",
+      "type": "text",
+      "autoPopulateColumn": "condition_value"
+    },
+    {
+      "name": "advanced_condition",
+      "label": "Advanced condition JSON (optional AND / OR groups)",
+      "type": "textarea",
+      "autoPopulateColumn": "advanced_condition"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save step",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nDECLARE cfg jsonb; cond jsonb; prior jsonb; expected jsonb;\nBEGIN\nPERFORM 1 FROM wms.inspection_profiles WHERE id=:profile_id AND active=false FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Make this profile an inactive draft before editing its steps.'; END IF;\nIF :step_code !~ '^[A-Za-z0-9_-]{1,100}$' THEN RAISE EXCEPTION 'Enter a valid step code (letters, numbers, underscores or hyphens).'; END IF;\nIF COALESCE(:sequence,0)<=0 OR :sequence<>trunc(:sequence) THEN RAISE EXCEPTION 'Order must be a positive whole number.'; END IF;\nIF COALESCE(trim(:label),'')='' THEN RAISE EXCEPTION 'Enter a question or instructions.'; END IF;\nIF :step_type='QUESTION' THEN\n cfg=jsonb_strip_nulls(jsonb_build_object('answer_type',CAST(:answer_type AS text),'required',CAST(:required AS boolean),'min',CAST(:min AS numeric),'max',CAST(:max AS numeric)));\n IF :answer_type='choice' THEN cfg=cfg||jsonb_build_object('options',(SELECT COALESCE(jsonb_agg(trim(x)),'[]'::jsonb) FROM regexp_split_to_table(COALESCE(:options,''),E'\\n') AS x WHERE trim(x)<>'')); END IF;\nELSIF :step_type='ACTION' THEN\n IF :action='SET_OUTCOME' THEN cfg=jsonb_build_object('action','SET_OUTCOME','outcome',CAST(:outcome AS text));\n ELSIF :action='SET_CONDITION' THEN cfg=jsonb_build_object('action','SET_CONDITION','condition_code',CAST(:condition_code AS text),'reason_code',CAST(:reason_code AS text));\n ELSE cfg=jsonb_build_object('action','MOVE_STOCK','location_id',CAST(:location_id AS text)); END IF;\nELSE cfg='{}'::jsonb; END IF;\nIF NULLIF(trim(:advanced_condition),'') IS NOT NULL THEN cond=CAST(:advanced_condition AS jsonb);\nELSIF NULLIF(trim(:condition_step),'') IS NOT NULL THEN\n SELECT configuration INTO prior FROM wms.inspection_profile_steps WHERE inspection_profile_id=:profile_id AND step_code=:condition_step AND sequence<:sequence AND step_type='QUESTION';\n IF prior IS NULL THEN RAISE EXCEPTION 'The condition must refer to an earlier question in this profile.'; END IF;\n IF prior->>'answer_type'='boolean' THEN\n  IF lower(:condition_value) NOT IN ('true','false') THEN RAISE EXCEPTION 'Enter true or false for a Yes / No condition.'; END IF;\n  expected=to_jsonb(CAST(:condition_value AS boolean));\n ELSE expected=to_jsonb(CAST(:condition_value AS text)); END IF;\n cond=jsonb_build_object('step',CAST(:condition_step AS text),'op',CAST(:condition_op AS text),'value',expected);\nEND IF;\nIF CAST(:step_id AS bigint)=0 THEN\n INSERT INTO wms.inspection_profile_steps(inspection_profile_id,step_code,sequence,step_type,label,configuration,run_when) VALUES(:profile_id,:step_code,:sequence,:step_type,:label,cfg,cond);\nELSE\n UPDATE wms.inspection_profile_steps SET step_code=:step_code,sequence=:sequence,step_type=:step_type,label=:label,configuration=cfg,run_when=cond WHERE id=CAST(:step_id AS bigint) AND inspection_profile_id=:profile_id;\n IF NOT FOUND THEN RAISE EXCEPTION 'Step not found in this profile.'; END IF;\nEND IF;\nUPDATE wms.inspection_profiles SET updated_at=now() WHERE id=:profile_id;\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inspection_steps",
+            "params": {
+              "profile_id": {
+                "type": "form_field",
+                "value": "profile_id"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT NULLIF(:profile_id,'%') AS profile_id,COALESCE(s.id,0) AS step_id,COALESCE(s.step_code,'') AS step_code,COALESCE(s.sequence,(SELECT COALESCE(MAX(sequence),0)+10 FROM wms.inspection_profile_steps WHERE inspection_profile_id=:profile_id)) AS sequence,COALESCE(s.step_type,'QUESTION') AS step_type,COALESCE(s.label,'') AS label,COALESCE(s.configuration->>'answer_type','boolean') AS answer_type,COALESCE((s.configuration->>'required')::boolean,true) AS required,(SELECT string_agg(value,E'\\n') FROM jsonb_array_elements_text(COALESCE(s.configuration->'options','[]'::jsonb))) AS options,s.configuration->>'min' AS min,s.configuration->>'max' AS max,COALESCE(s.configuration->>'action','SET_OUTCOME') AS action,s.configuration->>'outcome' AS outcome,s.configuration->>'location_id' AS location_id,s.configuration->>'condition_code' AS condition_code,s.configuration->>'reason_code' AS reason_code,s.run_when->>'step' AS condition_step,COALESCE(s.run_when->>'op','eq') AS condition_op,s.run_when->>'value' AS condition_value,CASE WHEN s.run_when ? 'all' OR s.run_when ? 'any' THEN s.run_when::text ELSE '' END AS advanced_condition FROM (SELECT 1) x LEFT JOIN wms.inspection_profile_steps s ON s.id=CAST(:step_id AS bigint) AND s.inspection_profile_id=:profile_id",
+  "parameters": {
+    "profile_id": {
+      "type": "string",
+      "default": ""
+    },
+    "step_id": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

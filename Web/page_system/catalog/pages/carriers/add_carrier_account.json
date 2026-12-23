@@ -1,0 +1,69 @@
+{
+  "form_structure": [
+    {
+      "label": "Client",
+      "lookup_source": "clients",
+      "name": "client_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "label": "Carrier",
+      "lookup_source": "carriers",
+      "name": "carrier_code",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "label": "Account Name",
+      "name": "txt_name",
+      "placeholder": "DHL Main Account",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Config JSON",
+      "name": "txt_config",
+      "placeholder": "{}",
+      "type": "textarea",
+      "autoPopulateColumn": "txt_config"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "button_label": "Add Account",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ DECLARE parsed_config jsonb; BEGIN parsed_config := COALESCE(NULLIF(:txt_config, ''), '{}')::jsonb; IF EXISTS (SELECT 1 FROM wms.carrier_accounts WHERE client_id = :client_id AND name = :txt_name) THEN RAISE EXCEPTION 'Carrier account % already exists for client %.', :txt_name, :client_id; END IF; INSERT INTO wms.carrier_accounts (client_id, carrier_code, name, config, active) VALUES (:client_id, :carrier_code, :txt_name, parsed_config, :chk_active); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Carrier Account"
+  },
+  "load_sql": "SELECT '{}'::text AS txt_config",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

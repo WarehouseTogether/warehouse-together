@@ -1,0 +1,109 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "view_receipts": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "return_receipt_history",
+            "open_mode": "direct",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Receipts"
+        }
+      },
+      "columns": {
+        "return_id": {
+          "link": {
+            "link_page": "return_receipt_history",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "RMA",
+          "type": "varchar",
+          "visible": true
+        },
+        "return_status": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "owner_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        },
+        "expected_arrival": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Expected Arrival",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "line_count": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "expected_units": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Expected Units",
+          "type": "int8",
+          "visible": true
+        },
+        "received_units": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Received Units",
+          "type": "int8",
+          "visible": true
+        },
+        "closed_at": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Closed",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": true
+        }
+      },
+      "sql": "WITH received_by_line AS (\n    SELECT inbound_order_line_id, SUM(quantity) AS received_quantity\n    FROM inbound_receipts\n    GROUP BY inbound_order_line_id\n)\nSELECT\n    io.id AS return_id,\n    io.status AS return_status,\n    io.owner_id,\n    io.expected_arrival_date AS expected_arrival,\n    COUNT(iol.id) AS line_count,\n    COALESCE(SUM(iol.expected_quantity), 0) AS expected_units,\n    COALESCE(SUM(rbl.received_quantity), 0) AS received_units,\n    io.closure_date AS closed_at,\n    io.creation_date AS created_at\nFROM inbound_orders io\nLEFT JOIN inbound_orderlines iol ON iol.inbound_order_id = io.id\nLEFT JOIN received_by_line rbl ON rbl.inbound_order_line_id = iol.id\nWHERE io.type = 'CUSTOMER_RETURN'\n  AND UPPER(COALESCE(io.status, 'OPEN')) IN ('RECEIVED', 'CLOSED', 'CANCELLED')\n  AND io.id LIKE :return_id\nGROUP BY io.id, io.status, io.owner_id, io.expected_arrival_date, io.closure_date, io.creation_date\nORDER BY io.closure_date DESC NULLS LAST, io.creation_date DESC, io.id DESC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Search completed and cancelled return authorisations. Operational changes remain on Open Returns.",
+    "title": "Return Authorisation History"
+  },
+  "parameters": {
+    "return_id": {
+      "default": "%",
+      "description": "RMA number to optionally filter by",
+      "type": "string"
+    }
+  }
+}

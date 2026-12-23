@@ -1,0 +1,110 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "create_profile": {
+          "colour": "",
+          "display_mode": "toolbar",
+          "link": {
+            "link_page": "wave_profile_new",
+            "page": "wave_profile_new",
+            "parameters": {},
+            "type": "page"
+          },
+          "title": "Create New Profile (From Scratch)"
+        },
+        "edit_profile": {
+          "colour": "",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "wave_profile_edit",
+            "parameters": {
+              "wave_profile_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "type": "page"
+          },
+          "title": "Edit Profile"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Created At",
+          "type": "timestamp",
+          "visible": true
+        },
+        "created_by_user": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Created By",
+          "type": "varchar",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "filter_sql": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Filter SQL",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Name",
+          "type": "varchar",
+          "visible": true
+        },
+        "updated_at": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Updated At",
+          "type": "timestamp",
+          "visible": true
+        },
+        "wave_count": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Waves Created",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    wp.id,\n    wp.name as name,\n    wp.description,\n    wp.filter_sql,\n    wp.active,\n    wp.created_at,\n    wp.updated_at,\n    u.username as created_by_user,\n    COUNT(w.id) as wave_count\nFROM wave_profiles wp\nLEFT JOIN \"user\" u ON wp.created_by = u.id\nLEFT JOIN waves w ON w.wave_profile_id = wp.id\nWHERE wp.id ILIKE '%' || COALESCE(:wave_name, '') || '%'\nGROUP BY wp.id, wp.description, wp.filter_sql, wp.active, wp.created_at, wp.updated_at, u.username\nORDER BY wp.id"
+    }
+  },
+  "header": {
+    "title": "Wave Profiles"
+  },
+  "parameters": {
+    "wave_name": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

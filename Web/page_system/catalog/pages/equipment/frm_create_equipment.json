@@ -1,0 +1,61 @@
+{
+  "form_structure": [
+    {
+      "label": "Create Equipment",
+      "name": "header_1768063684054",
+      "type": "header"
+    },
+    {
+      "label": "This form will create a new equipment record and automatically create an associated location (with the same ID) to store any inventory the equipment carries.",
+      "name": "alert_1768063887520",
+      "text": "A location will be automatically created with the same name as this equipment.",
+      "type": "alert",
+      "alertType": "info"
+    },
+    {
+      "label": "Equipment ID",
+      "maxlength": 20,
+      "name": "txt_equipment_id",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Equipment Type",
+      "lookup_source": "equipment_types",
+      "name": "select_model_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "button_label": "Submit",
+      "id": "action_1768063911003",
+      "label": "Create Equipment",
+      "name": "btn_create_equipment",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "-- First, create the location if it doesn't exist\nINSERT INTO locations (id, location_type_id)\nSELECT :txt_equipment_id, 'EQUIP'\nWHERE NOT EXISTS (\n    SELECT 1 FROM locations WHERE id = :txt_equipment_id\n);\n\n-- Then, create the equipment record\nINSERT INTO equipment (id, equipment_type_id, location_id, active, created_at, updated_at)\nVALUES (\n    :txt_equipment_id,\n    :select_model_id,\n    :txt_equipment_id,\n    true,\n    CURRENT_TIMESTAMP,\n    CURRENT_TIMESTAMP\n);",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Create Equipment"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

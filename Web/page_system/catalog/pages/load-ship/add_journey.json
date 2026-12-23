@@ -1,0 +1,144 @@
+{
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "label": "Journey Reference",
+      "name": "reference",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Planned Departure",
+      "name": "planned_departure",
+      "required": false,
+      "type": "datetime"
+    },
+    {
+      "label": "Carrier",
+      "name": "carrier",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Vehicle Reference",
+      "name": "vehicle_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Trailer Reference",
+      "name": "trailer_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Dock Location",
+      "name": "dock_location_id",
+      "required": false,
+      "type": "autocomplete",
+      "lookup_source": "locations",
+      "placeholder": "Search locations"
+    },
+    {
+      "defaultValue": "UNASSIGNED",
+      "label": "Dock Assignment",
+      "name": "dock_assignment_status",
+      "options": [
+        {
+          "label": "Unassigned",
+          "value": "UNASSIGNED"
+        },
+        {
+          "label": "Provisional",
+          "value": "PROVISIONAL"
+        },
+        {
+          "label": "Confirmed",
+          "value": "CONFIRMED"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "button_label": "Create Journey",
+      "id": "btn_create_journey",
+      "name": "btn_create_journey",
+      "type": "button",
+      "variant": "primary",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      },
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "reference": {
+              "type": "form_field",
+              "value": "reference"
+            },
+            "planned_departure": {
+              "type": "form_field",
+              "value": "planned_departure"
+            },
+            "carrier": {
+              "type": "form_field",
+              "value": "carrier"
+            },
+            "vehicle_reference": {
+              "type": "form_field",
+              "value": "vehicle_reference"
+            },
+            "trailer_reference": {
+              "type": "form_field",
+              "value": "trailer_reference"
+            },
+            "dock_location_id": {
+              "type": "form_field",
+              "value": "dock_location_id"
+            },
+            "dock_assignment_status": {
+              "type": "form_field",
+              "value": "dock_assignment_status"
+            },
+            "dock_assignment_source": {
+              "type": "literal",
+              "value": "dynamic_page"
+            }
+          },
+          "method": "POST",
+          "url": "/api/journeys"
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Journey created"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "A dock can be assigned now or later. Confirmed docks must be ship-enabled and must preserve containers.",
+    "title": "Create Journey"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "form",
+  "ui": {
+    "modal_min_width": 720
+  }
+}

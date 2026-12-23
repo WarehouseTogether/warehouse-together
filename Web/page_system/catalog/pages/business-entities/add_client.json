@@ -1,0 +1,55 @@
+{
+  "form_structure": [
+    {
+      "label": "Client ID",
+      "name": "txt_client_id",
+      "placeholder": "CLIENT-1",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Client Name",
+      "name": "txt_name",
+      "placeholder": "Client name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "button_label": "Add Client",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.clients WHERE id = upper(:txt_client_id)) THEN RAISE EXCEPTION 'Client % already exists.', upper(:txt_client_id); END IF; INSERT INTO wms.clients (id, name, active) VALUES (upper(:txt_client_id), :txt_name, :chk_active); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Client"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

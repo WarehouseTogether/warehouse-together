@@ -1,0 +1,69 @@
+{
+  "form_structure": [
+    {
+      "label": "Allocation Template",
+      "name": "header_1765891659975",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "txt_id",
+      "label": "Template ID",
+      "name": "txt_id",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "txt_name",
+      "label": "Name",
+      "name": "txt_name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "txt_description",
+      "label": "Description",
+      "name": "txt_description",
+      "type": "text"
+    },
+    {
+      "button_label": "Save",
+      "id": "save",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE allocation_templates SET code = :txt_name, description = :txt_description, updated_at = CURRENT_TIMESTAMP WHERE id = :txt_id",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "allocation_templates",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Allocation Template"
+  },
+  "load_sql": "SELECT id AS txt_id, code AS txt_name, description AS txt_description FROM allocation_templates WHERE id = :template_id",
+  "parameters": {
+    "template_id": {
+      "default": "%",
+      "description": "Allocation Template ID",
+      "type": "number"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

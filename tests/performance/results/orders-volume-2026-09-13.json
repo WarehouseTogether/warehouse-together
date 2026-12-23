@@ -1,0 +1,202 @@
+{
+  "method": "Sequential read-only SQL requests using current table renderer wrappers; four runs per scenario; medians exclude first run. Local database, single connection; not browser or HTTP timings. Page SQL unchanged.",
+  "seed": {
+    "prefix": "VP900K",
+    "added_orders": 900000,
+    "added_orderlines": 2700000,
+    "status": "CANCELLED",
+    "elapsed_seconds": 47.678
+  },
+  "before": {
+    "label": "before",
+    "orders": 100513,
+    "vp900k_orders": 0,
+    "orderlines": 301525,
+    "sql": "SELECT\n    o.id AS order_id,\n    o.customer,\n    o.shipping_address,\n    o.order_type,\n    o.creation_date,\n    o.ship_by_date,\n    o.status,\n    COUNT(ol.id) AS number_of_orderlines,\n    COALESCE(SUM(ol.ordered_quantity), 0) AS total_number_of_items\nFROM orders o\nLEFT JOIN orderlines ol ON o.id = ol.order_id\nGROUP BY o.id, o.customer, o.shipping_address, o.order_type, o.creation_date, o.ship_by_date\nORDER BY\n    CASE WHEN UPPER(COALESCE(o.status, 'NEW')) IN ('SHIPPED', 'CANCELLED') THEN 1 ELSE 0 END,\n    o.ship_by_date ASC NULLS LAST,\n    CASE UPPER(COALESCE(o.status, 'NEW'))\n        WHEN 'PICKING' THEN 1\n        WHEN 'PACKING' THEN 2\n        WHEN 'RELEASED' THEN 3\n        WHEN 'ALLOCATING' THEN 4\n        WHEN 'ALLOCATED' THEN 5\n        WHEN 'NEW' THEN 6\n        WHEN 'PICKED' THEN 7\n        WHEN 'SHIPPED' THEN 8\n        WHEN 'CANCELLED' THEN 9\n        ELSE 10\n    END,\n    o.creation_date ASC,\n    o.id ASC",
+    "scenarios": {
+      "first_page": {
+        "samples": [
+          {
+            "count_ms": 161.75,
+            "data_ms": 110.45,
+            "total_ms": 272.21
+          },
+          {
+            "count_ms": 136.43,
+            "data_ms": 108.2,
+            "total_ms": 244.63
+          },
+          {
+            "count_ms": 137.93,
+            "data_ms": 107.79,
+            "total_ms": 245.72
+          },
+          {
+            "count_ms": 139.1,
+            "data_ms": 108.04,
+            "total_ms": 247.14
+          }
+        ],
+        "warm_median_ms": {
+          "count_ms": 137.93,
+          "data_ms": 108.04,
+          "total_ms": 245.72
+        }
+      },
+      "offset_100000": {
+        "samples": [
+          {
+            "count_ms": 140.62,
+            "data_ms": 179.76,
+            "total_ms": 320.38
+          },
+          {
+            "count_ms": 136.41,
+            "data_ms": 178.14,
+            "total_ms": 314.55
+          },
+          {
+            "count_ms": 137.69,
+            "data_ms": 176.01,
+            "total_ms": 313.7
+          },
+          {
+            "count_ms": 134.73,
+            "data_ms": 176.34,
+            "total_ms": 311.07
+          }
+        ],
+        "warm_median_ms": {
+          "count_ms": 136.41,
+          "data_ms": 176.34,
+          "total_ms": 313.7
+        }
+      },
+      "sort_order_id": {
+        "samples": [
+          {
+            "count_ms": 165.29,
+            "data_ms": 186.09,
+            "total_ms": 351.38
+          },
+          {
+            "count_ms": 162.79,
+            "data_ms": 184.78,
+            "total_ms": 347.57
+          },
+          {
+            "count_ms": 164.87,
+            "data_ms": 185.03,
+            "total_ms": 349.9
+          },
+          {
+            "count_ms": 164.79,
+            "data_ms": 184.97,
+            "total_ms": 349.77
+          }
+        ],
+        "warm_median_ms": {
+          "count_ms": 164.79,
+          "data_ms": 184.97,
+          "total_ms": 349.77
+        }
+      }
+    }
+  },
+  "after": {
+    "label": "after",
+    "orders": 1000513,
+    "vp900k_orders": 900000,
+    "orderlines": 3001525,
+    "sql": "SELECT\n    o.id AS order_id,\n    o.customer,\n    o.shipping_address,\n    o.order_type,\n    o.creation_date,\n    o.ship_by_date,\n    o.status,\n    COUNT(ol.id) AS number_of_orderlines,\n    COALESCE(SUM(ol.ordered_quantity), 0) AS total_number_of_items\nFROM orders o\nLEFT JOIN orderlines ol ON o.id = ol.order_id\nGROUP BY o.id, o.customer, o.shipping_address, o.order_type, o.creation_date, o.ship_by_date\nORDER BY\n    CASE WHEN UPPER(COALESCE(o.status, 'NEW')) IN ('SHIPPED', 'CANCELLED') THEN 1 ELSE 0 END,\n    o.ship_by_date ASC NULLS LAST,\n    CASE UPPER(COALESCE(o.status, 'NEW'))\n        WHEN 'PICKING' THEN 1\n        WHEN 'PACKING' THEN 2\n        WHEN 'RELEASED' THEN 3\n        WHEN 'ALLOCATING' THEN 4\n        WHEN 'ALLOCATED' THEN 5\n        WHEN 'NEW' THEN 6\n        WHEN 'PICKED' THEN 7\n        WHEN 'SHIPPED' THEN 8\n        WHEN 'CANCELLED' THEN 9\n        ELSE 10\n    END,\n    o.creation_date ASC,\n    o.id ASC",
+    "scenarios": {
+      "first_page": {
+        "samples": [
+          {
+            "count_ms": 1846.98,
+            "data_ms": 1162.32,
+            "total_ms": 3009.31
+          },
+          {
+            "count_ms": 1809.24,
+            "data_ms": 1217.41,
+            "total_ms": 3026.66
+          },
+          {
+            "count_ms": 1741.13,
+            "data_ms": 1159.38,
+            "total_ms": 2900.51
+          },
+          {
+            "count_ms": 1796.26,
+            "data_ms": 1173.69,
+            "total_ms": 2969.96
+          }
+        ],
+        "warm_median_ms": {
+          "count_ms": 1796.26,
+          "data_ms": 1173.69,
+          "total_ms": 2969.96
+        }
+      },
+      "offset_100000": {
+        "samples": [
+          {
+            "count_ms": 1766.25,
+            "data_ms": 1828.59,
+            "total_ms": 3594.84
+          },
+          {
+            "count_ms": 1738.13,
+            "data_ms": 1951.6,
+            "total_ms": 3689.73
+          },
+          {
+            "count_ms": 1741.07,
+            "data_ms": 1823.77,
+            "total_ms": 3564.84
+          },
+          {
+            "count_ms": 1906.24,
+            "data_ms": 2000.14,
+            "total_ms": 3906.38
+          }
+        ],
+        "warm_median_ms": {
+          "count_ms": 1741.07,
+          "data_ms": 1951.6,
+          "total_ms": 3689.73
+        }
+      },
+      "sort_order_id": {
+        "samples": [
+          {
+            "count_ms": 2082.43,
+            "data_ms": 2061.15,
+            "total_ms": 4143.58
+          },
+          {
+            "count_ms": 2105.98,
+            "data_ms": 2047.59,
+            "total_ms": 4153.57
+          },
+          {
+            "count_ms": 2099.22,
+            "data_ms": 2055.4,
+            "total_ms": 4154.62
+          },
+          {
+            "count_ms": 2098.33,
+            "data_ms": 2043.78,
+            "total_ms": 4142.11
+          }
+        ],
+        "warm_median_ms": {
+          "count_ms": 2099.22,
+          "data_ms": 2047.59,
+          "total_ms": 4153.57
+        }
+      }
+    }
+  }
+}

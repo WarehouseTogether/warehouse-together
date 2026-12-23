@@ -1,0 +1,369 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Order"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "default": "%",
+      "description": "Order ID"
+    }
+  },
+  "load_sql": "SELECT o.id, o.client_id, o.status, o.customer, o.ship_by_date, o.shipping_address AS address_line, o.delivery_name, o.delivery_phone, o.delivery_address_1, o.delivery_address_2, o.delivery_city, o.delivery_region, o.delivery_postcode, o.delivery_email, o.carrier_service_id, o.delivery_instructions, o.customer_reference, COALESCE(o.delivery_country, 'GB') AS delivery_country FROM wms.orders o WHERE o.id = :order_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "started",
+      "alertType": "info",
+      "text": "Work has started on this order, so only its delivery details can be changed.",
+      "visible_when": {
+        "not": {
+          "source": "form",
+          "field": "status",
+          "op": "eq",
+          "value": "NEW"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "name": "id",
+      "label": "Order",
+      "readOnly": true,
+      "autoPopulateColumn": "id"
+    },
+    {
+      "type": "text",
+      "name": "status",
+      "label": "Status",
+      "readOnly": true,
+      "autoPopulateColumn": "status"
+    },
+    {
+      "type": "hidden",
+      "name": "client_id",
+      "autoPopulateColumn": "client_id"
+    },
+    {
+      "type": "text",
+      "name": "customer",
+      "label": "Customer",
+      "required": true,
+      "disabled_when": {
+        "not": {
+          "source": "form",
+          "field": "status",
+          "op": "eq",
+          "value": "NEW"
+        }
+      },
+      "autoPopulateColumn": "customer"
+    },
+    {
+      "type": "date",
+      "name": "ship_by_date",
+      "label": "Ship by",
+      "required": true,
+      "disabled_when": {
+        "not": {
+          "source": "form",
+          "field": "status",
+          "op": "eq",
+          "value": "NEW"
+        }
+      },
+      "autoPopulateColumn": "ship_by_date"
+    },
+    {
+      "type": "text",
+      "name": "customer_reference",
+      "label": "Customer's reference",
+      "autoPopulateColumn": "customer_reference"
+    },
+    {
+      "type": "text",
+      "name": "address_line",
+      "label": "Address on the order",
+      "readOnly": true,
+      "help": "Filling in the address below replaces this.",
+      "autoPopulateColumn": "address_line"
+    },
+    {
+      "type": "header",
+      "name": "hdr_delivery",
+      "label": "Delivery"
+    },
+    {
+      "type": "text",
+      "name": "delivery_name",
+      "label": "Deliver to",
+      "help": "Leave blank to use the customer name.",
+      "autoPopulateColumn": "delivery_name"
+    },
+    {
+      "type": "text",
+      "name": "delivery_phone",
+      "label": "Phone",
+      "autoPopulateColumn": "delivery_phone"
+    },
+    {
+      "type": "text",
+      "name": "delivery_address_1",
+      "label": "Address line 1",
+      "autoPopulateColumn": "delivery_address_1"
+    },
+    {
+      "type": "text",
+      "name": "delivery_address_2",
+      "label": "Address line 2",
+      "autoPopulateColumn": "delivery_address_2"
+    },
+    {
+      "type": "text",
+      "name": "delivery_city",
+      "label": "Town or city",
+      "autoPopulateColumn": "delivery_city"
+    },
+    {
+      "type": "text",
+      "name": "delivery_region",
+      "label": "County or region",
+      "autoPopulateColumn": "delivery_region"
+    },
+    {
+      "type": "text",
+      "name": "delivery_postcode",
+      "label": "Postcode",
+      "autoPopulateColumn": "delivery_postcode"
+    },
+    {
+      "type": "text",
+      "name": "delivery_country",
+      "label": "Country code",
+      "pattern": "^[A-Za-z]{2}$",
+      "defaultValue": "GB",
+      "help": "Two letters, such as GB, IE or FR.",
+      "autoPopulateColumn": "delivery_country"
+    },
+    {
+      "type": "text",
+      "name": "delivery_email",
+      "label": "Email",
+      "autoPopulateColumn": "delivery_email"
+    },
+    {
+      "type": "model_select",
+      "name": "carrier_service_id",
+      "label": "Carrier service",
+      "lookup_source": "carrier_services_for_client",
+      "lookup_params": {
+        "client_id": "client_id"
+      },
+      "autoPopulateColumn": "carrier_service_id"
+    },
+    {
+      "type": "textarea",
+      "name": "delivery_instructions",
+      "label": "Delivery instructions",
+      "autoPopulateColumn": "delivery_instructions",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "id": "save_order",
+      "button_label": "Save Order",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "PATCH",
+          "url": "/api/orders/{order_id}",
+          "json_mapping": {
+            "customer": {
+              "type": "form_field",
+              "value": "customer"
+            },
+            "ship_by_date": {
+              "type": "form_field",
+              "value": "ship_by_date"
+            },
+            "delivery_name": {
+              "type": "form_field",
+              "value": "delivery_name"
+            },
+            "delivery_phone": {
+              "type": "form_field",
+              "value": "delivery_phone"
+            },
+            "delivery_address_1": {
+              "type": "form_field",
+              "value": "delivery_address_1"
+            },
+            "delivery_address_2": {
+              "type": "form_field",
+              "value": "delivery_address_2"
+            },
+            "delivery_city": {
+              "type": "form_field",
+              "value": "delivery_city"
+            },
+            "delivery_region": {
+              "type": "form_field",
+              "value": "delivery_region"
+            },
+            "delivery_postcode": {
+              "type": "form_field",
+              "value": "delivery_postcode"
+            },
+            "delivery_country": {
+              "type": "form_field",
+              "value": "delivery_country"
+            },
+            "delivery_email": {
+              "type": "form_field",
+              "value": "delivery_email"
+            },
+            "carrier_service_id": {
+              "type": "form_field",
+              "value": "carrier_service_id"
+            },
+            "delivery_instructions": {
+              "type": "form_field",
+              "value": "delivery_instructions"
+            },
+            "customer_reference": {
+              "type": "form_field",
+              "value": "customer_reference"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "url_param",
+              "value": "order_id"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Order saved",
+          "navigate": {
+            "page": "order_headers",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "NEW"
+      }
+    },
+    {
+      "type": "button",
+      "id": "save_delivery",
+      "button_label": "Save Delivery Details",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "PATCH",
+          "url": "/api/orders/{order_id}",
+          "json_mapping": {
+            "delivery_name": {
+              "type": "form_field",
+              "value": "delivery_name"
+            },
+            "delivery_phone": {
+              "type": "form_field",
+              "value": "delivery_phone"
+            },
+            "delivery_address_1": {
+              "type": "form_field",
+              "value": "delivery_address_1"
+            },
+            "delivery_address_2": {
+              "type": "form_field",
+              "value": "delivery_address_2"
+            },
+            "delivery_city": {
+              "type": "form_field",
+              "value": "delivery_city"
+            },
+            "delivery_region": {
+              "type": "form_field",
+              "value": "delivery_region"
+            },
+            "delivery_postcode": {
+              "type": "form_field",
+              "value": "delivery_postcode"
+            },
+            "delivery_country": {
+              "type": "form_field",
+              "value": "delivery_country"
+            },
+            "delivery_email": {
+              "type": "form_field",
+              "value": "delivery_email"
+            },
+            "carrier_service_id": {
+              "type": "form_field",
+              "value": "carrier_service_id"
+            },
+            "delivery_instructions": {
+              "type": "form_field",
+              "value": "delivery_instructions"
+            },
+            "customer_reference": {
+              "type": "form_field",
+              "value": "customer_reference"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "url_param",
+              "value": "order_id"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Delivery details saved",
+          "navigate": {
+            "page": "order_headers",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      },
+      "visible_when": {
+        "not": {
+          "source": "form",
+          "field": "status",
+          "op": "eq",
+          "value": "NEW"
+        }
+      }
+    }
+  ]
+}

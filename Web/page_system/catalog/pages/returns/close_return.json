@@ -1,0 +1,97 @@
+{
+  "form_structure": [
+    {
+      "alertType": "warning",
+      "defaultValue": "",
+      "label": "",
+      "name": "close_warning",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "Close this return only after every authorised unit has been received. Closing receiving does not release the stock from inspection.",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "return_id",
+      "defaultValue": "",
+      "label": "RMA Number",
+      "name": "txt_return_id",
+      "placeholder": "",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "expected_units",
+      "defaultValue": "",
+      "label": "Expected Units",
+      "name": "expected_units",
+      "placeholder": "",
+      "readOnly": true,
+      "required": false,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "received_units",
+      "defaultValue": "",
+      "label": "Received Units",
+      "name": "received_units",
+      "placeholder": "",
+      "readOnly": true,
+      "required": false,
+      "type": "number"
+    },
+    {
+      "button_label": "Close Return",
+      "defaultValue": "",
+      "id": "action_close_return",
+      "label": "",
+      "name": "button_close_return",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nDECLARE\n    current_status text;\n    line_count bigint;\n    expected_units bigint;\n    received_units bigint;\nBEGIN\n    SELECT status\n    INTO current_status\n    FROM inbound_orders\n    WHERE id = :txt_return_id\n      AND type = 'CUSTOMER_RETURN'\n    FOR UPDATE;\n\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'Return % was not found.', :txt_return_id;\n    END IF;\n\n    IF UPPER(COALESCE(current_status, 'OPEN')) <> 'OPEN' THEN\n        RAISE EXCEPTION 'Return % is no longer open.', :txt_return_id;\n    END IF;\n\n    SELECT\n        COUNT(iol.id),\n        COALESCE(SUM(iol.expected_quantity), 0),\n        COALESCE(SUM(receipts.received_quantity), 0)\n    INTO line_count, expected_units, received_units\n    FROM inbound_orderlines iol\n    LEFT JOIN (\n        SELECT inbound_order_line_id, SUM(quantity) AS received_quantity\n        FROM inbound_receipts\n        GROUP BY inbound_order_line_id\n    ) receipts ON receipts.inbound_order_line_id = iol.id\n    WHERE iol.inbound_order_id = :txt_return_id;\n\n    IF line_count = 0 THEN\n        RAISE EXCEPTION 'Return % has no expected lines and cannot be closed.', :txt_return_id;\n    END IF;\n\n    IF received_units < expected_units THEN\n        RAISE EXCEPTION 'Return % still has % unit(s) awaiting receipt.', :txt_return_id, expected_units - received_units;\n    END IF;\n\n    IF received_units > expected_units THEN\n        RAISE EXCEPTION 'Return % has received more than its authorised quantity and requires investigation.', :txt_return_id;\n    END IF;\n\n    UPDATE inbound_orderlines\n    SET status = 'RECEIVED'\n    WHERE inbound_order_id = :txt_return_id;\n\n    UPDATE inbound_orders\n    SET status = 'RECEIVED',\n        closure_date = CURRENT_TIMESTAMP\n    WHERE id = :txt_return_id\n      AND type = 'CUSTOMER_RETURN';\nEND $$",
+        "selection": "none",
+        "input": {},
+        "confirm": "Mark receiving complete for this return?",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "open_returns",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Confirm that receiving is complete for this customer return.",
+    "title": "Close Return"
+  },
+  "load_sql": "WITH received_by_line AS (\n    SELECT inbound_order_line_id, SUM(quantity) AS received_quantity\n    FROM inbound_receipts\n    GROUP BY inbound_order_line_id\n)\nSELECT\n    io.id AS return_id,\n    COALESCE(SUM(iol.expected_quantity), 0) AS expected_units,\n    COALESCE(SUM(rbl.received_quantity), 0) AS received_units\nFROM inbound_orders io\nLEFT JOIN inbound_orderlines iol ON iol.inbound_order_id = io.id\nLEFT JOIN received_by_line rbl ON rbl.inbound_order_line_id = iol.id\nWHERE io.id = :return_id\n  AND io.type = 'CUSTOMER_RETURN'\n  AND UPPER(COALESCE(io.status, 'OPEN')) = 'OPEN'\nGROUP BY io.id",
+  "parameters": {
+    "return_id": {
+      "default": "",
+      "description": "Return to close",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "ui": {
+    "modal_min_width": 600
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

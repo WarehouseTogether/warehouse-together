@@ -1,0 +1,106 @@
+{
+  "elements": {
+    "table": {
+      "columns": {
+        "containers": {
+          "link": {
+            "link_page": "inventory_by_location",
+            "parameters": {
+              "receipt_id": {
+                "mapping-type": "column",
+                "value": "receipt_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Container",
+          "type": "text",
+          "visible": true
+        },
+        "inbound_shipment_line_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Inbound Shipment",
+          "type": "text",
+          "visible": false
+        },
+        "inbound_shipment_reference": {
+          "link": {
+            "link_page": "inbound_shipment_lines",
+            "parameters": {
+              "reference": {
+                "column": "inbound_shipment_reference",
+                "mapping-type": "column"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "inbound_shipment_reference",
+          "type": "varchar",
+          "visible": false
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "purchase_order_line_id": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Purchase Order ID",
+          "type": "text",
+          "visible": false
+        },
+        "receipt_id": {
+          "link": {
+            "link_page": "inventory_by_location",
+            "parameters": {
+              "receipt_id": {
+                "mapping-type": "column",
+                "value": "receipt_id"
+              }
+            }
+          },
+          "sort_order": 8,
+          "title": "Receipt ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "receipt_quantity": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Total Received",
+          "type": "int4",
+          "visible": true
+        },
+        "received_date": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Received Date",
+          "type": "timestamptz",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    r.id AS receipt_id,\n    r.received_date,\n    r.product_id,\n    r.quantity AS receipt_quantity,\n    r.inbound_shipment_line_id,\n    r.inbound_order_line_id AS purchase_order_line_id,\n    ins.reference AS inbound_shipment_reference,\n    STRING_AGG(DISTINCT i.container_id, ', ') AS containers\nFROM inbound_receipts AS r\nLEFT JOIN inbound_shipment_lines AS isl ON r.inbound_shipment_line_id = isl.id\nLEFT JOIN inbound_shipments AS ins ON isl.inbound_shipment_id = ins.id\nLEFT JOIN inventory AS i ON i.receipt_id = r.id\nWHERE (:container = '%' OR i.container_id LIKE :container)\n  AND r.product_id LIKE :product_id\nGROUP BY r.id, r.received_date, r.product_id, r.quantity, r.inbound_shipment_line_id, r.inbound_order_line_id, ins.reference",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Find receipts by Container / Location",
+    "title": "Find Receipts"
+  },
+  "parameters": {
+    "container": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "product_id": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    }
+  }
+}

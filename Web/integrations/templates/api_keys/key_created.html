@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>API Key Created Successfully</h2>
+                <a href="{{ url_for('api_keys.list_keys') }}" class="btn btn-secondary">
+                    <i class="mdi mdi-arrow-left"></i> Back to API Keys
+                </a>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-md-10 col-lg-8">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="alert alert-success" role="alert">
+                                <i class="mdi mdi-check-circle"></i>
+                                <strong>Success!</strong> Your API key "{{ key_name }}" has been created.
+                            </div>
+
+                            <div class="alert alert-danger" role="alert">
+                                <i class="mdi mdi-alert"></i>
+                                <strong>IMPORTANT - READ CAREFULLY:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li>This is the <strong>ONLY TIME</strong> you will see this API key</li>
+                                    <li>Copy it now and store it securely</li>
+                                    <li>If you lose this key, you'll need to generate a new one</li>
+                                    <li>We cannot recover or show this key again for security reasons</li>
+                                </ul>
+                            </div>
+
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h5 class="card-title">
+                                        <i class="mdi mdi-key-variant"></i> Your API Key
+                                    </h5>
+                                    
+                                    <div class="form-group">
+                                        <label for="api-key-display" class="form-label">API Key:</label>
+                                        <div class="input-group">
+                                            <input type="text" 
+                                                   id="api-key-display" 
+                                                   class="form-control" 
+                                                   value="{{ raw_key }}" 
+                                                   readonly 
+                                                   style="font-family: monospace; font-size: 14px;">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-outline-secondary" 
+                                                        type="button" 
+                                                        id="copy-key-btn"
+                                                        title="Copy to clipboard">
+                                                    <i class="mdi mdi-content-copy"></i> Copy
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <h6><i class="mdi mdi-information"></i> How to use this API key:</h6>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <p><strong>Include it in the header of your API requests:</strong></p>
+                                        <pre class="bg-dark text-light p-3 rounded"><code>X-API-Key: {{ raw_key }}</code></pre>
+                                        
+                                        <p class="mt-3"><strong>Example with curl:</strong></p>
+                                        <pre class="bg-dark text-light p-3 rounded"><code>curl -H "X-API-Key: {{ raw_key }}" \
+     {{ request.url_root }}api/products/</code></pre>
+
+                                        <p class="mt-3"><strong>Example with Postman:</strong></p>
+                                        <ol>
+                                            <li>In the Headers tab, add a new header</li>
+                                            <li>Key: <code>X-API-Key</code></li>
+                                            <li>Value: <code>{{ raw_key }}</code></li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 text-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="confirm-copied">
+                                    <label class="form-check-label" for="confirm-copied">
+                                        I have copied and securely stored this API key
+                                    </label>
+                                </div>
+                                <div class="mt-3">
+                                    <a href="{{ url_for('api_keys.list_keys') }}" 
+                                       class="btn btn-primary btn-lg"
+                                       id="continue-btn"
+                                       disabled>
+                                        <i class="mdi mdi-check"></i> Continue to API Key Management
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    // Copy to clipboard functionality
+    $('#copy-key-btn').click(function() {
+        var keyField = document.getElementById('api-key-display');
+        keyField.select();
+        keyField.setSelectionRange(0, 99999); // For mobile devices
+        
+        try {
+            document.execCommand('copy');
+            $(this).html('<i class="mdi mdi-check"></i> Copied!');
+            $(this).removeClass('btn-outline-secondary').addClass('btn-success');
+            
+            // Reset button after 3 seconds
+            setTimeout(() => {
+                $(this).html('<i class="mdi mdi-content-copy"></i> Copy');
+                $(this).removeClass('btn-success').addClass('btn-outline-secondary');
+            }, 3000);
+        } catch (err) {
+            alert('Failed to copy to clipboard. Please select and copy manually.');
+        }
+    });
+
+    // Enable continue button only when checkbox is checked
+    $('#confirm-copied').change(function() {
+        if (this.checked) {
+            $('#continue-btn').removeAttr('disabled').removeClass('disabled');
+        } else {
+            $('#continue-btn').attr('disabled', 'disabled').addClass('disabled');
+        }
+    });
+
+    // Auto-select the API key text for easy copying
+    $('#api-key-display').focus(function() {
+        this.select();
+    });
+});
+</script>
+{% endblock %} 

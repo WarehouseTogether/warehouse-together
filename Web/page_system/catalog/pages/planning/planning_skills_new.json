@@ -1,0 +1,54 @@
+{
+  "type": "Form",
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "active",
+      "label": "Active",
+      "type": "checkbox",
+      "required": true,
+      "defaultValue": true
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "INSERT INTO wms.labour_skills (code, name, active) VALUES (:code, :name, :active)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add skill"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

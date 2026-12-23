@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$PROJECT_DIR/.env"
+export WT_HOST_UID="$(id -u)"
+umask 077
+
+die() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"
+}
+
+compose() {
+  docker compose --project-directory "$PROJECT_DIR" "$@"
+}
+
+env_value() {
+  local key="$1"
+  awk -F= -v key="$key" '$1 == key {sub(/^[^=]*=/, ""); print; exit}' "$ENV_FILE"
+}
+
+replace_env() {
+  local key="$1"
+  local value="$2"
+  local temp_file
+  temp_file="$(mktemp "${TMPDIR:-/tmp}/warehouse-together-env.XXXXXX")"
+  awk -F= -v key="$key" -v value="$value" '
+    BEGIN { replaced = 0 }
+    $1 == key { print key "=" value; replaced = 1; next }
+    { print }
+    END { if (!replaced) print key "=" value }
+  ' "$ENV_FILE" > "$temp_file"
+  chmod 600 "$temp_file"
+  mv "$temp_file" "$ENV_FILE"
+}
+
+generate_secrets() {
+  require_command openssl
+  chmod 600 "$ENV_FILE"
+  for key in DATABASE_PASSWORD SECRET_KEY SECURITY_PASSWORD_SALT SCHEDULER_API_KEY WT_ADMIN_PASSWORD; do
+    if [[ "$(env_value "$key")" == "GENERATE_ME" || -z "$(env_value "$key")" ]]; then
+      replace_env "$key" "$(openssl rand -hex 32)"
+    fi
+  done
+  printf 'Generated secrets in %s (mode 0600).\n' "$ENV_FILE"
+}
+
+ensure_env() {
+  if [[ ! -f "$ENV_FILE" ]]; then
+    cp "$PROJECT_DIR/.env.example" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+    printf 'Created %s from .env.example.\n' "$ENV_FILE"
+  fi
+}
+
+validate_env() {
+  local key value
+  for key in DATABASE_HOST DATABASE_PORT DATABASE_NAME DATABASE_USER DATABASE_PASSWORD SECRET_KEY SECURITY_PASSWORD_SALT SCHEDULER_API_KEY; do
+    value="$(env_value "$key")"
+    if [[ -z "$value" || "$value" == "GENERATE_ME" || "$value" == replace-* ]]; then
+      die "$key is not configured in .env (use --generate-secrets where appropriate)"
+    fi
+  done
+}
+
+start_local_database() {
+  if [[ "$(env_value WT_DATABASE_MODE)" == "local" ]]; then
+    compose --profile database up -d db
+  fi
+}
+
+build_release() {
+  compose build web
+  # Older releases created this shared volume as root with mode 0755.
+  compose run --rm --no-deps --user 0:0 --entrypoint chmod lifecycle 0770 /var/lib/warehouse-together
+}
+
+service_command() {
+  local services=(web scheduler handset)
+  if [[ ",$(env_value COMPOSE_PROFILES)," == *,printing,* ]]; then
+    services+=(print-worker)
+  fi
+  compose "$@" "${services[@]}"
+}
+
+start_application_services() {
+  service_command up -d --no-build "$@"
+}
+
+run_health_checks() {
+  compose run --rm lifecycle health --timeout "${WT_HEALTH_TIMEOUT:-180}" "$@"
+}
+
+command="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+
+require_command docker
+docker compose version >/dev/null 2>&1 || die 'Docker Compose v2 is required'
+
+case "$command" in
+  install|upgrade|restore|backup)
+    mkdir -p "$PROJECT_DIR/backups"
+    lock="$PROJECT_DIR/.warehouse-together.lock"
+    mkdir "$lock" 2>/dev/null || die "Check for another deployment operation or a stale lock at $lock"
+    trap 'rmdir "$lock"' EXIT
+    ;;
+esac
+
+case "$command" in
+  install)
+    generate=false
+    forwarded=(install)
+    for argument in "$@"; do
+      if [[ "$argument" == "--generate-secrets" ]]; then
+        generate=true
+      else
+        forwarded+=("$argument")
+      fi
+    done
+    for argument in "$@"; do
+      case "$argument" in --help|-h) "$0" help; exit 0 ;; esac
+    done
+    ensure_env
+    if [[ "$generate" == true ]]; then generate_secrets; fi
+    validate_env
+    start_local_database
+    build_release
+    compose run --rm lifecycle "${forwarded[@]}"
+    start_application_services
+    run_health_checks
+    printf 'Warehouse Together is ready at %s\n' "$(env_value WEB_BASE_URL)"
+    printf 'Initial administrator: %s\n' "$(env_value WT_ADMIN_EMAIL)"
+    ;;
+  upgrade)
+    ensure_env
+    validate_env
+    start_local_database
+    dry_run=false
+    for argument in "$@"; do
+      case "$argument" in
+        --help|-h|--status) compose run --rm lifecycle upgrade "$@"; exit 0 ;;
+        --dry-run) dry_run=true ;;
+      esac
+    done
+    build_release
+    compose run --rm lifecycle upgrade "$@" --dry-run
+    if [[ "$dry_run" == false ]]; then
+      service_command stop
+      compose run --rm lifecycle upgrade "$@" || die "Services remain stopped. Check migration and backup logs before restarting."
+      start_application_services --force-recreate
+      run_health_checks --clear-maintenance
+    fi
+    ;;
+  backup)
+    ensure_env
+    validate_env
+    start_local_database
+    compose run --rm lifecycle backup "$@"
+    ;;
+  restore)
+    ensure_env
+    validate_env
+    [[ $# -ge 1 ]] || die 'Usage: warehouse-together restore BACKUP_FILE --confirm'
+    start_local_database
+    confirmed=false
+    for argument in "$@"; do
+      case "$argument" in
+        --verify-only|--help|-h) compose run --rm lifecycle restore "$@"; exit 0 ;;
+        --confirm) confirmed=true ;;
+      esac
+    done
+    [[ "$confirmed" == true ]] || die 'Restore requires --confirm'
+    compose run --rm lifecycle restore "$@" --verify-only
+    service_command stop
+    compose run --rm lifecycle restore "$@"
+    start_application_services
+    run_health_checks --clear-maintenance
+    ;;
+  status)
+    ensure_env
+    validate_env
+    start_local_database
+    compose run --rm lifecycle upgrade --status
+    ;;
+  doctor)
+    ensure_env
+    validate_env
+    compose run --rm lifecycle doctor
+    ;;
+  health)
+    ensure_env
+    validate_env
+    run_health_checks
+    ;;
+  help|-h|--help)
+    cat <<'EOF'
+Warehouse Together deployment lifecycle
+
+Usage:
+  ./warehouse-together install [--generate-secrets] [--allow-existing]
+  ./warehouse-together upgrade [--dry-run|--status] [--target-version VERSION]
+  ./warehouse-together backup [--output /backups/name.dump]
+  ./warehouse-together restore BACKUP_FILE (--verify-only | --confirm)
+  ./warehouse-together status
+  ./warehouse-together health
+  ./warehouse-together doctor
+
+Docker Compose is the supported deployment method. See README.md and
+docs/operations/deployment.md before operating a production installation.
+EOF
+    ;;
+  *)
+    die "Unknown command: $command"
+    ;;
+esac

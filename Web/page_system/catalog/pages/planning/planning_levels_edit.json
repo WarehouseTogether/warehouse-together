@@ -1,0 +1,64 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_level": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT level, label, productivity_factor FROM wms.labour_skill_levels WHERE level=CAST(:p_level AS bigint)",
+  "form_structure": [
+    {
+      "name": "level",
+      "label": "Level",
+      "type": "number",
+      "required": true,
+      "readOnly": true,
+      "autoPopulateColumn": "level"
+    },
+    {
+      "name": "label",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "label"
+    },
+    {
+      "name": "productivity_factor",
+      "label": "Productivity factor",
+      "type": "number",
+      "required": true,
+      "autoPopulateColumn": "productivity_factor",
+      "step": "any",
+      "help": "1 means the full standard rate, 0.8 means 80% of it."
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.labour_skill_levels SET label=:label, productivity_factor=CAST(:productivity_factor AS numeric) WHERE level=CAST(:p_level AS bigint)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit skill level"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

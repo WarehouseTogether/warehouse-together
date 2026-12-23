@@ -1,0 +1,178 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "inventory_id",
+      "label": "Stock Layer",
+      "name": "txt_inventory_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "product_id",
+      "label": "Product",
+      "name": "txt_sku",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "label": "Owner",
+      "name": "txt_owner",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "location_id",
+      "label": "Current Location",
+      "name": "txt_location",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "container_display",
+      "label": "Container",
+      "name": "txt_container",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "receipt_display",
+      "label": "Receipt",
+      "name": "txt_receipt",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "lot_display",
+      "label": "Lot",
+      "name": "txt_lot",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "expected_lot_id",
+      "label": "Lot Identity",
+      "name": "txt_expected_lot_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "quantity",
+      "label": "On Hand",
+      "name": "num_expected_quantity",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "available_quantity",
+      "label": "Available to Move",
+      "name": "num_expected_available_quantity",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "available_quantity",
+      "label": "Quantity to Move",
+      "min": 1,
+      "name": "num_quantity",
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autocomplete_search_id": true,
+      "autocomplete_show_id": true,
+      "label": "Destination Location",
+      "lookup_source": "locations",
+      "name": "txt_new_location",
+      "placeholder": "Search for a destination location",
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "action": {
+        "type": "operation",
+        "selection": "none",
+        "input": {
+          "expected_available_quantity": {
+            "type": "form_field",
+            "value": "num_expected_available_quantity"
+          },
+          "expected_location_id": {
+            "type": "form_field",
+            "value": "txt_location"
+          },
+          "expected_lot_id": {
+            "type": "form_field",
+            "value": "txt_expected_lot_id"
+          },
+          "expected_owner_id": {
+            "type": "form_field",
+            "value": "txt_owner"
+          },
+          "expected_product_id": {
+            "type": "form_field",
+            "value": "txt_sku"
+          },
+          "expected_quantity": {
+            "type": "form_field",
+            "value": "num_expected_quantity"
+          },
+          "expected_receipt_id": {
+            "type": "form_field",
+            "value": "txt_receipt"
+          },
+          "inventory_id": {
+            "type": "url_param",
+            "value": "inventory_id"
+          },
+          "quantity_to_move": {
+            "type": "form_field",
+            "value": "num_quantity"
+          },
+          "to_location_id": {
+            "type": "form_field",
+            "value": "txt_new_location"
+          }
+        },
+        "confirm": "Move this quantity from the selected stock layer?",
+        "on_success": {
+          "refresh": "none",
+          "message": "Putaway completed",
+          "navigate": {
+            "page": "stock_for_putaway",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "operation": "inventory.move_loose_layer"
+      },
+      "button_label": "Confirm Putaway",
+      "id": "confirm",
+      "type": "button"
+    }
+  ],
+  "header": {
+    "header_text": "Move unallocated quantity from this exact loose owner, receipt and lot stock layer. Containerized stock is rejected and must use Put Away Container.",
+    "title": "Put Away Loose Stock"
+  },
+  "load_sql": "SELECT\n  i.id AS inventory_id,\n  i.product_id,\n  i.owner_id,\n  i.location_id,\n  COALESCE(i.container_id, 'Loose stock') AS container_display,\n  COALESCE(i.receipt_id, '') AS receipt_display,\n  COALESCE(il.lot_code, 'Not lot controlled') AS lot_display,\n  COALESCE(i.lot_id::text, '') AS expected_lot_id,\n  i.quantity,\n  GREATEST(i.quantity - COALESCE(a.allocated_quantity, 0), 0) AS available_quantity\nFROM inventory i\nJOIN locations l ON l.id = i.location_id AND l.location_type_id = 'RECV'\nLEFT JOIN inventory_lots il ON il.id = i.lot_id\nLEFT JOIN (\n  SELECT inventory_id, SUM(quantity) AS allocated_quantity\n  FROM allocations\n  WHERE status IN ('ALLOCATED', 'COMMITTED')\n  GROUP BY inventory_id\n) a ON a.inventory_id = i.id\nWHERE i.id = CAST(:inventory_id AS BIGINT)\n  AND i.container_id IS NULL",
+  "parameters": {
+    "inventory_id": {
+      "default": null,
+      "description": "Exact inventory stock layer selected from Stock Awaiting Putaway",
+      "required": true,
+      "type": "bigint"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

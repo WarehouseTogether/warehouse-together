@@ -1,0 +1,121 @@
+{
+  "type": "form",
+  "load_sql": "SELECT gen_random_uuid()::text AS txt_id, 'ASN' AS sel_type, 'OPEN' AS txt_status",
+  "form_structure": [
+    {
+      "name": "txt_id",
+      "label": "ASN ID",
+      "type": "text",
+      "autoPopulateColumn": "txt_id",
+      "readOnly": true,
+      "required": true
+    },
+    {
+      "name": "txt_reference",
+      "label": "ASN reference",
+      "type": "text",
+      "required": true,
+      "placeholder": "Supplier ASN or shipment reference"
+    },
+    {
+      "name": "client_id",
+      "label": "Client",
+      "type": "model_select",
+      "lookup_source": "clients",
+      "required": true
+    },
+    {
+      "name": "sel_type",
+      "label": "Type",
+      "type": "text",
+      "autoPopulateColumn": "sel_type",
+      "readOnly": true
+    },
+    {
+      "name": "txt_status",
+      "label": "Status",
+      "type": "text",
+      "autoPopulateColumn": "txt_status",
+      "readOnly": true
+    },
+    {
+      "name": "indicative_quantity",
+      "label": "Expected quantity (optional)",
+      "type": "number",
+      "min": 0,
+      "required": false
+    },
+    {
+      "id": "btn_create_asn",
+      "name": "btn_create_asn",
+      "type": "button",
+      "button_label": "Create ASN",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "inbound_shipment_lines",
+            "params": {
+              "reference": {
+                "type": "form_field",
+                "value": "txt_reference"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-shipments",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_id"
+            },
+            "reference": {
+              "type": "form_field",
+              "value": "txt_reference"
+            },
+            "client_id": {
+              "type": "form_field",
+              "value": "client_id"
+            },
+            "type": {
+              "type": "form_field",
+              "value": "sel_type"
+            },
+            "status": {
+              "type": "form_field",
+              "value": "txt_status"
+            },
+            "indicative_quantity": {
+              "type": "form_field",
+              "value": "indicative_quantity"
+            }
+          },
+          "path_mapping": {}
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Create Inbound ASN",
+    "header_text": "Create the ASN header first, then add each PO-linked line and its pre-advised container before receiving."
+  },
+  "ui": {
+    "modal_min_width": 640
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

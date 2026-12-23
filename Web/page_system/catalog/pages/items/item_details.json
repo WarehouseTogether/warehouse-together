@@ -1,0 +1,61 @@
+{
+  "elements": {
+    "table": {
+      "columns": {
+        "attribute_group_id": {
+          "link": "",
+          "title": "attribute_group_id",
+          "visible": true
+        },
+        "cube": {
+          "link": "",
+          "title": "cube",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "title": "description",
+          "visible": true
+        },
+        "height": {
+          "link": "",
+          "title": "height",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "title": "id",
+          "visible": true
+        },
+        "length": {
+          "link": "",
+          "title": "length",
+          "visible": true
+        },
+        "weight": {
+          "link": "",
+          "title": "weight",
+          "visible": true
+        },
+        "width": {
+          "link": "",
+          "title": "width",
+          "visible": true
+        }
+      },
+      "sql": "SELECT * FROM products WHERE id LIKE :id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "heading text",
+    "title": "Item Details"
+  },
+  "parameters": {
+    "id": {
+      "default": "%",
+      "description": "id",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Operations"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "operations"
+  }
+}

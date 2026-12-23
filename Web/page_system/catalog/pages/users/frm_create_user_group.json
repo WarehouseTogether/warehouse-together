@@ -1,0 +1,52 @@
+{
+  "form_structure": [
+    {
+      "label": "Enter Group Name",
+      "name": "txt_group_name",
+      "type": "text",
+      "required": true,
+      "placeholder": "Enter a custom group name"
+    },
+    {
+      "button_label": "Submit",
+      "id": "action_1755879756827",
+      "label": "Button",
+      "name": "button_1755879756827",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        },
+        "request": {
+          "method": "POST",
+          "url": "/api/roles",
+          "path_mapping": {},
+          "json_mapping": {
+            "name": {
+              "type": "form_field",
+              "value": "txt_group_name"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Create New User Group"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

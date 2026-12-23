@@ -1,0 +1,271 @@
+[
+  {
+    "name": "checkbox string equals boolean",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "eq",
+      "value": true
+    },
+    "context": {
+      "form": {
+        "value": "true"
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "false is not missing",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "not_empty"
+    },
+    "context": {
+      "form": {
+        "value": false
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "zero is not missing",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "empty"
+    },
+    "context": {
+      "form": {
+        "value": 0
+      }
+    },
+    "result": false
+  },
+  {
+    "name": "missing inequality is false",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "ne",
+      "value": "OPEN"
+    },
+    "context": {},
+    "result": false
+  },
+  {
+    "name": "missing field empty",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "empty"
+    },
+    "context": {},
+    "result": true
+  },
+  {
+    "name": "blank whitespace",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "empty"
+    },
+    "context": {
+      "form": {
+        "value": "  "
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "case sensitive",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "eq",
+      "value": "OPEN"
+    },
+    "context": {
+      "form": {
+        "value": "open"
+      }
+    },
+    "result": false
+  },
+  {
+    "name": "numeric string greater",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "gt",
+      "value": 2
+    },
+    "context": {
+      "form": {
+        "value": "10"
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "boolean is not numeric",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "gt",
+      "value": 0
+    },
+    "context": {
+      "form": {
+        "value": true
+      }
+    },
+    "result": false
+  },
+  {
+    "name": "invalid numeric input",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "lte",
+      "value": 2
+    },
+    "context": {
+      "form": {
+        "value": "n/a"
+      }
+    },
+    "result": false
+  },
+  {
+    "name": "membership",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "in",
+      "value": [
+        "OPEN",
+        "HELD"
+      ]
+    },
+    "context": {
+      "form": {
+        "value": "HELD"
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "not membership",
+    "rule": {
+      "source": "form",
+      "field": "value",
+      "op": "not_in",
+      "value": [
+        "OPEN",
+        "HELD"
+      ]
+    },
+    "context": {
+      "form": {
+        "value": "SHIPPED"
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "empty all never true",
+    "rule": {
+      "all": []
+    },
+    "context": {},
+    "result": false
+  },
+  {
+    "name": "parameter",
+    "rule": {
+      "source": "params",
+      "field": "value",
+      "op": "eq",
+      "value": "edit"
+    },
+    "context": {
+      "params": {
+        "value": "edit"
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "single row and count",
+    "rule": {
+      "all": [
+        {
+          "source": "row",
+          "field": "status",
+          "op": "eq",
+          "value": "OPEN"
+        },
+        {
+          "source": "selection",
+          "field": "count",
+          "op": "eq",
+          "value": 1
+        }
+      ]
+    },
+    "context": {
+      "row": {
+        "status": "OPEN"
+      },
+      "selection": {
+        "count": 1
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "no row for multi-selection",
+    "rule": {
+      "source": "row",
+      "field": "status",
+      "op": "eq",
+      "value": "OPEN"
+    },
+    "context": {
+      "row": {},
+      "selection": {
+        "count": 2
+      }
+    },
+    "result": false
+  },
+  {
+    "name": "nested not any",
+    "rule": {
+      "not": {
+        "any": [
+          {
+            "source": "form",
+            "field": "in_lock",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "source": "form",
+            "field": "out_lock",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    "context": {
+      "form": {
+        "in_lock": false,
+        "out_lock": false
+      }
+    },
+    "result": true
+  }
+]

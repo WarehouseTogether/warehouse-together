@@ -1,0 +1,65 @@
+{
+  "type": "Form",
+  "parameters": {
+    "employees": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT nullif(:employees,'') employees",
+  "form_structure": [
+    {
+      "name": "employees",
+      "label": "Employees",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "multiple": true,
+      "autoPopulateColumn": "employees"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_activities"
+    },
+    {
+      "name": "started_at",
+      "label": "Started at",
+      "type": "datetime",
+      "required": false,
+      "help": "Leave blank for now. Whatever they were doing ends at this time.",
+      "defaultValue": ""
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Start",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "WITH people AS (SELECT DISTINCT unnest(CAST(:employees AS integer[])) id),\ninput AS (SELECT CAST(NULLIF(CAST(:started_at AS text),'') AS timestamptz) started_at),\nalready AS (SELECT p.id FROM people p WHERE EXISTS(SELECT FROM wms.planning_sessions s WHERE s.user_id=p.id AND s.running AND s.activity_code=:activity_code)),\nlater AS (SELECT p.id FROM people p CROSS JOIN input i WHERE p.id NOT IN (SELECT id FROM already) AND EXISTS(SELECT FROM wms.planning_sessions s WHERE s.user_id=p.id AND coalesce(s.stopped_at,s.started_at)>i.started_at)),\nstarted AS (SELECT wms.planning_clock(p.id,:activity_code,'START',i.started_at,:current_user_id) message FROM people p CROSS JOIN input i WHERE p.id NOT IN (SELECT id FROM already) AND p.id NOT IN (SELECT id FROM later))\nSELECT CASE count(*) WHEN 0 THEN 'Nobody was started.' WHEN 1 THEN min(message)||'.' ELSE count(*)||' people started '||(SELECT name FROM wms.labour_activities WHERE code=:activity_code)||'.' END\n||coalesce((SELECT ' Already on it: '||string_agg(wms.planning_name(id),', ' ORDER BY id)||'.' FROM already),'')\n||coalesce((SELECT ' Not started, because they have time recorded after then: '||string_agg(wms.planning_name(id),', ' ORDER BY id)||'.' FROM later),'')\n||coalesce((SELECT ' Not qualified for it: '||string_agg(wms.planning_name(p.id),', ' ORDER BY p.id)||'.' FROM people p JOIN wms.labour_activities a ON a.code=:activity_code WHERE a.required_skill_code IS NOT NULL AND wms.planning_factor(p.id,a.required_skill_code,current_date) IS NULL AND p.id NOT IN (SELECT id FROM already) AND p.id NOT IN (SELECT id FROM later)),'') outcome FROM started",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Start activity"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

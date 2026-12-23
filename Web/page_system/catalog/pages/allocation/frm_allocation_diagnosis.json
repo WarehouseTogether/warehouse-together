@@ -1,0 +1,85 @@
+{
+  "form_structure": [
+    {
+      "label": "Allocation Diagnosis",
+      "name": "header_1757878317752",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "product_id",
+      "label": "Product",
+      "name": "text_1757878323807",
+      "type": "text",
+      "readOnly": true
+    },
+    {
+      "autoPopulateColumn": "product_description",
+      "label": "Product Description",
+      "name": "text_1757884470554",
+      "type": "text",
+      "readOnly": true
+    },
+    {
+      "name": "allocation_diagnosis_allocation_status",
+      "type": "text",
+      "label": "Current Allocation Status",
+      "autoPopulateColumn": "allocation_status",
+      "readOnly": true
+    },
+    {
+      "name": "allocation_diagnosis_orderline_quantity",
+      "type": "text",
+      "label": "Fulfilment Qty",
+      "autoPopulateColumn": "orderline_quantity",
+      "readOnly": true
+    },
+    {
+      "name": "allocation_diagnosis_allocated_quantity",
+      "type": "text",
+      "label": "Allocated Qty",
+      "autoPopulateColumn": "allocated_quantity",
+      "readOnly": true
+    },
+    {
+      "name": "allocation_diagnosis_shipped_quantity",
+      "type": "text",
+      "label": "Shipped Qty",
+      "autoPopulateColumn": "shipped_quantity",
+      "readOnly": true
+    },
+    {
+      "name": "allocation_diagnosis_remaining_quantity",
+      "type": "text",
+      "label": "Unallocated Qty",
+      "autoPopulateColumn": "remaining_quantity",
+      "readOnly": true
+    },
+    {
+      "autoPopulateColumn": "allocation_log",
+      "label": "Latest Allocation Attempt Log (historical)",
+      "name": "textarea_1757878353319",
+      "type": "textarea",
+      "readOnly": true
+    }
+  ],
+  "header": {
+    "title": "Allocation Diagnosis"
+  },
+  "load_sql": "SELECT d.product_id, p.description AS product_description,\n    d.fulfilment_quantity AS orderline_quantity,\n    d.allocated_quantity, d.shipped_quantity,\n    d.unallocated_quantity AS remaining_quantity,\n    CASE\n        WHEN d.fulfilment_quantity > 0 AND d.remaining_to_ship = 0 THEN 'Shipped'\n        WHEN d.unallocated_quantity = 0 THEN 'Fully Allocated'\n        WHEN d.allocated_quantity > 0 THEN 'Partially Allocated'\n        ELSE 'Not Allocated'\n    END AS allocation_status,\n    aq.status AS queue_status, aq.log AS allocation_log\nFROM wms.orderline_demand d\nJOIN products p ON p.id = d.product_id\nLEFT JOIN LATERAL (\n    SELECT q.status, q.log FROM allocation_queue q\n    WHERE q.orderline_id = d.id\n    ORDER BY q.created_at DESC, q.id DESC LIMIT 1\n) aq ON true\nWHERE d.id LIKE :orderline_id",
+  "parameters": {
+    "orderline_id": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

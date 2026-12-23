@@ -1,0 +1,166 @@
+{
+  "edges": [
+    {
+      "from": "journey-workspace",
+      "id": "journey-to-shipments",
+      "to": "shipment-plan",
+      "type": "smoothstep"
+    },
+    {
+      "animated": true,
+      "from": "shipment-plan",
+      "id": "shipments-to-pick",
+      "to": "pick-cluster",
+      "type": "smoothstep"
+    },
+    {
+      "animated": true,
+      "from": "pick-cluster",
+      "id": "pick-to-review",
+      "to": "load-plan",
+      "type": "smoothstep"
+    },
+    {
+      "from": "load-plan",
+      "id": "review-to-load",
+      "to": "directed-load",
+      "type": "smoothstep"
+    },
+    {
+      "animated": true,
+      "from": "directed-load",
+      "id": "load-to-dispatch",
+      "to": "journey-dispatch",
+      "type": "smoothstep"
+    },
+    {
+      "from": "shipment-workspace",
+      "id": "standalone-to-add",
+      "to": "add-containers",
+      "type": "smoothstep"
+    },
+    {
+      "animated": true,
+      "from": "add-containers",
+      "id": "standalone-add-to-ship",
+      "to": "ship-shipment",
+      "type": "smoothstep"
+    }
+  ],
+  "flow_config": {
+    "fit_view": true,
+    "interactive": true,
+    "pan_on_drag": true,
+    "zoom_on_scroll": true
+  },
+  "header": {
+    "header_text": "Plan and direct journey loads, while retaining the simpler standalone shipment flow.",
+    "title": "Outbound Shipping Overview"
+  },
+  "nodes": [
+    {
+      "description": "Plan departure, vehicle, dock, and journey status.",
+      "display": "dot",
+      "id": "journey-workspace",
+      "label": "Plan Journey",
+      "link_page": "journeys",
+      "position": {
+        "x": 0,
+        "y": 20
+      },
+      "type": "page"
+    },
+    {
+      "description": "Create delivery/drop shipments and assign orders before picking where possible.",
+      "display": "dot",
+      "id": "shipment-plan",
+      "label": "Plan Drops and Work",
+      "link_page": "outbound_shipments",
+      "position": {
+        "x": 270,
+        "y": 20
+      },
+      "type": "page"
+    },
+    {
+      "description": "Existing wave, clustering, and picking processes carry the planned shipment onto each root container.",
+      "display": "box",
+      "id": "pick-cluster",
+      "label": "Cluster and Pick",
+      "position": {
+        "x": 560,
+        "y": 20
+      },
+      "type": "process"
+    },
+    {
+      "description": "Review reverse delivery-sequence loading and print the scan-enabled worksheet if required.",
+      "display": "dot",
+      "id": "load-plan",
+      "label": "Review Load Plan",
+      "link_page": "journeys",
+      "position": {
+        "x": 850,
+        "y": 20
+      },
+      "type": "page"
+    },
+    {
+      "description": "Handset: 2. Shipping/4. Directed Loading",
+      "display": "box",
+      "id": "directed-load",
+      "label": "Directed Loading",
+      "position": {
+        "x": 1130,
+        "y": 20
+      },
+      "type": "handheld"
+    },
+    {
+      "description": "Close loading, optionally record left-offs, then dispatch every loaded shipment atomically.",
+      "display": "dot",
+      "id": "journey-dispatch",
+      "label": "Close and Dispatch",
+      "link_page": "journeys",
+      "position": {
+        "x": 1410,
+        "y": 20
+      },
+      "type": "page"
+    },
+    {
+      "description": "Create and review shipments that are not controlled by a journey.",
+      "display": "dot",
+      "id": "shipment-workspace",
+      "label": "Standalone Shipments",
+      "link_page": "outbound_shipments",
+      "position": {
+        "x": 0,
+        "y": 230
+      },
+      "type": "page"
+    },
+    {
+      "description": "Handset: 2. Shipping/2. Add Containers To Shipment",
+      "display": "box",
+      "id": "add-containers",
+      "label": "Add Packed Containers",
+      "position": {
+        "x": 320,
+        "y": 230
+      },
+      "type": "handheld"
+    },
+    {
+      "description": "Handset: 2. Shipping/3. Ship Shipment",
+      "display": "box",
+      "id": "ship-shipment",
+      "label": "Ship Standalone Shipment",
+      "position": {
+        "x": 650,
+        "y": 230
+      },
+      "type": "handheld"
+    }
+  ]
+}

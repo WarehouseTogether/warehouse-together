@@ -1,0 +1,109 @@
+{
+  "form_structure": [
+    {
+      "defaultValue": "",
+      "headerText": "PO Settings",
+      "label": "Purchase Order Edit",
+      "name": "header_1744784912249",
+      "placeholder": "",
+      "required": false,
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "id",
+      "label": "Purchase Order",
+      "name": "id",
+      "placeholder": "Enter New Text Field",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "label": "Owner",
+      "name": "owner_id",
+      "type": "hidden"
+    },
+    {
+      "autoPopulateColumn": "supplier",
+      "label": "Supplier",
+      "name": "supplier",
+      "type": "model_select",
+      "lookup_source": "suppliers_for_owner",
+      "lookup_params": {
+        "owner_id": "owner_id"
+      }
+    },
+    {
+      "autoPopulateColumn": "expected_arrival_date",
+      "label": "Expected Arrival Date",
+      "name": "expected_arrival_date",
+      "type": "date"
+    },
+    {
+      "autoPopulateColumn": "creation_date",
+      "label": "Creation Date",
+      "name": "creation_date",
+      "readOnly": true,
+      "type": "date"
+    },
+    {
+      "button_label": "Submit",
+      "id": "action_1755642887530",
+      "label": "Save Changes",
+      "name": "button_1755642887530",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        },
+        "request": {
+          "url": "/api/inbound-orders/{order_id}",
+          "method": "PATCH",
+          "json_mapping": {
+            "supplier": {
+              "type": "form_field",
+              "value": "supplier"
+            },
+            "expected_arrival_date": {
+              "type": "form_field",
+              "value": "expected_arrival_date"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "id"
+            }
+          }
+        }
+      },
+      "variant": "primary"
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Purchase Order Header Edit"
+  },
+  "load_sql": "select * from inbound_orders where type = 'PURCHASE_ORDER' and id = :po_number",
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "Purchase Order Number (ID)",
+      "type": "string"
+    }
+  },
+  "type": "NewForm",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "label": "Location Type ID",
+      "name": "txt_id",
+      "readOnly": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "name",
+      "label": "Name",
+      "name": "txt_name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "explode_container",
+      "defaultValue": "",
+      "label": "Explode Container",
+      "name": "chk_explode",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "pick_from",
+      "defaultValue": "",
+      "label": "Pick From",
+      "name": "chk_pick_from",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "replenish_from",
+      "defaultValue": "",
+      "label": "Replenish From",
+      "name": "chk_replenish_from",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "merge_inventory_entries",
+      "defaultValue": "",
+      "label": "Merge Inventory Locations",
+      "name": "chk_merge",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "button_label": "Submit",
+      "defaultValue": "",
+      "id": "action_1745876206844",
+      "label": "",
+      "name": "button_1745876206844",
+      "placeholder": "",
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO location_types (id, name, explode_container, pick_from, replenish_from, merge_inventory_entries) VALUES (:txt_id, :txt_name, :chk_explode, :chk_pick_from, :chk_replenish_from, :chk_merge)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "location_types",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Add Location Type"
+  },
+  "parameters": {
+    "location_type_id": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

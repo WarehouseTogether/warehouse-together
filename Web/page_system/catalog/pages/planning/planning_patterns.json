@@ -1,0 +1,105 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT p.code,p.name,to_char(p.start_time,'HH24:MI') start_time,to_char(p.end_time,'HH24:MI')||CASE WHEN p.end_time<p.start_time THEN ' next day' ELSE '' END end_time,'Works days '||array_to_string(p.working_days,', ')||' of '||p.cycle_days||', from '||to_char(p.anchor_date,'DD Mon YYYY') repeats,a.name activity,to_char(p.unpaid_break_start,'HH24:MI')||' for '||p.unpaid_break_minutes||' minutes' unpaid_break,to_char(p.paid_break_start,'HH24:MI')||' for '||p.paid_break_minutes||' minutes' paid_break,CASE WHEN p.active THEN 'Yes' ELSE 'No' END active\n FROM wms.labour_shift_patterns p LEFT JOIN wms.labour_activities a ON a.code=p.activity_code ORDER BY p.start_time,p.name",
+      "columns": {
+        "code": {
+          "type": "text",
+          "visible": true,
+          "title": "Code",
+          "sort_order": 1
+        },
+        "name": {
+          "type": "text",
+          "visible": true,
+          "title": "Name",
+          "sort_order": 2
+        },
+        "start_time": {
+          "type": "text",
+          "visible": true,
+          "title": "Starts",
+          "sort_order": 3
+        },
+        "end_time": {
+          "type": "text",
+          "visible": true,
+          "title": "Ends",
+          "sort_order": 4
+        },
+        "repeats": {
+          "type": "text",
+          "visible": true,
+          "title": "Repeats",
+          "sort_order": 5
+        },
+        "activity": {
+          "type": "text",
+          "visible": true,
+          "title": "Activity",
+          "sort_order": 6
+        },
+        "unpaid_break": {
+          "type": "text",
+          "visible": true,
+          "title": "Unpaid break",
+          "sort_order": 7
+        },
+        "paid_break": {
+          "type": "text",
+          "visible": true,
+          "title": "Paid break",
+          "sort_order": 8
+        },
+        "active": {
+          "type": "text",
+          "visible": true,
+          "title": "Active",
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_patterns_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add",
+          "link": {
+            "link_page": "planning_patterns_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        },
+        "build": {
+          "title": "Build rota",
+          "link": {
+            "link_page": "planning_build",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Shift patterns"
+  }
+}

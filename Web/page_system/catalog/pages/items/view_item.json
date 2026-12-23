@@ -1,0 +1,44 @@
+{
+  "form_structure": [
+    {
+      "label": "Item Information",
+      "name": "header_1757951318638",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "id",
+      "label": "Item ID",
+      "name": "text_1757951360202",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "description",
+      "label": "Description",
+      "name": "text_1757951320667",
+      "type": "text"
+    }
+  ],
+  "header": {
+    "title": "View Item"
+  },
+  "load_sql": "SELECT\n  p.*,\n  pag.name AS attribute_group_name\nFROM products p\nLEFT JOIN product_attribute_group pag ON p.attribute_group_id = pag.id\nWHERE p.id = :ItemNumber",
+  "parameters": {
+    "ItemNumber": {
+      "default": "",
+      "description": "",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

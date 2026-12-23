@@ -1,0 +1,129 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "view_contents": {
+          "colour": "",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "type": "table_column",
+                "value": "container_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Contents"
+        }
+      },
+      "columns": {
+        "container_id": {
+          "title": "Container ID",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "mapping-type": "column",
+                "value": "container_id"
+              }
+            }
+          },
+          "visible": true,
+          "type": "varchar",
+          "sort_order": 1
+        },
+        "order_reference": {
+          "title": "Order",
+          "link": {
+            "link_page": "pack_container_orders",
+            "open_mode": "modal",
+            "parameters": {
+              "container_id": {
+                "type": "table_column",
+                "value": "container_id"
+              }
+            }
+          },
+          "visible": true,
+          "type": "text",
+          "sort_order": 2
+        },
+        "parent_container_id": {
+          "title": "Parent Container",
+          "link": "",
+          "visible": true,
+          "type": "varchar",
+          "sort_order": 3
+        },
+        "container_type": {
+          "title": "Type",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 4
+        },
+        "created_at": {
+          "title": "Created At",
+          "link": "",
+          "visible": true,
+          "type": "timestamptz",
+          "sort_order": 5
+        },
+        "total_units": {
+          "title": "Total Units",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 6
+        },
+        "unique_skus": {
+          "title": "Unique SKUs",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 7
+        },
+        "unique_orders": {
+          "title": "Unique Orders",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 8
+        },
+        "wave_reference": {
+          "title": "Wave",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1.3
+        }
+      },
+      "sql": "SELECT \n    c.id as container_id,\n    c.type_id as container_type,\n    c.created_at,\n    c.parent_container_id,\n    COUNT(DISTINCT i.id) as total_units,\n    COUNT(DISTINCT o.id) as unique_orders,\n    CASE WHEN COUNT(DISTINCT o.id) > 1 THEN 'Multiple'\n         WHEN COUNT(DISTINCT o.id) = 1 THEN MIN(o.id)\n         ELSE 'No order' END AS order_reference,\n    COUNT(DISTINCT i.product_id) as unique_skus,\n    STRING_AGG(DISTINCT COALESCE(NULLIF(w.name, ''), 'Wave') || ' (' || w.id::text || ')', ', ' ORDER BY COALESCE(NULLIF(w.name, ''), 'Wave') || ' (' || w.id::text || ')') AS wave_reference\nFROM containers c\nLEFT JOIN inventory i ON i.container_id = c.id\nLEFT JOIN allocations a ON a.inventory_id = i.id AND a.status IN ('ALLOCATED', 'COMMITTED') AND a.quantity > 0 AND i.quantity > 0\nLEFT JOIN orderlines ol ON ol.id = a.orderline_id\nLEFT JOIN orders o ON o.id = ol.order_id\nLEFT JOIN wave_orderlines wo ON wo.id = a.wave_assignment_id\nLEFT JOIN waves w ON w.id = wo.wave_id\nWHERE i.location_id = 'PACK_IN'\nGROUP BY c.id, c.type_id, c.created_at, c.parent_container_id"
+    }
+  },
+  "header": {
+    "title": "Pack In"
+  },
+  "parameters": {},
+  "type": "Table"
+}

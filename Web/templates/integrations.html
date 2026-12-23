@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    
+    <!-- API Documentation Card -->
+    <div class="col-lg-4 col-md-6 mb-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex align-items-center mb-3">
+            <i class="mdi mdi-api text-primary" style="font-size: 2.5rem; margin-right: 15px;"></i>
+            <h5 class="card-title mb-0">API Documentation</h5>
+          </div>
+          <p class="card-text">
+            Explore our comprehensive REST API documentation with interactive examples and authentication requirements.
+          </p>
+          <div class="mt-auto">
+            <a href="/api/swagger" class="btn btn-primary" target="_blank">
+              <i class="mdi mdi-open-in-new"></i> View API Docs
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Key Management Card -->
+    <div class="col-lg-4 col-md-6 mb-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex align-items-center mb-3">
+            <i class="mdi mdi-key-variant text-success" style="font-size: 2.5rem; margin-right: 15px;"></i>
+            <h5 class="card-title mb-0">API Key Management</h5>
+          </div>
+          <p class="card-text">
+            Generate and manage API keys for secure programmatic access to WarehouseTogether.
+          </p>
+          <div class="mt-auto">
+            <a href="{{ url_for('api_keys.list_keys') }}" class="btn btn-success">
+              <i class="mdi mdi-cog"></i> Manage API Keys
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Future Integrations Placeholder -->
+    <div class="col-lg-4 col-md-6 mb-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex align-items-center mb-3">
+            <i class="mdi mdi-puzzle text-warning" style="font-size: 2.5rem; margin-right: 15px;"></i>
+            <h5 class="card-title mb-0">Third-party Integrations</h5>
+          </div>
+          <p class="card-text">
+            Connect WarehouseTogether with external systems and services. Future integrations may include ERP systems and business intelligence tools.
+          </p>
+          <div class="mt-auto">
+            <button class="btn btn-outline-warning" disabled>
+              <i class="mdi mdi-clock-outline"></i> Coming Soon
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

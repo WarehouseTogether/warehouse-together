@@ -1,0 +1,89 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT b.id,wms.planning_name(s.user_id) employee,b.starts_at,b.ends_at,coalesce(a.name,CASE b.kind WHEN 'PAID_BREAK' THEN 'Paid break' ELSE 'Unpaid break' END) assignment\n FROM wms.labour_shift_blocks b JOIN wms.labour_shifts s ON s.id=b.shift_id LEFT JOIN wms.labour_activities a ON a.code=b.activity_code WHERE s.status<>'CANCELLED' ORDER BY b.starts_at DESC,employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 2
+        },
+        "starts_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Starts",
+          "display_type": "datetime",
+          "sort_order": 3
+        },
+        "ends_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Ends",
+          "display_type": "datetime",
+          "sort_order": 4
+        },
+        "assignment": {
+          "type": "text",
+          "visible": true,
+          "title": "Assignment",
+          "sort_order": 5
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_blocks_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Assign work or break",
+          "link": {
+            "link_page": "planning_blocks_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        },
+        "remove": {
+          "title": "Remove",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "sql": "DELETE FROM wms.labour_shift_blocks WHERE id=CAST(:id AS bigint)",
+            "on_success": {
+              "refresh": "table",
+              "message": "Removed. This time is now unassigned."
+            },
+            "confirm": "Remove this assignment or break and leave the time unassigned?"
+          },
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Assignments and breaks list"
+  }
+}

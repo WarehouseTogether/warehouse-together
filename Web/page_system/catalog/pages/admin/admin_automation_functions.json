@@ -1,0 +1,289 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Automation Functions",
+    "header_text": "Active functions run in this order when the automation is applied. Re-apply the automation after changing them."
+  },
+  "parameters": {
+    "trigger_id": {
+      "type": "integer",
+      "default": 0,
+      "description": "Automation trigger ID"
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  f.id,\n  f.trigger_id,\n  row_number() OVER w AS position,\n  f.name,\n  f.description,\n  f.function_name,\n  COALESCE(f.active, false) AS active,\n  COALESCE(f.library, false) AS library,\n  row_number() OVER w = 1 AS is_first,\n  row_number() OVER w = count(*) OVER () AS is_last\nFROM engine.automation_functions f\nWHERE f.trigger_id = :trigger_id\nWINDOW w AS (ORDER BY f.display_sequence NULLS LAST, f.id)\nORDER BY position",
+      "columns": {
+        "id": {
+          "title": "Function ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "trigger_id": {
+          "title": "Automation ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "position": {
+          "title": "Order",
+          "type": "int8",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "name": {
+          "title": "Name",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "function_name": {
+          "title": "Function",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "active": {
+          "title": "Status",
+          "type": "bool",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "library": {
+          "title": "Library",
+          "type": "bool",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "is_first": {
+          "title": "First",
+          "type": "bool",
+          "sort_order": 7,
+          "visible": false,
+          "link": ""
+        },
+        "is_last": {
+          "title": "Last",
+          "type": "bool",
+          "sort_order": 8,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_add_function": {
+          "title": "Add Function",
+          "icon": "mdi-plus",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_automation_function_add",
+            "open_mode": "modal",
+            "parameters": {
+              "trigger_id": {
+                "type": "url_param",
+                "value": "trigger_id"
+              }
+            }
+          }
+        },
+        "btn_edit_function": {
+          "title": "Edit",
+          "icon": "mdi-pencil",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "link": {
+            "link_page": "admin_automation_function_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "function_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "btn_move_function_up": {
+          "title": "Move Up",
+          "icon": "mdi-arrow-up",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "action": {
+            "type": "operation",
+            "operation": "automations.move_function",
+            "selection": "single",
+            "input": {
+              "function_id": {
+                "type": "selected_row",
+                "value": "id"
+              },
+              "direction": {
+                "type": "literal",
+                "value": -1
+              }
+            },
+            "on_success": {
+              "refresh": "table"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_first",
+            "op": "eq",
+            "value": true
+          },
+          "disabled_reason": "This function is already first."
+        },
+        "btn_move_function_down": {
+          "title": "Move Down",
+          "icon": "mdi-arrow-down",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 4,
+          "action": {
+            "type": "operation",
+            "operation": "automations.move_function",
+            "selection": "single",
+            "input": {
+              "function_id": {
+                "type": "selected_row",
+                "value": "id"
+              },
+              "direction": {
+                "type": "literal",
+                "value": 1
+              }
+            },
+            "on_success": {
+              "refresh": "table"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_last",
+            "op": "eq",
+            "value": true
+          },
+          "disabled_reason": "This function is already last."
+        },
+        "btn_activate_function": {
+          "title": "Activate",
+          "icon": "mdi-play-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 5,
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/gui/admin/automations/functions/{function_id}/toggle",
+              "path_mapping": {
+                "function_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Function activated"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": true
+          },
+          "disabled_reason": "Already active."
+        },
+        "btn_deactivate_function": {
+          "title": "Deactivate",
+          "icon": "mdi-pause-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 6,
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/gui/admin/automations/functions/{function_id}/toggle",
+              "path_mapping": {
+                "function_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Function deactivated"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Already inactive."
+        },
+        "btn_delete_function": {
+          "title": "Delete",
+          "icon": "mdi-delete",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 7,
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "DELETE",
+              "url": "/gui/admin/automations/functions/{function_id}",
+              "path_mapping": {
+                "function_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Function deleted"
+            },
+            "confirm": "Delete the function \"{row.name}\"?"
+          },
+          "colour": "#dc2626"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "form_structure": [
+    {
+      "label": "Reason Code",
+      "lookup_source": "reason_codes_active",
+      "name": "ac_reason",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "ac_type",
+      "label": "Usage Category",
+      "lookup_source": "reason_code_types_active",
+      "name": "ac_type",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "button_label": "Create Association",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO wms.reason_code_type_links (reason_code, type_code, active, updated_at) VALUES (:ac_reason, :ac_type, true, NOW()) ON CONFLICT (reason_code, type_code) DO UPDATE SET active = true, updated_at = NOW()",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "reason_code_usage",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Link a Reason Code to a Usage Category.",
+    "title": "Associate Reason Code"
+  },
+  "load_sql": "SELECT :type_code as ac_type",
+  "parameters": {
+    "type_code": {
+      "required": false,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

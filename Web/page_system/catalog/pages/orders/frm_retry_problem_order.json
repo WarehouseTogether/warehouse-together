@@ -1,0 +1,130 @@
+{
+  "form_structure": [
+    {
+      "label": "Retry Order Allocation",
+      "name": "header_retry_order",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "order_id",
+      "label": "Order ID",
+      "name": "txt_order_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "wave_name",
+      "label": "Wave",
+      "name": "txt_wave_name",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "short_quantity",
+      "label": "Short quantity",
+      "name": "txt_short_quantity",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "failure_reason",
+      "label": "Failure reason",
+      "name": "txt_failure_reason",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "button_label": "Re-queue order for allocation",
+      "id": "btn_requeue_order",
+      "name": "btn_requeue_order",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT json_agg(d.wave_assignment_id) AS selected_ids\nFROM wms.wave_assignment_demand d JOIN orderlines ol ON ol.id = d.orderline_id\nWHERE ol.order_id = :txt_order_id AND d.wave_id = CAST(:wave_id AS BIGINT) AND d.unallocated_quantity > 0",
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Reset failed queue rows and queue any outstanding lines for this order?"
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Order re-queued for allocation"
+        },
+        "request": {
+          "url": "/api/allocations/requests",
+          "method": "POST",
+          "json_mapping": {
+            "retry_failed": {
+              "type": "literal",
+              "value": true
+            },
+            "assignment_ids": {
+              "type": "action_result",
+              "value": "selected_ids"
+            }
+          }
+        }
+      }
+    },
+    {
+      "button_label": "Run allocation now",
+      "id": "btn_run_allocation",
+      "name": "btn_run_allocation",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "batch_size": {
+              "type": "literal",
+              "value": 100
+            },
+            "max_batches": {
+              "type": "literal",
+              "value": 1
+            },
+            "retry_failed": {
+              "type": "literal",
+              "value": false
+            }
+          },
+          "method": "POST",
+          "url": "/api/allocations/executions"
+        },
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Process the allocation queue now? This runs a batch across pending queue rows."
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Allocation batch submitted"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Re-queue failed or outstanding lines, then run allocation once stock, rules, or replenishment have been corrected.",
+    "title": "Retry Problem Order Allocation"
+  },
+  "load_sql": "SELECT o.id AS order_id, w.id AS wave_id, w.name AS wave_name, w.status AS wave_status,\n    SUM(d.allocated_quantity) AS allocated_quantity, SUM(d.unallocated_quantity) AS short_quantity,\n    CASE WHEN w.released_at IS NOT NULL THEN 'No - use Defer remaining quantity on the wave screen'\n         WHEN w.cancelled_at IS NOT NULL OR w.closed_at IS NOT NULL THEN 'No - wave finished'\n         WHEN EXISTS (SELECT 1 FROM task_detail td JOIN wave_orderlines a ON a.id = td.wave_assignment_id\n                      WHERE a.wave_id = w.id AND a.orderline_id IN (SELECT id FROM orderlines WHERE order_id = o.id))\n            THEN 'No - pick history exists; use Defer remaining quantity'\n         ELSE 'Yes' END AS can_remove,\n    'Allocation shortage' AS failure_reason\nFROM wms.wave_assignment_demand d JOIN orderlines ol ON ol.id = d.orderline_id\nJOIN orders o ON o.id = ol.order_id JOIN waves w ON w.id = d.wave_id\nWHERE o.id = :order_id AND w.id = CAST(:wave_id AS BIGINT)\nGROUP BY o.id, w.id",
+  "parameters": {
+    "order_id": {
+      "type": "string"
+    },
+    "wave_id": {
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "select_po_line": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "confirm_inbound_shipment_po_line",
+            "open_mode": "modal",
+            "parameters": {
+              "po_line_id": {
+                "type": "table_column",
+                "value": "po_line_id"
+              },
+              "reference": {
+                "type": "url_param",
+                "value": "reference"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 1,
+          "title": "Select Line"
+        }
+      },
+      "columns": {
+        "already_planned_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Already Planned",
+          "type": "int8",
+          "visible": true
+        },
+        "expected_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "PO Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "po_line_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "PO Line ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "po_line_status": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Line Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Product Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": {
+            "link_page": "items",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "purchase_order_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "PO ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "remaining_to_plan": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Remaining",
+          "type": "int4",
+          "visible": true
+        },
+        "supplier": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Supplier",
+          "type": "varchar",
+          "visible": false
+        }
+      },
+      "sql": "SELECT\n    pol.id AS po_line_id,\n    pol.inbound_order_id AS purchase_order_id,\n    pol.product_id,\n    p.description AS product_description,\n    pol.expected_quantity,\n    COALESCE(linked.linked_shipment_quantity, 0) AS already_planned_quantity,\n    GREATEST(pol.expected_quantity - COALESCE(linked.linked_shipment_quantity, 0), 0) AS remaining_to_plan,\n    pol.status AS po_line_status,\n    po.supplier\nFROM inbound_orderlines pol\nJOIN inbound_orders po ON po.id = pol.inbound_order_id AND po.type = 'PURCHASE_ORDER'\nJOIN products p ON p.id = pol.product_id\nLEFT JOIN (\n    SELECT inbound_order_line_id, SUM(expected_quantity) AS linked_shipment_quantity\n    FROM inbound_shipment_lines\n    WHERE inbound_order_line_id IS NOT NULL\n    GROUP BY inbound_order_line_id\n) linked ON linked.inbound_order_line_id = pol.id\nWHERE pol.inbound_order_id LIKE :po_number\n  AND GREATEST(pol.expected_quantity - COALESCE(linked.linked_shipment_quantity, 0), 0) > 0\nORDER BY pol.id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "",
+    "title": "Select Purchase Order Line"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "PO Number",
+      "type": "string"
+    },
+    "reference": {
+      "default": "",
+      "description": "Inbound Shipment Reference",
+      "type": "string"
+    }
+  },
+  "ui": {
+    "modal_min_width": 1400
+  }
+}

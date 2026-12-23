@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}User Administration{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+   <ul class="list-group my-4">
+        {% for user in users %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <ul>{{ user.email }}</ul>
+            <ul>Groups: {% set role_names = user.roles|map(attribute='display_name')|join(', ') %}
+            {{ role_names }}</ul>
+            <ul>
+                {% if user.active %}
+                <span class="badge bg-success rounded-pill">Active</span>
+                {% else %}
+                <span class="badge bg-danger rounded-pill">Disabled</span>
+                {% endif %}
+            </ul>
+            <!-- Dropdown for user actions -->
+            <div class="dropdown">
+                <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton{{ user.id }}" data-bs-toggle="dropdown" aria-expanded="false">
+                  Actions
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton{{ user.id }}">
+                  <li><a class="dropdown-item" href="{{ url_for('user_administration.edit_user', user_id=user.id) }}">Edit</a></li>
+                  <li><a class="dropdown-item" href="{{ url_for('user_administration.change_password', user_id=user.id) }}">Change Password</a></li>
+                  <li><a class="dropdown-item" href="{{ url_for('user_administration.assign_roles', user_id=user.id) }}">Edit Groups</a></li>
+                    {% if user.active %}
+                    <li>
+                      <form method="post" action="{{ url_for('user_administration.disable_user', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="dropdown-item" type="submit">Deactivate User</button>
+                      </form>
+                    </li>
+                    {% else %}
+                    <li>
+                      <form method="post" action="{{ url_for('user_administration.enable_user', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="dropdown-item" type="submit">Activate User</button>
+                      </form>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+
+    <div class="btn-group mt-2" role="group" aria-label="User Actions">
+        <a href="{{ url_for('user_administration.create_user') }}" class="btn btn-success">Create New User</a>
+    </div>
+</div>
+
+{% endblock %}

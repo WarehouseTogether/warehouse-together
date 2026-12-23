@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Schedule on the Docker host with an existing, separately secured restic repository.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+: "${RESTIC_REPOSITORY:?Configure the off-host restic repository}"
+: "${RESTIC_PASSWORD_FILE:?Configure a protected restic password file}"
+command -v restic >/dev/null
+name="scheduled-$(date -u +%Y%m%dT%H%M%SZ).dump"
+./warehouse-together backup --output "/backups/$name"
+test -s "backups/$name"
+test -s "backups/$name.json"
+restic backup --tag warehouse-together "backups/$name" "backups/$name.json"

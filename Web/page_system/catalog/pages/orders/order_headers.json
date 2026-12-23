@@ -1,0 +1,348 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "create_order": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_order",
+            "open_mode": "direct",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Create Order"
+        },
+        "edit_order": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_order",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Order"
+        },
+        "view_lines": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "order_lines_workbench",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Manage Order Lines",
+          "disabled_when": {
+            "not": {
+              "source": "row",
+              "field": "status",
+              "op": "eq",
+              "value": "NEW"
+            }
+          },
+          "disabled_reason": "Lines can only be managed while the order is new. Open the order number to view existing lines."
+        },
+        "hold_order": {
+          "title": "Put On Hold",
+          "sort_order": 4,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "order_hold",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "on_hold",
+            "op": "empty"
+          },
+          "disabled_when": {
+            "any": [
+              {
+                "source": "row",
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SHIPPED",
+                  "CANCELLED"
+                ]
+              }
+            ]
+          },
+          "disabled_reason": "This order has shipped or been cancelled."
+        },
+        "take_off_hold": {
+          "title": "Take Off Hold",
+          "sort_order": 5,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "DELETE",
+              "url": "/api/orders/{order_id}/hold",
+              "json_mapping": {},
+              "path_mapping": {
+                "order_id": {
+                  "type": "table_column",
+                  "value": "order_id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.data.message}"
+            },
+            "confirm": "Take order {row.order_id} off hold?"
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "on_hold",
+            "op": "eq",
+            "value": "HOLD"
+          }
+        },
+        "cancel_order": {
+          "title": "Cancel Order",
+          "sort_order": 6,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "order_cancel",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "disabled_when": {
+            "any": [
+              {
+                "source": "row",
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SHIPPED",
+                  "CANCELLED"
+                ]
+              }
+            ]
+          },
+          "disabled_reason": "This order has shipped or been cancelled.",
+          "colour": "#dc2626"
+        },
+        "delivery_note": {
+          "title": "Delivery Note",
+          "sort_order": 7,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "packing_slip",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          }
+        },
+        "import_file": {
+          "title": "Import",
+          "sort_order": 8,
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "data_import_new",
+            "open_mode": "direct",
+            "parameters": {
+              "source": {
+                "type": "string",
+                "value": "orders"
+              }
+            }
+          }
+        }
+      },
+      "columns": {
+        "creation_date": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Created",
+          "type": "timestamp",
+          "visible": true
+        },
+        "customer": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Customer",
+          "type": "varchar",
+          "visible": true
+        },
+        "number_of_orderlines": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Total Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "order_id": {
+          "link": {
+            "link_page": "order_lines",
+            "parameters": {
+              "Order_ID": {
+                "mapping-type": "column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Order",
+          "type": "varchar",
+          "visible": true
+        },
+        "order_type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Order Type",
+          "type": "text",
+          "visible": false
+        },
+        "ship_by_date": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Ship By",
+          "type": "timestamp",
+          "visible": true
+        },
+        "shipping_address": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Ship To",
+          "type": "varchar",
+          "visible": false
+        },
+        "status": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "NEW": {
+              "label": "New",
+              "severity": "neutral"
+            },
+            "ALLOCATING": {
+              "label": "Finding stock",
+              "severity": "info"
+            },
+            "PARTIALLY_ALLOCATED": {
+              "label": "Part allocated",
+              "severity": "warning"
+            },
+            "ALLOCATED": {
+              "label": "Allocated",
+              "severity": "info"
+            },
+            "RELEASED": {
+              "label": "Ready to pick",
+              "severity": "info"
+            },
+            "PICKING": {
+              "label": "Being picked",
+              "severity": "info"
+            },
+            "PICKED": {
+              "label": "Picked",
+              "severity": "success"
+            },
+            "PACKING": {
+              "label": "Being packed",
+              "severity": "info"
+            },
+            "PACKED": {
+              "label": "Packed",
+              "severity": "success"
+            },
+            "PARTIALLY_SHIPPED": {
+              "label": "Part shipped",
+              "severity": "warning"
+            },
+            "SHIPPED": {
+              "label": "Shipped",
+              "severity": "success"
+            },
+            "SHIPPED_WITH_SHORTS": {
+              "label": "Shipped short",
+              "severity": "warning"
+            },
+            "SHORTED": {
+              "label": "Short",
+              "severity": "warning"
+            },
+            "CANCELLED": {
+              "label": "Cancelled",
+              "severity": "neutral"
+            }
+          }
+        },
+        "total_number_of_items": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Total Units",
+          "type": "int8",
+          "visible": true
+        },
+        "on_hold": {
+          "title": "Hold",
+          "type": "text",
+          "sort_order": 8,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "HOLD": {
+              "label": "On hold",
+              "severity": "warning"
+            }
+          }
+        },
+        "hold_reason": {
+          "title": "Hold Reason",
+          "type": "text",
+          "sort_order": 12,
+          "visible": false,
+          "link": ""
+        },
+        "customer_reference": {
+          "title": "Customer Ref",
+          "type": "text",
+          "sort_order": 3,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "sql": "SELECT\n    o.id AS order_id,\n    o.customer,\n    o.shipping_address,\n    o.order_type,\n    o.creation_date,\n    o.ship_by_date,\n    o.status,\n    CASE WHEN o.held_at IS NOT NULL THEN 'HOLD' END AS on_hold,\n    o.hold_reason,\n    o.customer_reference,\n    (SELECT COUNT(ol.id)\n     FROM orderlines ol\n     WHERE ol.order_id = o.id) AS number_of_orderlines,\n    COALESCE((SELECT SUM(ol.ordered_quantity)\n              FROM orderlines ol\n              WHERE ol.order_id = o.id), 0) AS total_number_of_items\nFROM orders o\nORDER BY\n    CASE WHEN UPPER(COALESCE(o.status, 'NEW')) IN ('SHIPPED', 'CANCELLED') THEN 1 ELSE 0 END,\n    o.ship_by_date ASC NULLS LAST,\n    CASE UPPER(COALESCE(o.status, 'NEW'))\n        WHEN 'PICKING' THEN 1\n        WHEN 'PACKING' THEN 2\n        WHEN 'RELEASED' THEN 3\n        WHEN 'ALLOCATING' THEN 4\n        WHEN 'ALLOCATED' THEN 5\n        WHEN 'NEW' THEN 6\n        WHEN 'PICKED' THEN 7\n        WHEN 'SHIPPED' THEN 8\n        WHEN 'CANCELLED' THEN 9\n        ELSE 10\n    END,\n    o.creation_date ASC,\n    o.id ASC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Review active demand in ship-by priority. Open an order to view its lines; manage lines while the order is new.",
+    "title": "Orders"
+  }
+}

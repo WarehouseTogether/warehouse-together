@@ -1,0 +1,103 @@
+{
+  "header": {
+    "title": "Stock Conditions",
+    "header_text": "Select a condition to see its inventory. Available quantity also respects reservations and location restrictions."
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "columns": {
+        "code": {
+          "title": "Condition",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 1,
+          "link": {
+            "link_page": "inventory_conditions",
+            "open_mode": "direct",
+            "parameters": {
+              "condition_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          }
+        },
+        "description": {
+          "title": "Description",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 2
+        },
+        "allocatable": {
+          "title": "Available for fulfilment",
+          "type": "bool",
+          "visible": true,
+          "sort_order": 3
+        },
+        "active": {
+          "title": "Active",
+          "type": "bool",
+          "visible": true,
+          "sort_order": 4
+        },
+        "stock_lines": {
+          "title": "Stock lines",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 5
+        },
+        "products": {
+          "title": "Products",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 6
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "numeric",
+          "visible": true,
+          "sort_order": 7
+        },
+        "allocated_quantity": {
+          "title": "Allocated",
+          "type": "numeric",
+          "visible": true,
+          "sort_order": 8
+        },
+        "available_quantity": {
+          "title": "Available",
+          "type": "numeric",
+          "visible": true,
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "view": {
+          "title": "View Inventory",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_conditions",
+            "open_mode": "direct",
+            "parameters": {
+              "condition_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          }
+        },
+        "all": {
+          "title": "All Stock",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "inventory_conditions",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        }
+      },
+      "sql": "WITH stock AS (SELECT i.id,i.product_id,i.owner_id,i.location_id,i.container_id,l.lot_code,i.receipt_id,i.condition_code,i.quantity,COALESCE(a.quantity,0) AS allocated_quantity,CASE WHEN c.allocatable AND lt.pick_from AND (loc.location_lock_id IS NULL OR (ll.status='ACTIVE' AND NOT ll.out_lock)) AND NOT EXISTS(SELECT 1 FROM engine.global_settings gs WHERE gs.key='inventory_adjustment_suspense_location_id' AND gs.value=i.location_id) THEN greatest(i.quantity-COALESCE(a.quantity,0),0) ELSE 0 END AS available_quantity FROM wms.inventory i JOIN wms.condition_codes c ON c.code=i.condition_code LEFT JOIN wms.inventory_lots l ON l.id=i.lot_id LEFT JOIN wms.locations loc ON loc.id=i.location_id LEFT JOIN wms.location_types lt ON lt.id=loc.location_type_id LEFT JOIN wms.location_locks ll ON ll.id=loc.location_lock_id LEFT JOIN (SELECT inventory_id,sum(quantity) AS quantity FROM wms.allocations WHERE status IN ('ALLOCATED', 'COMMITTED') GROUP BY inventory_id) a ON a.inventory_id=i.id WHERE i.quantity>0) SELECT c.code,c.description,c.allocatable,c.active,count(s.id) AS stock_lines,count(DISTINCT s.product_id) AS products,COALESCE(sum(s.quantity),0) AS quantity,COALESCE(sum(s.allocated_quantity),0) AS allocated_quantity,COALESCE(sum(s.available_quantity),0) AS available_quantity FROM wms.condition_codes c LEFT JOIN stock s ON s.condition_code=c.code GROUP BY c.code,c.description,c.allocatable,c.active ORDER BY c.code"
+    }
+  }
+}

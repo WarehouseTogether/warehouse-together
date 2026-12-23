@@ -1,0 +1,96 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit product inspection override",
+    "header_text": "Choose an active profile. Leaving the profile blank removes the override. With no override and no type default, no inspection is required."
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "instructions",
+      "text": "Choose an active profile. Leaving the profile blank removes the override. With no override and no type default, no inspection is required.",
+      "alertType": "info"
+    },
+    {
+      "name": "product_id",
+      "label": "Product",
+      "type": "autocomplete",
+      "autoPopulateColumn": "product_id",
+      "lookup_source": "products",
+      "required": true
+    },
+    {
+      "name": "inspection_type_id",
+      "label": "Inspection type",
+      "type": "model_select",
+      "autoPopulateColumn": "inspection_type_id",
+      "required": true,
+      "lookup_source": "inspection_types"
+    },
+    {
+      "name": "inspection_profile_id",
+      "label": "Override profile (blank = restore default)",
+      "type": "model_select",
+      "autoPopulateColumn": "inspection_profile_id",
+      "lookup_source": "inspection_profiles"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save override",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/inspections/assignments",
+          "json_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "product_id"
+            },
+            "inspection_type_id": {
+              "type": "form_field",
+              "value": "inspection_type_id"
+            },
+            "inspection_profile_id": {
+              "type": "form_field",
+              "value": "inspection_profile_id"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inspection_assignments",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT CAST(:product_id AS text) AS product_id,CAST(:type_id AS text) AS inspection_type_id,a.inspection_profile_id FROM (SELECT 1) x LEFT JOIN wms.product_inspection_profiles a ON a.product_id=:product_id AND a.inspection_type_id=:type_id",
+  "parameters": {
+    "product_id": {
+      "type": "string",
+      "default": ""
+    },
+    "type_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "form_structure": [],
+  "header": {
+    "title": "Wave Orders"
+  },
+  "parameters": {
+    "wave_id": {
+      "type": "string"
+    }
+  },
+  "type": "wave_order_selection",
+  "wave_config": {
+    "allowed_remove_statuses": "CREATED, ALLOCATING, ALLOCATED",
+    "allowed_statuses": "CREATED",
+    "auto_refresh_enabled": false,
+    "auto_refresh_interval": 5,
+    "wave_process": {
+      "allocation_queue_mode": "manual",
+      "allocation_statuses": "CREATED",
+      "clustering_mode": "manual",
+      "clustering_statuses": "ALLOCATED",
+      "confirm_allocation": true,
+      "confirm_clustering": true,
+      "confirm_release": true,
+      "release_mode": "manual",
+      "release_statuses": "READY"
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Label Pages"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  p.id,\n  p.name,\n  COALESCE(NULLIF(p.alias, ''), p.name) AS title,\n  COALESCE(f.name, '') AS folder,\n  COALESCE(p.active, false) AS active,\n  COALESCE(p.visible_on_menu, false) AS visible_on_menu\nFROM engine.pages p\nLEFT JOIN engine.page_folders f ON f.id = p.folder_id\nWHERE lower(p.type) = 'label'\nORDER BY lower(COALESCE(NULLIF(p.alias, ''), p.name)), p.id",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "type": "int8",
+          "sort_order": 1,
+          "visible": false,
+          "link": ""
+        },
+        "title": {
+          "title": "Name",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": {
+            "link_page": {
+              "type": "table_column",
+              "value": "name"
+            },
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "name": {
+          "title": "Page Name",
+          "type": "varchar",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "folder": {
+          "title": "Folder",
+          "type": "varchar",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "active": {
+          "title": "Status",
+          "type": "bool",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Enabled",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Disabled",
+              "severity": "neutral"
+            }
+          }
+        },
+        "visible_on_menu": {
+          "title": "Menu",
+          "type": "bool",
+          "sort_order": 6,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Visible",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Hidden",
+              "severity": "neutral"
+            }
+          }
+        }
+      },
+      "buttons": {
+        "btn_open_page": {
+          "title": "Open",
+          "icon": "mdi-open-in-new",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1,
+          "link": {
+            "link_page": {
+              "type": "table_column",
+              "value": "name"
+            },
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "btn_manage_pages": {
+          "title": "Manage Labels",
+          "icon": "mdi-cog",
+          "display_mode": "ALWAYS",
+          "sort_order": 2,
+          "link": {
+            "link_page": "#/admin/pages?type=label",
+            "parameters": {}
+          }
+        }
+      },
+      "search_columns": [
+        "title",
+        "name",
+        "folder"
+      ]
+    }
+  }
+}

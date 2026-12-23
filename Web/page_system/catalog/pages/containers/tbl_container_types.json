@@ -1,0 +1,100 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1759704810904": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "frm_create_container",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Create New Container Type"
+        },
+        "delete_container_type": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 3,
+          "title": "Delete Container Type",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM containers WHERE type_id = :id) THEN RAISE EXCEPTION 'Container type % is still used by containers.', :id; END IF; DELETE FROM container_types WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this container type? It must not be used by any containers.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "edit_container_type": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_container_type",
+            "open_mode": "modal",
+            "parameters": {
+              "container_type_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Container Type"
+        }
+      },
+      "columns": {
+        "cube": {
+          "link": "",
+          "sort_order": 3,
+          "title": "cube",
+          "type": "int8",
+          "visible": true
+        },
+        "height": {
+          "link": "",
+          "sort_order": 4,
+          "title": "height",
+          "type": "int4",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "id",
+          "type": "text",
+          "visible": true
+        },
+        "length": {
+          "link": "",
+          "sort_order": 5,
+          "title": "length",
+          "type": "int4",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "name",
+          "type": "varchar",
+          "visible": true
+        },
+        "width": {
+          "link": "",
+          "sort_order": 6,
+          "title": "width",
+          "type": "int4",
+          "visible": true
+        }
+      },
+      "sql": "Select * From container_types"
+    }
+  },
+  "header": {
+    "title": "Container Types"
+  },
+  "parameters": {},
+  "type": "Table"
+}

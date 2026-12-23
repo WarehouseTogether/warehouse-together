@@ -1,0 +1,91 @@
+{
+  "elements": {
+    "table": {
+      "columns": {
+        "id": {
+          "title": "Step ID",
+          "link": "",
+          "visible": false,
+          "type": "int8",
+          "sort_order": 1
+        },
+        "template_id": {
+          "title": "Template ID",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 2
+        },
+        "rule_name": {
+          "title": "Search Rule",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 6
+        },
+        "must_fully_allocate": {
+          "title": "Must Fully Allocate",
+          "link": "",
+          "visible": true,
+          "type": "bool",
+          "sort_order": 9
+        },
+        "sequence": {
+          "title": "Sequence",
+          "link": "",
+          "visible": true,
+          "type": "int4",
+          "sort_order": 4
+        },
+        "template_code": {
+          "title": "Template",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 3
+        },
+        "step_name": {
+          "title": "Step",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 5
+        },
+        "rule_description": {
+          "title": "Rule Description",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 7
+        },
+        "rule_active": {
+          "title": "Rule Active",
+          "link": "",
+          "visible": true,
+          "type": "bool",
+          "sort_order": 8
+        },
+        "progression_mode": {
+          "title": "Progression",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 10
+        }
+      },
+      "sql": "SELECT s.id, s.allocation_template_id AS template_id,\n    t.code AS template_code, s.sequence,\n    COALESCE(s.step_name, 'Step ' || s.sequence) AS step_name,\n    r.code AS rule_name, r.description AS rule_description,\n    r.is_active AS rule_active, s.must_fully_allocate, s.progression_mode\nFROM engine.allocation_template_sequences s\nJOIN engine.allocation_templates t ON t.id = s.allocation_template_id\nJOIN engine.allocation_search_rules r ON r.id = s.allocation_search_rule_id\nWHERE CAST(s.allocation_template_id AS TEXT) = :Template_ID OR :Template_ID = '%'\nORDER BY s.allocation_template_id, s.sequence, s.id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "title": "Allocation Template Rules",
+    "header_text": "Review each template\u2019s allocation search rules in the sequence used by allocation."
+  },
+  "parameters": {
+    "Template_ID": {
+      "default": "%",
+      "description": "Template ID; % shows all templates",
+      "type": "string"
+    }
+  }
+}

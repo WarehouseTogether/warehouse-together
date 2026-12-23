@@ -1,0 +1,27 @@
+{% extends "security/base.html" %}
+
+{% block title %}Demo - Warehouse Together{% endblock %}
+{% block header %}Try the demo warehouse{% endblock %}
+
+{% block content %}
+  {% if busy %}
+    <p class="text-sm text-slate-700" role="alert">
+      The demo is full at the moment. Please try again in a little while.
+    </p>
+  {% else %}
+    <form action="{{ url_for('demo.start') }}" method="post" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p class="text-sm text-slate-700">
+        Look around a working warehouse with sample stock, orders and people. You don't need an account.
+      </p>
+      <p class="text-sm text-slate-700">
+        Other visitors share this warehouse and can see what you type, so please don't enter anything private.
+        Everything is reset each night.
+      </p>
+      <button type="submit"
+        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+        Open the demo
+      </button>
+    </form>
+  {% endif %}
+{% endblock %}

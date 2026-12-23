@@ -1,0 +1,54 @@
+{
+  "form_structure": [],
+  "header": {
+    "title": "Packing Bench"
+  },
+  "packing_config": {
+    "cartons": {
+      "carton_id": {
+        "sequence_code": "PackageNo"
+      },
+      "carton_type": {
+        "allowed_type_ids": [
+          "PKG"
+        ],
+        "default_type_id": "PKG"
+      }
+    },
+    "confirmation": {
+      "qty": {
+        "allow_overpack": false
+      }
+    },
+    "context": {
+      "printer": {
+        "mode": "none"
+      }
+    },
+    "mixed_tote_packing": {
+      "enabled": true
+    },
+    "movement": {
+      "pack_to_location_id": "PACK_OUT"
+    },
+    "post_carton_close": {
+      "destination": {
+        "default_location_id": "PACK_OUT"
+      }
+    },
+    "source": {
+      "require_not_empty": true
+    },
+    "version": 1
+  },
+  "type": "packing_bench",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

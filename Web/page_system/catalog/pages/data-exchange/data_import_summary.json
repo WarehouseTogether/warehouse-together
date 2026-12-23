@@ -1,0 +1,228 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Import Summary"
+  },
+  "parameters": {
+    "run_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT r.id, r.status, r.file_name, CASE r.source WHEN 'products' THEN 'Items' WHEN 'product_barcodes' THEN 'Item barcodes' WHEN 'product_pack_sizes' THEN 'Item pack sizes' WHEN 'locations' THEN 'Locations' WHEN 'suppliers' THEN 'Suppliers' WHEN 'orders' THEN 'Orders' WHEN 'inbound_orders' THEN 'Purchase orders' WHEN 'stock' THEN 'Stock to add' ELSE r.source END AS what, r.layout_name, CASE r.status WHEN 'CHECKED' THEN r.ready_count || ' ready to load, ' ELSE r.loaded_count || ' loaded, ' END || r.skipped_count || ' left alone, ' || r.problem_count || ' with problems' AS result, r.notes, r.ready_count, r.problem_count, r.all_or_nothing::int AS all_or_nothing, r.problem_count * r.all_or_nothing::int AS blocked, concat_ws(' · ', to_char(COALESCE(r.loaded_at, r.created_at), 'DD Mon YYYY HH24:MI'), COALESCE(r.loaded_by, r.created_by)) AS who FROM engine.data_runs r WHERE r.id = :run_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "checked",
+      "alertType": "info",
+      "text": "Nothing has been saved yet. Look through the rows below, then press Load.",
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "CHECKED"
+      }
+    },
+    {
+      "type": "alert",
+      "name": "blocked_note",
+      "alertType": "warning",
+      "text": "This layout loads the whole file or nothing. Fix the problem rows and import the file again.",
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "status",
+            "op": "eq",
+            "value": "CHECKED"
+          },
+          {
+            "source": "form",
+            "field": "blocked",
+            "op": "gt",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "hidden",
+      "name": "id",
+      "autoPopulateColumn": "id"
+    },
+    {
+      "type": "hidden",
+      "name": "status",
+      "autoPopulateColumn": "status"
+    },
+    {
+      "type": "hidden",
+      "name": "ready_count",
+      "autoPopulateColumn": "ready_count"
+    },
+    {
+      "type": "hidden",
+      "name": "problem_count",
+      "autoPopulateColumn": "problem_count"
+    },
+    {
+      "type": "hidden",
+      "name": "blocked",
+      "autoPopulateColumn": "blocked"
+    },
+    {
+      "type": "text",
+      "name": "file_name",
+      "label": "File",
+      "readOnly": true,
+      "autoPopulateColumn": "file_name"
+    },
+    {
+      "type": "text",
+      "name": "result",
+      "label": "Result",
+      "readOnly": true,
+      "autoPopulateColumn": "result"
+    },
+    {
+      "type": "text",
+      "name": "what",
+      "label": "What",
+      "readOnly": true,
+      "autoPopulateColumn": "what"
+    },
+    {
+      "type": "text",
+      "name": "layout_name",
+      "label": "Layout",
+      "readOnly": true,
+      "autoPopulateColumn": "layout_name"
+    },
+    {
+      "type": "text",
+      "name": "who",
+      "label": "When and who",
+      "readOnly": true,
+      "autoPopulateColumn": "who"
+    },
+    {
+      "type": "text",
+      "name": "notes",
+      "label": "Notes",
+      "readOnly": true,
+      "visible_when": {
+        "source": "form",
+        "field": "notes",
+        "op": "not_empty"
+      },
+      "autoPopulateColumn": "notes"
+    },
+    {
+      "type": "button",
+      "id": "load",
+      "button_label": "Load",
+      "action": {
+        "type": "operation",
+        "operation": "data.load",
+        "selection": "none",
+        "input": {
+          "run_id": {
+            "type": "url_param",
+            "value": "run_id"
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "{result.message}"
+        },
+        "confirm": "Load the {form.ready_count} ready records?"
+      },
+      "visible_when": {
+        "all": [
+          {
+            "source": "form",
+            "field": "status",
+            "op": "eq",
+            "value": "CHECKED"
+          },
+          {
+            "source": "form",
+            "field": "ready_count",
+            "op": "gt",
+            "value": 0
+          },
+          {
+            "not": {
+              "source": "form",
+              "field": "blocked",
+              "op": "gt",
+              "value": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "button",
+      "id": "problems",
+      "button_label": "Download Problem Rows",
+      "action": {
+        "type": "operation",
+        "operation": "data.problem_file",
+        "selection": "none",
+        "input": {
+          "run_id": {
+            "type": "url_param",
+            "value": "run_id"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Problem rows downloaded"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "problem_count",
+        "op": "gt",
+        "value": 0
+      }
+    },
+    {
+      "type": "button",
+      "id": "discard",
+      "button_label": "Discard",
+      "action": {
+        "type": "operation",
+        "operation": "data.discard",
+        "selection": "none",
+        "input": {
+          "run_id": {
+            "type": "url_param",
+            "value": "run_id"
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Import discarded"
+        },
+        "confirm": "Discard this import? Nothing from it will be saved."
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "CHECKED"
+      }
+    }
+  ]
+}

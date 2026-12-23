@@ -1,0 +1,112 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {}
+    }
+  },
+  "form_structure": [
+    {
+      "alertType": "warning",
+      "defaultValue": "",
+      "label": "",
+      "name": "alert_1744878245187",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "Are you sure you wish to close the purchase order?",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "txt_po_number",
+      "defaultValue": "",
+      "label": "PO Number",
+      "name": "txt_po_number",
+      "placeholder": "",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "txt_supplier",
+      "defaultValue": "",
+      "label": "Supplier",
+      "name": "txt_supplier",
+      "placeholder": "No Supplier Name",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "button_label": "Close PO",
+      "defaultValue": "",
+      "id": "action_update_po",
+      "label": "",
+      "name": "btn_update_po",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "purchase_orders",
+            "params": {
+              "po_number": {
+                "type": "form_field",
+                "value": "txt_po_number"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-orders/{order_id}",
+          "method": "PATCH",
+          "json_mapping": {
+            "status": {
+              "type": "literal",
+              "value": "CLOSED"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "txt_po_number"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Update header details of an existing Purchase Order",
+    "title": "Close Purchase Order"
+  },
+  "load_sql": "SELECT id AS txt_po_number, status AS txt_status, supplier AS txt_supplier, expected_arrival_date AS txt_expected_arrival_date FROM inbound_orders WHERE type = 'PURCHASE_ORDER' AND id = :po_number",
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "Purchase Order Number (ID)",
+      "type": "string"
+    }
+  },
+  "type": "NewForm",
+  "ui": {
+    "modal_min_width": 600
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

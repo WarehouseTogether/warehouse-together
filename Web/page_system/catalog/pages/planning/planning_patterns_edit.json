@@ -1,0 +1,160 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_code": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT code,name,to_char(start_time,'HH24:MI') start_time,to_char(end_time,'HH24:MI') end_time,activity_code,to_char(unpaid_break_start,'HH24:MI') unpaid_break_start,unpaid_break_minutes,to_char(paid_break_start,'HH24:MI') paid_break_start,paid_break_minutes,active,anchor_date,cycle_days,array_to_string(working_days,',') working_days FROM wms.labour_shift_patterns WHERE code=:p_code",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "name"
+    },
+    {
+      "name": "start_time",
+      "label": "Starts",
+      "type": "text",
+      "required": true,
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "placeholder": "08:00",
+      "autoPopulateColumn": "start_time"
+    },
+    {
+      "name": "end_time",
+      "label": "Ends",
+      "type": "text",
+      "required": true,
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "placeholder": "08:00",
+      "help": "An earlier time than the start means the next day.",
+      "autoPopulateColumn": "end_time"
+    },
+    {
+      "name": "anchor_date",
+      "label": "Cycle starts on",
+      "type": "date",
+      "required": false,
+      "defaultValue": "",
+      "help": "The date of day 1 for everyone assigned to this pattern. Leave the cycle fields blank for a one-off template.",
+      "autoPopulateColumn": "anchor_date"
+    },
+    {
+      "name": "cycle_days",
+      "label": "Days in cycle",
+      "type": "number",
+      "required": false,
+      "step": 1,
+      "min": 1,
+      "defaultValue": "",
+      "autoPopulateColumn": "cycle_days"
+    },
+    {
+      "name": "working_days",
+      "label": "Working days in cycle",
+      "type": "text",
+      "required": false,
+      "placeholder": "1,2,3,4",
+      "defaultValue": "",
+      "pattern": "^\\s*[1-9][0-9]*(\\s*,\\s*[1-9][0-9]*)*\\s*$",
+      "help": "For four on, four off, enter 8 days in the cycle and 1,2,3,4 here. Other days are rest days.",
+      "autoPopulateColumn": "working_days"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_activities",
+      "help": "The work people on this shift normally do.",
+      "autoPopulateColumn": "activity_code",
+      "defaultValue": ""
+    },
+    {
+      "name": "unpaid_break_start",
+      "label": "Unpaid break starts",
+      "type": "text",
+      "required": false,
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "placeholder": "08:00",
+      "autoPopulateColumn": "unpaid_break_start",
+      "defaultValue": ""
+    },
+    {
+      "name": "unpaid_break_minutes",
+      "label": "Unpaid break minutes",
+      "type": "number",
+      "required": false,
+      "step": 1,
+      "autoPopulateColumn": "unpaid_break_minutes",
+      "defaultValue": ""
+    },
+    {
+      "name": "paid_break_start",
+      "label": "Paid break starts",
+      "type": "text",
+      "required": false,
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "placeholder": "08:00",
+      "autoPopulateColumn": "paid_break_start",
+      "defaultValue": ""
+    },
+    {
+      "name": "paid_break_minutes",
+      "label": "Paid break minutes",
+      "type": "number",
+      "required": false,
+      "step": 1,
+      "autoPopulateColumn": "paid_break_minutes",
+      "defaultValue": ""
+    },
+    {
+      "name": "active",
+      "label": "Active",
+      "type": "checkbox",
+      "required": false,
+      "defaultValue": true,
+      "autoPopulateColumn": "active"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.labour_shift_patterns SET name=:name,start_time=CAST(:start_time AS time),end_time=CAST(:end_time AS time),activity_code=NULLIF(CAST(:activity_code AS text),''),unpaid_break_start=CAST(NULLIF(CAST(:unpaid_break_start AS text),'') AS time),unpaid_break_minutes=CAST(NULLIF(CAST(:unpaid_break_minutes AS text),'') AS integer),paid_break_start=CAST(NULLIF(CAST(:paid_break_start AS text),'') AS time),paid_break_minutes=CAST(NULLIF(CAST(:paid_break_minutes AS text),'') AS integer),active=:active,anchor_date=CAST(NULLIF(CAST(:anchor_date AS text),'') AS date),cycle_days=CAST(NULLIF(CAST(:cycle_days AS text),'') AS integer),working_days=string_to_array(NULLIF(regexp_replace(CAST(:working_days AS text),'[[:space:]]','','g'),''),',')::integer[] WHERE code=:p_code",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit shift pattern"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

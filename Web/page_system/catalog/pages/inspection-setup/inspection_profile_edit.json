@@ -1,0 +1,72 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit inspection profile",
+    "header_text": "Saving makes the profile inactive so its steps can be edited. Assigned products cannot start new inspections until it is validated and activated again. Existing inspections can continue."
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "instructions",
+      "text": "Saving makes the profile inactive so its steps can be edited. Assigned products cannot start new inspections until it is validated and activated again. Existing inspections can continue.",
+      "alertType": "info"
+    },
+    {
+      "name": "id",
+      "label": "Profile code",
+      "type": "text",
+      "autoPopulateColumn": "id",
+      "readOnly": true
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "autoPopulateColumn": "name",
+      "required": true
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save as inactive draft",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ BEGIN IF :id !~ '^[A-Za-z0-9_-]{1,100}$' THEN RAISE EXCEPTION 'Use 1\u2013100 letters, numbers, underscores or hyphens for the profile code.'; END IF; IF length(trim(:name)) NOT BETWEEN 1 AND 255 THEN RAISE EXCEPTION 'Enter a profile name (maximum 255 characters).'; END IF; UPDATE wms.inspection_profiles SET name=trim(:name),description=:description,active=false,updated_at=now() WHERE id=:id; IF NOT FOUND THEN RAISE EXCEPTION 'Profile not found.'; END IF; END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inspection_configuration",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT id,name,description FROM wms.inspection_profiles WHERE id=:profile_id",
+  "parameters": {
+    "profile_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

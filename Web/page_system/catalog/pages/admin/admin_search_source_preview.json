@@ -1,0 +1,72 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Search Source Preview",
+    "header_text": "Results of the saved query for the term entered."
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Search source code"
+    },
+    "term": {
+      "type": "string",
+      "default": "",
+      "description": "Search term"
+    }
+  },
+  "elements": {
+    "table": {
+      "source": {
+        "type": "operation",
+        "operation": "sources.search_preview"
+      },
+      "columns": {
+        "result_type": {
+          "title": "Type",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "title": {
+          "title": "Title",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "subtitle": {
+          "title": "Subtitle",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "badge": {
+          "title": "Badge",
+          "type": "text",
+          "sort_order": 4,
+          "visible": false,
+          "link": ""
+        },
+        "target_page": {
+          "title": "Target Page",
+          "type": "text",
+          "sort_order": 5,
+          "visible": true,
+          "link": ""
+        },
+        "params": {
+          "title": "Parameters",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {}
+    }
+  }
+}

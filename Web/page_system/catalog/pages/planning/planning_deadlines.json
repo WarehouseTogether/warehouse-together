@@ -1,0 +1,206 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Up to",
+      "default": "today",
+      "sort_order": 1
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT row_number() OVER() id,to_char(dispatch_by,'Dy DD Mon HH24:MI') collection,CASE WHEN timing<>'DUE' THEN timing WHEN pick_minutes_late+pack_minutes_late>=0.5 THEN 'LATE' ELSE 'ON_TRACK' END status,orders,expected_orders,waiting_orders,round(pick_minutes) pick_minutes,round(pack_minutes) pack_minutes,round(pick_minutes_late+pack_minutes_late) minutes_late,CASE WHEN timing='OVERDUE' THEN coalesce('Clears by '||to_char(cleared_by,'Dy HH24:MI'),CASE WHEN pick_minutes+pack_minutes>0 THEN 'Not cleared by the last day shown' END) WHEN timing<>'DUE' OR pick_minutes_late+pack_minutes_late<0.5 THEN NULL WHEN extra_pickers IS NULL THEN 'Too late to finish, whoever is added' ELSE wms.planning_help_text(extra_pickers,extra_packers,helped_from)||CASE WHEN earlier THEN ', including earlier late work' ELSE '' END END extra_people,\n CASE WHEN missing_standards THEN 'Set up standards' END setup,timing,to_char(dispatch_by,'YYYY-MM-DD HH24:MI') collection_at,\n CASE WHEN extra_pickers>0 THEN 'PICK' WHEN extra_packers>0 THEN 'PACK' END cover_activity,to_char(helped_from,'YYYY-MM-DD') cover_day,to_char(helped_from,'HH24:MI') cover_from,to_char(dispatch_by,'HH24:MI') cover_to\n FROM (SELECT *,coalesce(bool_or(pick_minutes_late+pack_minutes_late>=0.5 OR timing='OVERDUE' AND pick_minutes+pack_minutes>=0.5) OVER (ORDER BY dispatch_by NULLS FIRST ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),false) earlier FROM wms.planning_deadlines(coalesce(CAST(:day AS date),current_date))) d ORDER BY CASE timing WHEN 'OVERDUE' THEN 1 WHEN 'DUE' THEN 2 WHEN 'NO_DATE' THEN 3 ELSE 4 END,dispatch_by",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "collection": {
+          "type": "text",
+          "visible": true,
+          "title": "Collection",
+          "sort_order": 2,
+          "sort_by": "collection_at"
+        },
+        "status": {
+          "type": "text",
+          "visible": true,
+          "title": "Status",
+          "display_type": "status",
+          "status_values": {
+            "ON_TRACK": {
+              "label": "On track",
+              "severity": "success"
+            },
+            "LATE": {
+              "label": "Late",
+              "severity": "danger"
+            },
+            "OVERDUE": {
+              "label": "Overdue",
+              "severity": "danger"
+            },
+            "NO_DATE": {
+              "label": "No dispatch date",
+              "severity": "warning"
+            },
+            "OLD": {
+              "label": "More than a week overdue, not planned",
+              "severity": "neutral"
+            }
+          },
+          "sort_order": 3
+        },
+        "minutes_late": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Work that will be late (minutes)",
+          "display_type": "number",
+          "sort_order": 4
+        },
+        "extra_people": {
+          "type": "text",
+          "visible": true,
+          "title": "Extra people needed",
+          "sort_order": 5
+        },
+        "orders": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Orders",
+          "display_type": "number",
+          "sort_order": 6
+        },
+        "expected_orders": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Still expected",
+          "display_type": "number",
+          "sort_order": 7
+        },
+        "waiting_orders": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Waiting for stock",
+          "display_type": "number",
+          "sort_order": 8
+        },
+        "pick_minutes": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Picking to do (minutes)",
+          "display_type": "number",
+          "sort_order": 9
+        },
+        "pack_minutes": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Packing to do (minutes)",
+          "display_type": "number",
+          "sort_order": 10
+        },
+        "setup": {
+          "type": "text",
+          "visible": true,
+          "title": "Setup missing",
+          "sort_order": 11
+        },
+        "timing": {
+          "type": "text",
+          "visible": false,
+          "title": "Timing",
+          "sort_order": 12
+        },
+        "collection_at": {
+          "type": "text",
+          "visible": false,
+          "title": "Collection at",
+          "sort_order": 13
+        },
+        "cover_activity": {
+          "type": "text",
+          "visible": false,
+          "title": "Cover activity",
+          "sort_order": 14
+        },
+        "cover_day": {
+          "type": "text",
+          "visible": false,
+          "title": "Cover day",
+          "sort_order": 15
+        },
+        "cover_from": {
+          "type": "text",
+          "visible": false,
+          "title": "Cover from",
+          "sort_order": 16
+        },
+        "cover_to": {
+          "type": "text",
+          "visible": false,
+          "title": "Cover to",
+          "sort_order": 17
+        }
+      },
+      "buttons": {
+        "orders": {
+          "title": "Show orders",
+          "link": {
+            "link_page": "planning_backlog",
+            "open_mode": "direct",
+            "parameters": {
+              "timing": {
+                "type": "table_column",
+                "value": "timing"
+              },
+              "collection": {
+                "type": "table_column",
+                "value": "collection_at"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "cover": {
+          "title": "Find cover",
+          "link": {
+            "link_page": "planning_cover",
+            "open_mode": "direct",
+            "parameters": {
+              "activity": {
+                "type": "table_column",
+                "value": "cover_activity"
+              },
+              "day": {
+                "type": "table_column",
+                "value": "cover_day"
+              },
+              "from_time": {
+                "type": "table_column",
+                "value": "cover_from"
+              },
+              "to_time": {
+                "type": "table_column",
+                "value": "cover_to"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "source": "row",
+            "field": "cover_activity",
+            "op": "not_empty"
+          },
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Dispatch coverage"
+  }
+}

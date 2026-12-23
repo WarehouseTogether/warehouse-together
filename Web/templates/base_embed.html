@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>{% block title %}Embedded{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme/vendors/mdi/css/materialdesignicons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme/css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom-overrides.css') }}">
+  {% block extra_css %}{% endblock %}
+  {% block extra_head %}{% endblock %}
+  <style>
+    body { background: #fff; }
+    .embed-container { padding: 0.75rem; }
+    .card { border: 0; box-shadow: none; }
+  </style>
+</head>
+<body>
+  <div class="embed-container">
+    {% block content %}{% endblock %}
+  </div>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
+
+
+

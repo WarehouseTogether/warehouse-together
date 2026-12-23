@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set title = "User Administration - Edit User" %}
+
+{% block content %}
+<form method="post">
+    {{ form.hidden_tag() }}
+    <p>
+        {{ form.email.label }}<br>
+        {{ form.email(size=32) }}<br>
+    </p>
+    <p>
+        {{ form.username.label }}<br>
+        {{ form.username(size=32) }}<br>
+    </p>
+    <p>{{ form.submit() }}</p>
+</form>
+<a href="{{ url_for('user_administration.list_users') }}">Back to User List</a>
+{% endblock %}

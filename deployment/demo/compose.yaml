@@ -1,0 +1,18 @@
+# Added to the main compose.yaml by COMPOSE_FILE in the demo server's .env.
+# Caddy fetches and renews the HTTPS certificate by itself.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DEMO_HOST: ${DEMO_HOST:?Set DEMO_HOST in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    networks: [warehouse]
+    volumes:
+      - ./deployment/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

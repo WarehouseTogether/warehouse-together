@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Edit Group: {{ role.display_name }}{% endblock %}
+
+{% block content %}
+
+<form method="post">
+    {{ form.hidden_tag() }}
+    {% if built_in %}<p>This built-in group cannot be renamed or deleted.</p>{% endif %}
+    <p>
+        {{ form.name.label }}<br>
+        {% if built_in %}
+        <strong>{{ role.display_name }}</strong>
+        {{ form.name(type="hidden") }}
+        {% else %}
+        {{ form.name(size=32) }}
+        {% endif %}
+    </p>
+    <p>
+        {{ form.description.label }}<br>
+        {{ form.description(size=48) }}
+    </p>
+    <p>{{ form.submit() }}</p>
+</form>
+
+
+{% endblock %}

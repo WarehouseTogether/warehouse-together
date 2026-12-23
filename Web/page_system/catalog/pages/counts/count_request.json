@@ -1,0 +1,240 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Request Count"
+  },
+  "parameters": {},
+  "load_sql": "",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "about",
+      "alertType": "info",
+      "text": "Counts go to the Location Count process on the handset. The counter does not see the expected quantity until they have counted."
+    },
+    {
+      "type": "select",
+      "name": "scope",
+      "label": "Count",
+      "required": true,
+      "defaultValue": "location",
+      "options": [
+        {
+          "value": "location",
+          "label": "One location"
+        },
+        {
+          "value": "range",
+          "label": "A run of locations"
+        },
+        {
+          "value": "product",
+          "label": "Everywhere an item is stored"
+        }
+      ]
+    },
+    {
+      "type": "model_select",
+      "name": "location_id",
+      "label": "Location",
+      "lookup_source": "locations",
+      "visible_when": {
+        "not": {
+          "source": "form",
+          "field": "scope",
+          "op": "eq",
+          "value": "product"
+        }
+      },
+      "required_when": {
+        "not": {
+          "source": "form",
+          "field": "scope",
+          "op": "eq",
+          "value": "product"
+        }
+      }
+    },
+    {
+      "type": "model_select",
+      "name": "to_location_id",
+      "label": "To location",
+      "lookup_source": "locations",
+      "visible_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "range"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "range"
+      },
+      "help": "Every location between the two, in name order, up to 200."
+    },
+    {
+      "type": "model_select",
+      "name": "product_id",
+      "label": "Item",
+      "lookup_source": "products",
+      "visible_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "product"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "product"
+      }
+    },
+    {
+      "type": "number",
+      "name": "priority",
+      "label": "Priority",
+      "min": 0,
+      "defaultValue": 50,
+      "help": "Higher numbers are done first."
+    },
+    {
+      "type": "text",
+      "name": "note",
+      "label": "Note",
+      "maxlength": 500
+    },
+    {
+      "type": "button",
+      "id": "one",
+      "button_label": "Request Count",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/counts/requests",
+          "json_mapping": {
+            "location_id": {
+              "type": "form_field",
+              "value": "location_id"
+            },
+            "priority": {
+              "type": "form_field",
+              "value": "priority"
+            },
+            "note": {
+              "type": "form_field",
+              "value": "note"
+            }
+          },
+          "path_mapping": {}
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.data.message}"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "location"
+      }
+    },
+    {
+      "type": "button",
+      "id": "range",
+      "button_label": "Request Counts",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/counts/requests",
+          "json_mapping": {
+            "location_id": {
+              "type": "form_field",
+              "value": "location_id"
+            },
+            "to_location_id": {
+              "type": "form_field",
+              "value": "to_location_id"
+            },
+            "priority": {
+              "type": "form_field",
+              "value": "priority"
+            },
+            "note": {
+              "type": "form_field",
+              "value": "note"
+            }
+          },
+          "path_mapping": {}
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.data.message}"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "range"
+      }
+    },
+    {
+      "type": "button",
+      "id": "product",
+      "button_label": "Request Counts",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/counts/requests",
+          "json_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "product_id"
+            },
+            "priority": {
+              "type": "form_field",
+              "value": "priority"
+            },
+            "note": {
+              "type": "form_field",
+              "value": "note"
+            }
+          },
+          "path_mapping": {}
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.data.message}"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "scope",
+        "op": "eq",
+        "value": "product"
+      }
+    }
+  ]
+}

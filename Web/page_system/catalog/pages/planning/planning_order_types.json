@@ -1,0 +1,77 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT code,name,to_char(dispatch_time,'HH24:MI') dispatch_time,to_char(order_cutoff,'HH24:MI') order_cutoff,CASE WHEN weekend_dispatch THEN 'Yes' ELSE 'No' END weekend_dispatch,CASE WHEN active THEN 'Yes' ELSE 'No' END active FROM wms.order_types ORDER BY name",
+      "columns": {
+        "code": {
+          "type": "text",
+          "visible": true,
+          "title": "Code",
+          "sort_order": 1
+        },
+        "name": {
+          "type": "text",
+          "visible": true,
+          "title": "Name",
+          "sort_order": 2
+        },
+        "dispatch_time": {
+          "type": "text",
+          "visible": true,
+          "title": "Normal collection",
+          "sort_order": 3
+        },
+        "order_cutoff": {
+          "type": "text",
+          "visible": true,
+          "title": "Order cut-off",
+          "sort_order": 4
+        },
+        "weekend_dispatch": {
+          "type": "text",
+          "visible": true,
+          "title": "Collections at weekends",
+          "sort_order": 5
+        },
+        "active": {
+          "type": "text",
+          "visible": true,
+          "title": "Active",
+          "sort_order": 6
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_order_types_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add",
+          "link": {
+            "link_page": "planning_order_types_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Order types"
+  }
+}

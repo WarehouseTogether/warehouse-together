@@ -1,0 +1,215 @@
+{
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "label": "Reference",
+      "name": "reference",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "defaultValue": "ORDER",
+      "label": "Type",
+      "name": "shipment_type",
+      "options": [
+        {
+          "label": "Order",
+          "value": "ORDER"
+        },
+        {
+          "label": "Transfer",
+          "value": "TRANSFER"
+        },
+        {
+          "label": "Return",
+          "value": "RETURN"
+        }
+      ],
+      "required": false,
+      "type": "select"
+    },
+    {
+      "label": "Journey",
+      "name": "journey_id",
+      "required": false,
+      "type": "model_select",
+      "lookup_source": "journeys"
+    },
+    {
+      "label": "Delivery Sequence",
+      "name": "delivery_sequence",
+      "required": false,
+      "type": "number"
+    },
+    {
+      "label": "Consignment Reference",
+      "name": "consignment_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Consignee",
+      "name": "consignee_name",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Delivery Address",
+      "name": "delivery_address",
+      "required": false,
+      "type": "textarea",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "label": "Delivery Window Start",
+      "name": "delivery_window_start",
+      "required": false,
+      "type": "datetime"
+    },
+    {
+      "label": "Delivery Window End",
+      "name": "delivery_window_end",
+      "required": false,
+      "type": "datetime"
+    },
+    {
+      "label": "Carrier",
+      "name": "carrier",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Service",
+      "name": "service_level",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Tracking Reference",
+      "name": "tracking_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "label": "Notes",
+      "name": "notes",
+      "required": false,
+      "type": "textarea",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "button_label": "Create Shipment",
+      "id": "btn_create",
+      "name": "btn_create",
+      "type": "button",
+      "variant": "primary",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      },
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "reference": {
+              "type": "form_field",
+              "value": "reference"
+            },
+            "type": {
+              "type": "form_field",
+              "value": "shipment_type"
+            },
+            "journey_id": {
+              "type": "form_field",
+              "value": "journey_id"
+            },
+            "delivery_sequence": {
+              "type": "form_field",
+              "value": "delivery_sequence"
+            },
+            "consignment_reference": {
+              "type": "form_field",
+              "value": "consignment_reference"
+            },
+            "consignee_name": {
+              "type": "form_field",
+              "value": "consignee_name"
+            },
+            "delivery_address": {
+              "type": "form_field",
+              "value": "delivery_address"
+            },
+            "delivery_window_start": {
+              "type": "form_field",
+              "value": "delivery_window_start"
+            },
+            "delivery_window_end": {
+              "type": "form_field",
+              "value": "delivery_window_end"
+            },
+            "carrier": {
+              "type": "form_field",
+              "value": "carrier"
+            },
+            "service_level": {
+              "type": "form_field",
+              "value": "service_level"
+            },
+            "tracking_reference": {
+              "type": "form_field",
+              "value": "tracking_reference"
+            },
+            "notes": {
+              "type": "form_field",
+              "value": "notes"
+            }
+          },
+          "method": "POST",
+          "url": "/api/outbound-shipments"
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Shipment created"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "A shipment represents one delivery/drop. Assigning a journey requires a delivery sequence.",
+    "title": "Create Shipment"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "form",
+  "ui": {
+    "modal_min_width": 760
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "header": {
+    "title": "Open orders by status"
+  },
+  "parameters": {
+    "client_id": {
+      "default": "",
+      "description": "Client ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "donut",
+    "refresh": 60,
+    "sql": "SELECT status AS label, count(*) AS value FROM wms.orders WHERE (:client_id = '' OR client_id = :client_id) AND status NOT IN ('SHIPPED', 'SHIPPED_WITH_SHORTS', 'SHORTED', 'CANCELLED') AND cancelled_at IS NULL GROUP BY status ORDER BY value DESC, status"
+  }
+}

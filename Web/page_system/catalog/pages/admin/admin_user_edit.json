@@ -1,0 +1,64 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit User"
+  },
+  "parameters": {
+    "user_id": {
+      "type": "integer",
+      "required": true,
+      "description": "User"
+    }
+  },
+  "load_sql": "SELECT email, username, default_page FROM public.\"user\" WHERE id = :user_id",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "email",
+      "label": "Email",
+      "autoPopulateColumn": "email",
+      "required": true,
+      "placeholder": "name@example.com"
+    },
+    {
+      "type": "text",
+      "name": "username",
+      "label": "Username (optional)",
+      "autoPopulateColumn": "username",
+      "placeholder": "Warehouse display name"
+    },
+    {
+      "type": "text",
+      "name": "default_page",
+      "label": "Home Page",
+      "autoPopulateColumn": "default_page",
+      "placeholder": "/ui#/pages/page_name",
+      "pattern": "^/ui#/(pages/[^#\\s]+|admin(/[^#\\s]*)?)$"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save_user",
+      "name": "btn_save_user",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "operation": "users.update",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "User saved"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Allocation Search Rules"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  r.id,\n  r.code,\n  COALESCE(r.description, '') AS description,\n  r.usage_type,\n  r.timeout_ms,\n  r.is_active,\n  r.updated_at\nFROM engine.allocation_search_rules r\nORDER BY r.code",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "code": {
+          "title": "Code",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": {
+            "link_page": "admin_allocation_search_rule_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          }
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "usage_type": {
+          "title": "Usage Type",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "timeout_ms": {
+          "title": "Timeout (ms)",
+          "type": "int4",
+          "sort_order": 4,
+          "visible": true,
+          "link": "",
+          "display_type": "number"
+        },
+        "is_active": {
+          "title": "Status",
+          "type": "bool",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "updated_at": {
+          "title": "Updated",
+          "type": "timestamptz",
+          "sort_order": 6,
+          "visible": true,
+          "link": "",
+          "display_type": "datetime"
+        }
+      },
+      "buttons": {
+        "btn_add_rule": {
+          "title": "New Rule",
+          "icon": "mdi-plus",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_allocation_search_rule_create",
+            "open_mode": "direct"
+          }
+        },
+        "btn_edit_rule": {
+          "title": "Edit",
+          "icon": "mdi-pencil",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "link": {
+            "link_page": "admin_allocation_search_rule_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          }
+        },
+        "btn_deactivate_rule": {
+          "title": "Deactivate",
+          "icon": "mdi-close-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "disabled_when": {
+            "source": "row",
+            "field": "is_active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Rule already inactive.",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Are you sure you want to deactivate {row.code}?",
+            "request": {
+              "method": "DELETE",
+              "url": "/api/engine/allocation-search-rules/{code}",
+              "path_mapping": {
+                "code": {
+                  "type": "form_field",
+                  "value": "code"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Allocation search rule deactivated"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "code",
+        "description",
+        "usage_type"
+      ]
+    }
+  }
+}

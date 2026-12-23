@@ -1,0 +1,288 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Create New API Key"
+  },
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "type": "alert",
+      "alertType": "info",
+      "text": "This key will be shown once after creation."
+    },
+    {
+      "type": "text",
+      "name": "name",
+      "label": "Key Name",
+      "required": true,
+      "minlength": 3,
+      "maxlength": 100,
+      "placeholder": "External Integration"
+    },
+    {
+      "type": "text",
+      "name": "description",
+      "label": "Description (optional)",
+      "placeholder": "What will this key be used for?"
+    },
+    {
+      "type": "select",
+      "name": "scopes",
+      "label": "Capabilities",
+      "multiple": true,
+      "options": [
+        {
+          "value": "*",
+          "label": "* (all capabilities)"
+        },
+        {
+          "value": "admin:*",
+          "label": "admin:*"
+        },
+        {
+          "value": "admin:read",
+          "label": "admin:read"
+        },
+        {
+          "value": "admin:write",
+          "label": "admin:write"
+        },
+        {
+          "value": "allocations:*",
+          "label": "allocations:*"
+        },
+        {
+          "value": "allocations:read",
+          "label": "allocations:read"
+        },
+        {
+          "value": "allocations:write",
+          "label": "allocations:write"
+        },
+        {
+          "value": "events:*",
+          "label": "events:*"
+        },
+        {
+          "value": "events:read",
+          "label": "events:read"
+        },
+        {
+          "value": "events:write",
+          "label": "events:write"
+        },
+        {
+          "value": "inventory:*",
+          "label": "inventory:*"
+        },
+        {
+          "value": "inventory:read",
+          "label": "inventory:read"
+        },
+        {
+          "value": "inventory:write",
+          "label": "inventory:write"
+        },
+        {
+          "value": "locations:*",
+          "label": "locations:*"
+        },
+        {
+          "value": "locations:read",
+          "label": "locations:read"
+        },
+        {
+          "value": "locations:write",
+          "label": "locations:write"
+        },
+        {
+          "value": "orders:*",
+          "label": "orders:*"
+        },
+        {
+          "value": "orders:read",
+          "label": "orders:read"
+        },
+        {
+          "value": "orders:write",
+          "label": "orders:write"
+        },
+        {
+          "value": "partners:*",
+          "label": "partners:*"
+        },
+        {
+          "value": "partners:read",
+          "label": "partners:read"
+        },
+        {
+          "value": "partners:write",
+          "label": "partners:write"
+        },
+        {
+          "value": "print-worker:*",
+          "label": "print-worker:*"
+        },
+        {
+          "value": "print-worker:read",
+          "label": "print-worker:read"
+        },
+        {
+          "value": "print-worker:write",
+          "label": "print-worker:write"
+        },
+        {
+          "value": "printing:*",
+          "label": "printing:*"
+        },
+        {
+          "value": "printing:read",
+          "label": "printing:read"
+        },
+        {
+          "value": "printing:write",
+          "label": "printing:write"
+        },
+        {
+          "value": "production:*",
+          "label": "production:*"
+        },
+        {
+          "value": "production:read",
+          "label": "production:read"
+        },
+        {
+          "value": "production:write",
+          "label": "production:write"
+        },
+        {
+          "value": "products:*",
+          "label": "products:*"
+        },
+        {
+          "value": "products:read",
+          "label": "products:read"
+        },
+        {
+          "value": "products:write",
+          "label": "products:write"
+        },
+        {
+          "value": "receiving:*",
+          "label": "receiving:*"
+        },
+        {
+          "value": "receiving:read",
+          "label": "receiving:read"
+        },
+        {
+          "value": "receiving:write",
+          "label": "receiving:write"
+        },
+        {
+          "value": "reference:*",
+          "label": "reference:*"
+        },
+        {
+          "value": "reference:read",
+          "label": "reference:read"
+        },
+        {
+          "value": "reference:write",
+          "label": "reference:write"
+        },
+        {
+          "value": "shipping:*",
+          "label": "shipping:*"
+        },
+        {
+          "value": "shipping:read",
+          "label": "shipping:read"
+        },
+        {
+          "value": "shipping:write",
+          "label": "shipping:write"
+        },
+        {
+          "value": "tasks:*",
+          "label": "tasks:*"
+        },
+        {
+          "value": "tasks:read",
+          "label": "tasks:read"
+        },
+        {
+          "value": "tasks:write",
+          "label": "tasks:write"
+        },
+        {
+          "value": "waves:*",
+          "label": "waves:*"
+        },
+        {
+          "value": "waves:diagnose",
+          "label": "waves:diagnose"
+        },
+        {
+          "value": "waves:read",
+          "label": "waves:read"
+        },
+        {
+          "value": "waves:write",
+          "label": "waves:write"
+        }
+      ]
+    },
+    {
+      "type": "alert",
+      "alertType": "info",
+      "text": "Leave capabilities unticked for full access. Client and owner restrictions permit supported reads only."
+    },
+    {
+      "type": "text",
+      "name": "client_ids",
+      "label": "Client IDs",
+      "placeholder": "Optional, comma separated"
+    },
+    {
+      "type": "text",
+      "name": "owner_ids",
+      "label": "Owner IDs",
+      "placeholder": "Optional, comma separated"
+    },
+    {
+      "type": "datetime",
+      "name": "expires_at",
+      "label": "Expiry"
+    },
+    {
+      "type": "button",
+      "id": "btn_create_key",
+      "name": "btn_create_key",
+      "button_label": "Create Key",
+      "action": {
+        "type": "operation",
+        "operation": "api_keys.create",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Save this key now. This is the only time you will see the raw API key for \"{result.name}\":\n\n{result.raw_key}",
+          "message_mode": "dialog",
+          "copy": "{result.raw_key}",
+          "acknowledge": "I have stored this key"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

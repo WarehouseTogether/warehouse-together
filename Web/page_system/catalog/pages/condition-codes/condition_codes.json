@@ -1,0 +1,71 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_create": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_condition_code",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "title": "Create Condition Code"
+        },
+        "btn_edit": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_condition_code",
+            "open_mode": "modal",
+            "parameters": {
+              "condition_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "title": "Edit"
+        }
+      },
+      "columns": {
+        "active": {
+          "sort_order": 4,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "code": {
+          "link": {
+            "link_page": "edit_condition_code",
+            "parameters": {
+              "condition_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            },
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Code",
+          "type": "varchar",
+          "visible": true
+        },
+        "description": {
+          "sort_order": 2,
+          "title": "Description",
+          "type": "varchar",
+          "visible": true
+        },
+        "allocatable": {
+          "title": "Available for fulfilment",
+          "type": "bool",
+          "visible": true,
+          "sort_order": 3
+        }
+      },
+      "sql": "SELECT code, description, allocatable, active FROM wms.condition_codes ORDER BY code"
+    }
+  },
+  "header": {
+    "title": "Condition Codes"
+  }
+}

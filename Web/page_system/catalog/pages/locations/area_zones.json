@@ -1,0 +1,81 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1771710930248": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_zone_to_area",
+            "parameters": {
+              "area_id": {
+                "type": "url_param",
+                "value": "area_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Add Zone To Area"
+        },
+        "btn_1771710945514": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2,
+          "title": "Remove Zone",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM locations WHERE zone_id = :zone_id) THEN RAISE EXCEPTION 'Zone % still has locations. Reassign locations before removing it from this area.', :zone_id; END IF; DELETE FROM area_zones WHERE area_id = :area_id AND zone_id = :zone_id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Remove this zone from the area? This is only allowed when the zone has no locations.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        }
+      },
+      "columns": {
+        "area_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "area_id",
+          "type": "text",
+          "visible": true
+        },
+        "area_name": {
+          "link": "",
+          "sort_order": 3,
+          "title": "area_name",
+          "type": "text",
+          "visible": true
+        },
+        "location_count": {
+          "link": "",
+          "sort_order": 4,
+          "title": "location_count",
+          "type": "int8",
+          "visible": true
+        },
+        "zone_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "zone_id",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \r\n    az.area_id,\r\n    a.name       AS area_name,\r\n    az.zone_id,\r\n    COUNT(l.id)  AS location_count\r\nFROM area_zones AS az\r\nJOIN areas       AS a  ON az.area_id = a.id\r\nJOIN zones       AS z  ON az.zone_id = z.id\r\nLEFT JOIN locations AS l ON l.zone_id = z.id\r\nWHERE \r\n    az.area_id LIKE :area_id\r\nGROUP BY \r\n    az.area_id,\r\n    a.name,\r\n    az.zone_id"
+    }
+  },
+  "header": {
+    "header_text": "Area Zones",
+    "title": "Area Zones"
+  },
+  "parameters": {
+    "area_id": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT f.order_type_code,f.activity_code,t.name order_type,a.name activity,f.units_per_order,initcap(a.work_unit) work_unit,f.effective_from FROM wms.labour_workload_factors f JOIN wms.order_types t ON t.code=f.order_type_code JOIN wms.labour_activities a ON a.code=f.activity_code ORDER BY t.name,a.name,f.effective_from DESC",
+      "columns": {
+        "order_type_code": {
+          "type": "text",
+          "visible": false,
+          "title": "Order type code",
+          "sort_order": 1
+        },
+        "activity_code": {
+          "type": "text",
+          "visible": false,
+          "title": "Activity code",
+          "sort_order": 2
+        },
+        "order_type": {
+          "type": "text",
+          "visible": true,
+          "title": "Order type",
+          "sort_order": 3
+        },
+        "activity": {
+          "type": "text",
+          "visible": true,
+          "title": "Activity",
+          "sort_order": 4
+        },
+        "units_per_order": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Units per order",
+          "display_type": "number",
+          "sort_order": 5
+        },
+        "work_unit": {
+          "type": "text",
+          "visible": true,
+          "title": "Work unit",
+          "sort_order": 6
+        },
+        "effective_from": {
+          "type": "date",
+          "visible": true,
+          "title": "From",
+          "display_type": "date",
+          "sort_order": 7
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_factors_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_order_type_code": {
+                "type": "table_column",
+                "value": "order_type_code"
+              },
+              "p_activity_code": {
+                "type": "table_column",
+                "value": "activity_code"
+              },
+              "p_effective_from": {
+                "type": "table_column",
+                "value": "effective_from"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add",
+          "link": {
+            "link_page": "planning_factors_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Workload factors"
+  }
+}

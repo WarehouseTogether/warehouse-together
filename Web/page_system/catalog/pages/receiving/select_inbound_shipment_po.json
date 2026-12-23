@@ -1,0 +1,107 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "select_po": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "select_inbound_shipment_po_line",
+            "open_mode": "modal",
+            "parameters": {
+              "po_number": {
+                "type": "table_column",
+                "value": "purchase_order_id"
+              },
+              "reference": {
+                "type": "url_param",
+                "value": "reference"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 1,
+          "title": "Select PO"
+        }
+      },
+      "columns": {
+        "creation_date": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": false
+        },
+        "expected_arrival_date": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Expected Arrival",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "line_count": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "po_status": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "purchase_order_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "PO ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "supplier": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Supplier",
+          "type": "varchar",
+          "visible": true
+        },
+        "total_expected_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Expected Units",
+          "type": "int8",
+          "visible": true
+        },
+        "total_received_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Received Units",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    po.id AS purchase_order_id,\n    po.status AS po_status,\n    po.supplier,\n    po.expected_arrival_date,\n    po.creation_date,\n    COUNT(pol.id) AS line_count,\n    SUM(pol.expected_quantity) AS total_expected_quantity,\n    COALESCE(SUM(received.received_quantity), 0) AS total_received_quantity\nFROM inbound_orders po\nJOIN inbound_orderlines pol ON pol.inbound_order_id = po.id\nLEFT JOIN (\n    SELECT inbound_order_line_id, SUM(quantity) AS received_quantity\n    FROM inbound_receipts\n    GROUP BY inbound_order_line_id\n) received ON received.inbound_order_line_id = pol.id\nWHERE po.type = 'PURCHASE_ORDER'\n  AND po.id LIKE :po_number\nGROUP BY po.id, po.status, po.supplier, po.expected_arrival_date, po.creation_date\nORDER BY po.expected_arrival_date NULLS LAST, po.id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "",
+    "title": "Select Purchase Order"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "PO Number",
+      "type": "string"
+    },
+    "reference": {
+      "default": "",
+      "description": "Inbound Shipment Reference",
+      "type": "string"
+    }
+  },
+  "ui": {
+    "modal_min_width": 1200
+  }
+}

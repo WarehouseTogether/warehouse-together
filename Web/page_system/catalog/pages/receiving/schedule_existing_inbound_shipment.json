@@ -1,0 +1,110 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_link_to_slot": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-link",
+          "sort_order": 1,
+          "title": "Link to selected slot",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$\nDECLARE\n  v_start timestamptz := NULLIF(:planned_start_at, '')::timestamptz;\n  v_end timestamptz := NULLIF(:planned_end_at, '')::timestamptz;\n  v_slot_id text := NULLIF(:receiving_slot_id, '');\n  v_conflict text;\nBEGIN\n  PERFORM 1 FROM wms.inbound_shipments WHERE id = :id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'Shipment not found'; END IF;\n\n  IF v_start IS NOT NULL AND v_end IS NOT NULL AND v_end <= v_start THEN\n    RAISE EXCEPTION 'Planned end must be after planned start';\n  END IF;\n\n  IF v_slot_id IS NOT NULL THEN\n    PERFORM 1 FROM wms.receiving_slots WHERE id = v_slot_id FOR UPDATE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'Receiving slot not found';\n    END IF;\n  END IF;\n\n  IF v_slot_id IS NOT NULL AND v_start IS NOT NULL AND v_end IS NOT NULL THEN\n    SELECT COALESCE(reference, id)\n    INTO v_conflict\n    FROM wms.inbound_shipments\n    WHERE id <> :id\n      AND receiving_slot_id = v_slot_id\n      AND planned_start_at IS NOT NULL\n      AND planned_end_at IS NOT NULL\n      AND planned_start_at < v_end\n      AND planned_end_at > v_start\n      AND UPPER(BTRIM(COALESCE(status, 'OPEN'))) NOT IN ('CLOSED', 'CANCELLED')\n    LIMIT 1;\n\n    IF v_conflict IS NOT NULL THEN\n      RAISE EXCEPTION 'Receiving slot is already booked by %', v_conflict;\n    END IF;\n  END IF;\n\n  UPDATE wms.inbound_shipments\n  SET receiving_slot_id = v_slot_id,\n      planned_start_at = v_start,\n      planned_end_at = v_end\n  WHERE id = :id\n    AND (receiving_slot_id IS NULL OR planned_start_at IS NULL);\n\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'Shipment is no longer available to schedule';\n  END IF;\nEND $$;",
+            "selection": "single",
+            "input": {},
+            "confirm": null,
+            "on_success": {
+              "refresh": "close_and_refresh",
+              "message": "Shipment linked to schedule",
+              "navigate": {
+                "page": "inbound_schedule",
+                "params": {
+                  "date": {
+                    "type": "url_param",
+                    "value": "schedule_date"
+                  }
+                },
+                "open_mode": "direct"
+              }
+            }
+          }
+        }
+      },
+      "columns": {
+        "client": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Shipment ID",
+          "type": "text",
+          "visible": false
+        },
+        "indicative_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Indicative Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "existing_planned_start_at": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Existing Planned Start",
+          "type": "datetime",
+          "visible": true
+        },
+        "reference": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Reference",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Status",
+          "type": "text",
+          "visible": true
+        },
+        "type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Type",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT i.id, i.reference, COALESCE(c.name, i.client_id) AS client, i.type, i.status, i.planned_start_at AS existing_planned_start_at, i.indicative_quantity FROM wms.inbound_shipments i LEFT JOIN wms.clients c ON c.id = i.client_id WHERE (i.receiving_slot_id IS NULL OR i.planned_start_at IS NULL) AND COALESCE(i.status, 'OPEN') NOT IN ('CLOSED', 'CANCELLED') ORDER BY COALESCE(i.planned_start_at, now()), i.reference NULLS LAST",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "title": "Link Existing Inbound Shipment"
+  },
+  "parameters": {
+    "planned_end_at": {
+      "required": false,
+      "type": "string"
+    },
+    "planned_start_at": {
+      "required": true,
+      "type": "string"
+    },
+    "receiving_slot_id": {
+      "required": false,
+      "type": "string"
+    },
+    "schedule_date": {
+      "required": false,
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

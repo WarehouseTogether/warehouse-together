@@ -1,0 +1,234 @@
+{
+  "type": "Table",
+  "name": "data_layouts",
+  "header": {
+    "title": "File Layouts"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "columns": {
+        "name": {
+          "title": "Name",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "direction": {
+          "title": "For",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "IMPORT": {
+              "label": "Importing",
+              "severity": "info"
+            },
+            "EXPORT": {
+              "label": "Exporting",
+              "severity": "neutral"
+            }
+          }
+        },
+        "what": {
+          "title": "What",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "is_standard": {
+          "title": "Kind",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "mode": {
+          "title": "What Loading Does",
+          "type": "text",
+          "sort_order": 5,
+          "visible": true,
+          "link": ""
+        },
+        "file_format": {
+          "title": "File",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "active": {
+          "title": "In Use",
+          "type": "text",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "notes": {
+          "title": "Notes",
+          "type": "text",
+          "sort_order": 8,
+          "visible": true,
+          "link": ""
+        },
+        "updated_at": {
+          "title": "Changed",
+          "type": "timestamp",
+          "sort_order": 9,
+          "visible": false,
+          "link": ""
+        },
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "sort_order": 10,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "new_import": {
+          "title": "New Import Layout",
+          "sort_order": 1,
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "data_layout_new",
+            "open_mode": "modal",
+            "parameters": {}
+          }
+        },
+        "new_export": {
+          "title": "New Export Layout",
+          "sort_order": 2,
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "data_export_layout_new",
+            "open_mode": "modal",
+            "parameters": {}
+          }
+        },
+        "columns": {
+          "title": "Columns",
+          "sort_order": 3,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "data_layout_columns",
+            "open_mode": "direct",
+            "parameters": {
+              "layout_id": {
+                "type": "table_column",
+                "value": "id"
+              },
+              "direction": {
+                "type": "table_column",
+                "value": "direction"
+              }
+            }
+          }
+        },
+        "edit": {
+          "title": "Edit",
+          "sort_order": 4,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "data_layout_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "layout_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_standard",
+            "op": "eq",
+            "value": "Standard"
+          },
+          "disabled_reason": "Standard layouts cannot be changed. Copy it, then change the copy."
+        },
+        "copy": {
+          "title": "Copy",
+          "sort_order": 5,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "data_layout_copy",
+            "open_mode": "modal",
+            "parameters": {
+              "layout_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "template": {
+          "title": "Download Blank File",
+          "sort_order": 6,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "operation",
+            "operation": "data.template",
+            "selection": "single",
+            "input": {
+              "layout_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "on_success": {
+              "refresh": "none",
+              "message": "Blank file downloaded"
+            }
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "direction",
+            "op": "eq",
+            "value": "IMPORT"
+          }
+        },
+        "delete": {
+          "title": "Delete",
+          "sort_order": 7,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "operation",
+            "operation": "data.delete_layout",
+            "selection": "single",
+            "input": {
+              "layout_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.name} deleted"
+            },
+            "confirm": "Delete the layout {row.name}? Files already imported with it stay in the history."
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_standard",
+            "op": "eq",
+            "value": "Standard"
+          },
+          "disabled_reason": "Standard layouts cannot be changed. Copy it, then change the copy.",
+          "colour": "#dc2626"
+        }
+      },
+      "search_columns": [
+        "name",
+        "what",
+        "notes"
+      ],
+      "sql": "SELECT l.id, l.name, l.direction, CASE l.direction WHEN 'IMPORT' THEN CASE l.source WHEN 'products' THEN 'Items' WHEN 'product_barcodes' THEN 'Item barcodes' WHEN 'product_pack_sizes' THEN 'Item pack sizes' WHEN 'locations' THEN 'Locations' WHEN 'suppliers' THEN 'Suppliers' WHEN 'orders' THEN 'Orders' WHEN 'inbound_orders' THEN 'Purchase orders' WHEN 'stock' THEN 'Stock to add' ELSE l.source END ELSE COALESCE(p.alias, l.source) END AS what, CASE WHEN l.is_standard THEN 'Standard' ELSE 'Your own' END AS is_standard, CASE WHEN l.direction = 'IMPORT' THEN CASE l.mode WHEN 'ADD_UPDATE' THEN 'Add new and update existing' WHEN 'ADD' THEN 'Only add new' WHEN 'UPDATE' THEN 'Only update existing' END END AS mode, CASE l.file_format WHEN 'xlsx' THEN 'Excel' ELSE 'CSV' END AS file_format, CASE WHEN l.active THEN 'Yes' ELSE 'No' END AS active, l.notes, l.updated_at FROM engine.data_layouts l LEFT JOIN engine.pages p ON p.name = l.source AND l.direction = 'EXPORT' ORDER BY l.is_standard, l.direction DESC, l.name"
+    }
+  }
+}

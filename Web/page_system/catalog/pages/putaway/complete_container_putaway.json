@@ -1,0 +1,142 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "container_id",
+      "label": "Container / LPN",
+      "name": "txt_container_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "source_location_id",
+      "label": "Current Location",
+      "name": "txt_source_location_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "inventory_row_count",
+      "label": "Stock Layers in Container Hierarchy",
+      "name": "num_inventory_row_count",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "expected_inventory_ids",
+      "label": "Stock Layer Snapshot",
+      "name": "txt_expected_inventory_ids",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "total_quantity",
+      "label": "Total Quantity",
+      "name": "num_expected_total_quantity",
+      "readOnly": true,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "allocated_quantity",
+      "label": "Allocated Quantity",
+      "name": "num_allocated_quantity",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "allocation_policy",
+      "label": "Allocation Policy",
+      "name": "sel_allocation_policy",
+      "options": [
+        {
+          "label": "Block allocated stock",
+          "value": "disallow_if_container_contains_allocated_stock"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "autocomplete_search_id": true,
+      "autocomplete_show_id": true,
+      "label": "Destination Location",
+      "lookup_source": "locations",
+      "name": "txt_new_location",
+      "placeholder": "Search for a destination location",
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "action": {
+        "type": "operation",
+        "selection": "none",
+        "input": {
+          "allocation_policy": {
+            "type": "form_field",
+            "value": "sel_allocation_policy"
+          },
+          "container_id": {
+            "type": "url_param",
+            "value": "container_id"
+          },
+          "expected_inventory_ids": {
+            "type": "form_field",
+            "value": "txt_expected_inventory_ids"
+          },
+          "expected_source_location_id": {
+            "type": "form_field",
+            "value": "txt_source_location_id"
+          },
+          "expected_total_quantity": {
+            "type": "form_field",
+            "value": "num_expected_total_quantity"
+          },
+          "to_location_id": {
+            "type": "form_field",
+            "value": "txt_new_location"
+          }
+        },
+        "confirm": "Move this entire container hierarchy to the destination?",
+        "on_success": {
+          "refresh": "none",
+          "message": "Container putaway completed",
+          "navigate": {
+            "page": "stock_for_putaway",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "operation": "inventory.move_container"
+      },
+      "button_label": "Confirm Container Putaway",
+      "id": "confirm",
+      "type": "button"
+    }
+  ],
+  "header": {
+    "header_text": "Move the selected container/LPN and every descendant container as one atomic operation. The strict allocation policy is selected by default.",
+    "title": "Put Away Container"
+  },
+  "load_sql": "WITH RECURSIVE container_tree AS (\n  SELECT c.id\n  FROM containers c\n  WHERE c.id = CAST(:container_id AS text)\n    AND c.parent_container_id IS NULL\n  UNION ALL\n  SELECT c.id\n  FROM containers c\n  JOIN container_tree parent ON c.parent_container_id = parent.id\n), allocation_totals AS (\n  SELECT\n    inventory_id,\n    SUM(quantity) FILTER (WHERE status IN ('ALLOCATED', 'COMMITTED')) AS allocated_quantity\n  FROM allocations\n  WHERE status IN ('ALLOCATED', 'COMMITTED')\n  GROUP BY inventory_id\n)\nSELECT\n  CAST(:container_id AS text) AS container_id,\n  MIN(i.location_id) AS source_location_id,\n  COUNT(i.id) AS inventory_row_count,\n  string_agg(i.id::text, ',' ORDER BY i.id) AS expected_inventory_ids,\n  SUM(i.quantity) AS total_quantity,\n  SUM(COALESCE(a.allocated_quantity, 0)) AS allocated_quantity,\n  'disallow_if_container_contains_allocated_stock'::text AS allocation_policy\nFROM container_tree tree\nJOIN inventory i ON i.container_id = tree.id\nJOIN locations l ON l.id = i.location_id\nLEFT JOIN allocation_totals a ON a.inventory_id = i.id\nHAVING COUNT(i.id) > 0\n   AND COUNT(DISTINCT i.location_id) = 1\n   AND MIN(l.location_type_id) = 'RECV'\n   AND MAX(l.location_type_id) = 'RECV'",
+  "parameters": {
+    "container_id": {
+      "default": null,
+      "description": "Container/LPN selected from Stock Awaiting Putaway",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

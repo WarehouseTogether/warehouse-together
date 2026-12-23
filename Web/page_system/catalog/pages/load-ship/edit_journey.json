@@ -1,0 +1,183 @@
+{
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "autoPopulateColumn": "journey_id_display",
+      "label": "Journey ID",
+      "name": "journey_id_display",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "reference",
+      "label": "Journey Reference",
+      "name": "reference",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "status",
+      "label": "Status",
+      "name": "status",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "planned_departure",
+      "label": "Planned Departure",
+      "name": "planned_departure",
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "carrier",
+      "label": "Carrier",
+      "name": "carrier",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "vehicle_reference",
+      "label": "Vehicle Reference",
+      "name": "vehicle_reference",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "trailer_reference",
+      "label": "Trailer Reference",
+      "name": "trailer_reference",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "dock_location_id",
+      "label": "Dock Location",
+      "name": "dock_location_id",
+      "required": false,
+      "type": "autocomplete",
+      "lookup_source": "locations",
+      "placeholder": "Search locations"
+    },
+    {
+      "autoPopulateColumn": "dock_assignment_status",
+      "label": "Dock Assignment",
+      "name": "dock_assignment_status",
+      "options": [
+        {
+          "label": "Unassigned",
+          "value": "UNASSIGNED"
+        },
+        {
+          "label": "Provisional",
+          "value": "PROVISIONAL"
+        },
+        {
+          "label": "Confirmed",
+          "value": "CONFIRMED"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "autoPopulateColumn": "version",
+      "label": "Plan Version",
+      "name": "expected_version",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save_journey",
+      "name": "btn_save_journey",
+      "type": "button",
+      "variant": "primary",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      },
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "reference": {
+              "type": "form_field",
+              "value": "reference"
+            },
+            "planned_departure": {
+              "type": "form_field",
+              "value": "planned_departure"
+            },
+            "carrier": {
+              "type": "form_field",
+              "value": "carrier"
+            },
+            "vehicle_reference": {
+              "type": "form_field",
+              "value": "vehicle_reference"
+            },
+            "trailer_reference": {
+              "type": "form_field",
+              "value": "trailer_reference"
+            },
+            "dock_location_id": {
+              "type": "form_field",
+              "value": "dock_location_id"
+            },
+            "dock_assignment_status": {
+              "type": "form_field",
+              "value": "dock_assignment_status"
+            },
+            "dock_assignment_source": {
+              "type": "literal",
+              "value": "dynamic_page"
+            },
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            }
+          },
+          "method": "PATCH",
+          "path_mapping": {
+            "journey_id": {
+              "type": "url_param",
+              "value": "journey_id"
+            }
+          },
+          "url": "/api/journeys/{journey_id}"
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Journey updated"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Journey planning details can be changed while the journey is planned or released.",
+    "title": "Edit Journey"
+  },
+  "load_sql": "SELECT id AS journey_id, id AS journey_id_display, reference, status, planned_departure, COALESCE(carrier, '') AS carrier, COALESCE(vehicle_reference, '') AS vehicle_reference, COALESCE(trailer_reference, '') AS trailer_reference, COALESCE(dock_location_id, '') AS dock_location_id, dock_assignment_status, version FROM journeys WHERE id = :journey_id",
+  "parameters": {
+    "journey_id": {
+      "description": "Journey ID",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "ui": {
+    "modal_min_width": 720
+  }
+}

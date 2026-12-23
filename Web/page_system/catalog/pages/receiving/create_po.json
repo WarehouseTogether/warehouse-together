@@ -1,0 +1,128 @@
+{
+  "form_layout": {
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side",
+    "mode": "grid"
+  },
+  "form_structure": [
+    {
+      "alertType": "info",
+      "defaultValue": "",
+      "label": "",
+      "name": "alert_1744786397965",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "Create a Purchase Order",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "defaultValue": "",
+      "label": "Owner",
+      "lookup_source": "owners_active",
+      "name": "owner_id",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "po_number",
+      "defaultValue": "",
+      "label": "PO Number",
+      "name": "txt_po_number",
+      "placeholder": "",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "defaultValue": "",
+      "label": "Supplier",
+      "name": "supplier",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "model_select",
+      "lookup_source": "suppliers_for_owner",
+      "lookup_params": {
+        "owner_id": "owner_id"
+      }
+    },
+    {
+      "action": {
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "open_mode": "direct",
+            "page": "purchase_orders",
+            "params": {
+              "po_number": {
+                "type": "form_field",
+                "value": "txt_po_number"
+              }
+            }
+          },
+          "refresh": "none"
+        },
+        "selection": "none",
+        "type": "request",
+        "request": {
+          "url": "/api/inbound-orders",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_po_number"
+            },
+            "owner_id": {
+              "type": "form_field",
+              "value": "owner_id"
+            },
+            "type": {
+              "type": "literal",
+              "value": "PURCHASE_ORDER"
+            },
+            "status": {
+              "type": "literal",
+              "value": "OPEN"
+            },
+            "supplier": {
+              "type": "form_field",
+              "value": "supplier"
+            }
+          },
+          "path_mapping": {}
+        }
+      },
+      "autoPopulateColumn": "",
+      "button_label": "Create PO",
+      "defaultValue": "",
+      "id": "action_1744662848766",
+      "label": "",
+      "name": "button_1744662848766",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button"
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Create Purchase Order"
+  },
+  "load_sql": "WITH po_sequence AS (\n  SELECT\n    sr.prefix,\n    sr.suffix,\n    sr.pad_width,\n    sr.pad_char,\n    nextval(format('%I.%I', sr.db_schema, sr.db_sequence_name)::regclass) AS next_value\n  FROM engine.sequence_registry sr\n  WHERE sr.code = 'POHeaderID'\n    AND sr.is_active = TRUE\n)\nSELECT\n  (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(id) ELSE NULL END FROM owners WHERE active = TRUE) AS owner_id,\n  (SELECT\n    prefix ||\n    CASE\n      WHEN pad_width > 0 THEN lpad(next_value::text, pad_width, pad_char)\n      ELSE next_value::text\n    END ||\n    suffix\n   FROM po_sequence) AS po_number",
+  "parameters": {
+    "po_number": {
+      "default": "",
+      "description": "",
+      "type": "string"
+    }
+  },
+  "type": "NewForm"
+}

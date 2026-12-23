@@ -1,0 +1,150 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "View Order"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT o.id AS txt_id, o.customer AS txt_customer, o.ship_by_date AS txt_ship_by_date, o.status AS txt_status, o.customer_reference, COALESCE(o.delivery_name, o.customer) AS delivery_name, o.shipping_address, concat_ws(' · ', o.delivery_phone, o.delivery_email) AS contact, o.delivery_instructions, cs.name AS carrier_service, CASE WHEN o.held_at IS NOT NULL THEN concat_ws(' · ', o.hold_reason, o.held_by) END AS on_hold, o.cancel_reason FROM wms.orders o LEFT JOIN wms.carrier_services cs ON cs.id = o.carrier_service_id WHERE o.id = :order_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "txt_id",
+      "label": "Order ID",
+      "readOnly": true,
+      "autoPopulateColumn": "txt_id"
+    },
+    {
+      "type": "text",
+      "name": "txt_status",
+      "label": "Status",
+      "readOnly": true,
+      "autoPopulateColumn": "txt_status"
+    },
+    {
+      "type": "text",
+      "name": "txt_customer",
+      "label": "Customer",
+      "readOnly": true,
+      "autoPopulateColumn": "txt_customer"
+    },
+    {
+      "type": "date",
+      "name": "txt_ship_by_date",
+      "label": "Ship By Date",
+      "readOnly": true,
+      "autoPopulateColumn": "txt_ship_by_date"
+    },
+    {
+      "type": "text",
+      "name": "customer_reference",
+      "label": "Customer's reference",
+      "readOnly": true,
+      "autoPopulateColumn": "customer_reference"
+    },
+    {
+      "type": "text",
+      "name": "carrier_service",
+      "label": "Carrier service",
+      "readOnly": true,
+      "autoPopulateColumn": "carrier_service"
+    },
+    {
+      "type": "text",
+      "name": "on_hold",
+      "label": "On hold",
+      "readOnly": true,
+      "visible_when": {
+        "source": "form",
+        "field": "on_hold",
+        "op": "not_empty"
+      },
+      "autoPopulateColumn": "on_hold",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "name": "cancel_reason",
+      "label": "Why it was cancelled",
+      "readOnly": true,
+      "visible_when": {
+        "source": "form",
+        "field": "cancel_reason",
+        "op": "not_empty"
+      },
+      "autoPopulateColumn": "cancel_reason",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "name": "delivery_name",
+      "label": "Deliver to",
+      "readOnly": true,
+      "autoPopulateColumn": "delivery_name"
+    },
+    {
+      "type": "text",
+      "name": "contact",
+      "label": "Contact",
+      "readOnly": true,
+      "autoPopulateColumn": "contact"
+    },
+    {
+      "type": "text",
+      "name": "shipping_address",
+      "label": "Address",
+      "readOnly": true,
+      "autoPopulateColumn": "shipping_address",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "type": "textarea",
+      "name": "delivery_instructions",
+      "label": "Delivery instructions",
+      "readOnly": true,
+      "autoPopulateColumn": "delivery_instructions",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    }
+  ]
+}

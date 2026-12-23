@@ -1,0 +1,65 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT a.id,wms.planning_name(a.user_id) employee,p.name shift_pattern,a.effective_from,a.effective_until FROM wms.user_shift_patterns a JOIN wms.labour_shift_patterns p ON p.code=a.pattern_code ORDER BY employee,a.effective_from DESC",
+      "columns": {
+        "employee": {
+          "title": "Employee",
+          "type": "text",
+          "visible": true,
+          "sort_order": 1
+        },
+        "shift_pattern": {
+          "title": "Shift pattern",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "effective_from": {
+          "title": "From",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "effective_until": {
+          "title": "Through",
+          "type": "text",
+          "visible": true,
+          "sort_order": 4
+        }
+      },
+      "buttons": {
+        "assign": {
+          "title": "Assign shift pattern",
+          "link": {
+            "link_page": "planning_rotation_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 1
+        },
+        "edit": {
+          "title": "End or extend",
+          "link": {
+            "link_page": "planning_rotation_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Employee shift patterns"
+  }
+}

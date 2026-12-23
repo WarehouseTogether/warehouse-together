@@ -1,0 +1,243 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Users"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  u.id,\n  u.email,\n  COALESCE(u.username, '') AS username,\n  COALESCE(string_agg(CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END, ', ' ORDER BY CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END), '') AS permission_groups,\n  CASE WHEN u.active THEN 'Active' ELSE 'Inactive' END AS status,\n  u.active,\n  CASE WHEN u.id = :current_user_id THEN 'You' ELSE '' END AS is_you,\n  u.force_password_change,\n  u.default_page,\n  u.last_login_at,\n  u.login_count\nFROM public.\"user\" AS u\nLEFT JOIN public.roles_users AS ru ON ru.user_id = u.id\nLEFT JOIN public.role AS r ON r.id = ru.role_id\nGROUP BY u.id, u.email, u.username, u.active, u.force_password_change, u.default_page, u.last_login_at, u.login_count\nORDER BY u.active DESC, u.email",
+      "columns": {
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "ID",
+          "type": "int4",
+          "visible": false
+        },
+        "email": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Email",
+          "type": "text",
+          "visible": true
+        },
+        "username": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Username",
+          "type": "text",
+          "visible": true
+        },
+        "permission_groups": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Permission Groups",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Status",
+          "type": "text",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "Active": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "Inactive": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "active": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Active",
+          "type": "bool",
+          "visible": false
+        },
+        "force_password_change": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Must Change Password",
+          "type": "bool",
+          "visible": false
+        },
+        "default_page": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Home Page",
+          "type": "text",
+          "visible": false
+        },
+        "last_login_at": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Last Login",
+          "type": "timestamptz",
+          "visible": false
+        },
+        "login_count": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Logins",
+          "type": "int4",
+          "visible": false
+        },
+        "is_you": {
+          "link": "",
+          "sort_order": 6,
+          "title": "You",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "buttons": {
+        "btn_add_user": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "admin_user_add",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Add User",
+          "icon": "mdi-plus"
+        },
+        "btn_edit_user": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "admin_user_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "user_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit",
+          "icon": "mdi-pencil"
+        },
+        "btn_user_groups": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "admin_user_roles",
+            "open_mode": "side",
+            "parameters": {
+              "user_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Permission Groups",
+          "icon": "mdi-account-group"
+        },
+        "btn_reset_password": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "admin_user_password",
+            "open_mode": "modal",
+            "parameters": {
+              "user_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 4,
+          "title": "Reset Password",
+          "icon": "mdi-key"
+        },
+        "btn_deactivate_user": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-pause",
+          "sort_order": 5,
+          "title": "Deactivate",
+          "visible_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": true
+          },
+          "action": {
+            "type": "operation",
+            "operation": "users.set_active",
+            "selection": "single",
+            "input": {
+              "user_id": {
+                "type": "table_column",
+                "value": "id"
+              },
+              "active": false
+            },
+            "confirm": "Deactivate {row.email}? They will no longer be able to sign in.",
+            "on_success": {
+              "refresh": "table",
+              "message": "User deactivated"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "is_you",
+            "op": "eq",
+            "value": "You"
+          },
+          "disabled_reason": "You cannot deactivate your own account."
+        },
+        "btn_activate_user": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-play",
+          "sort_order": 6,
+          "title": "Activate",
+          "visible_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": false
+          },
+          "action": {
+            "type": "operation",
+            "operation": "users.set_active",
+            "selection": "single",
+            "input": {
+              "user_id": {
+                "type": "table_column",
+                "value": "id"
+              },
+              "active": true
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "User activated"
+            }
+          }
+        },
+        "btn_manage_groups": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "admin_user_groups",
+            "open_mode": "direct",
+            "parameters": {}
+          },
+          "sort_order": 7,
+          "title": "Manage Groups",
+          "icon": "mdi-account-multiple"
+        }
+      },
+      "search_columns": [
+        "email",
+        "username",
+        "permission_groups"
+      ]
+    }
+  }
+}

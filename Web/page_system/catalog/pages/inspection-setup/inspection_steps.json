@@ -1,0 +1,126 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Inspection questions and steps",
+    "header_text": "Steps run in order. Use a QUESTION, INFORMATION or ACTION step. Edit inactive profiles only; validate the complete profile before activation."
+  },
+  "parameters": {
+    "profile_id": {
+      "type": "string",
+      "default": "%"
+    }
+  },
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "sql": "SELECT s.id AS step_id,s.inspection_profile_id AS profile_id,p.name AS profile_name,s.sequence,s.step_code,s.step_type,s.label,s.configuration,s.run_when FROM wms.inspection_profile_steps s JOIN wms.inspection_profiles p ON p.id=s.inspection_profile_id WHERE s.inspection_profile_id LIKE :profile_id ORDER BY s.inspection_profile_id,s.sequence",
+      "columns": {
+        "profile_id": {
+          "title": "Profile",
+          "type": "text",
+          "visible": true,
+          "sort_order": 1
+        },
+        "sequence": {
+          "title": "Order",
+          "type": "int4",
+          "visible": true,
+          "sort_order": 2
+        },
+        "step_code": {
+          "title": "Step code",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "step_type": {
+          "title": "Type",
+          "type": "text",
+          "visible": true,
+          "sort_order": 4
+        },
+        "label": {
+          "title": "Question / instructions",
+          "type": "text",
+          "visible": true,
+          "sort_order": 5
+        },
+        "configuration": {
+          "title": "Settings",
+          "type": "jsonb",
+          "visible": true,
+          "sort_order": 6
+        },
+        "run_when": {
+          "title": "Run when",
+          "type": "jsonb",
+          "visible": true,
+          "sort_order": 7
+        },
+        "step_id": {
+          "title": "Step ID",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 8
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add step",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "inspection_step_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "profile_id": {
+                "type": "url_param",
+                "value": "profile_id"
+              }
+            }
+          }
+        },
+        "edit": {
+          "title": "Edit step",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inspection_step_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "profile_id": {
+                "type": "table_column",
+                "value": "profile_id"
+              },
+              "step_id": {
+                "type": "table_column",
+                "value": "step_id"
+              }
+            }
+          }
+        },
+        "delete": {
+          "title": "Delete step",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this draft step? Review any conditions that refer to it before activation.",
+            "sql": "DO $$ BEGIN PERFORM 1 FROM wms.inspection_profiles WHERE id=:profile_id AND active=false FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Make this profile an inactive draft before editing its steps.'; END IF; DELETE FROM wms.inspection_profile_steps WHERE id=:step_id AND inspection_profile_id=:profile_id; UPDATE wms.inspection_profiles SET updated_at=now() WHERE id=:profile_id; END $$",
+            "on_success": {
+              "refresh": "table"
+            }
+          }
+        },
+        "profiles": {
+          "title": "Profiles",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "inspection_configuration",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        }
+      }
+    }
+  }
+}

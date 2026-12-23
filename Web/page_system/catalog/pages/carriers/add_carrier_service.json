@@ -1,0 +1,75 @@
+{
+  "form_structure": [
+    {
+      "label": "Carrier Account",
+      "lookup_source": "carrier_accounts",
+      "name": "carrier_account_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "label": "Service Code",
+      "name": "txt_code",
+      "placeholder": "DHL_NEXT_DAY",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Service Name",
+      "name": "txt_name",
+      "placeholder": "Next Day",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Carrier Service Code",
+      "name": "txt_carrier_service_code",
+      "placeholder": "Provider-specific code",
+      "type": "text"
+    },
+    {
+      "label": "Config JSON",
+      "name": "txt_config",
+      "placeholder": "{}",
+      "type": "textarea",
+      "autoPopulateColumn": "txt_config"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "button_label": "Add Service",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ DECLARE account_client_id text; parsed_config jsonb; BEGIN SELECT client_id INTO account_client_id FROM wms.carrier_accounts WHERE id = :carrier_account_id; IF account_client_id IS NULL THEN RAISE EXCEPTION 'Carrier account % was not found.', :carrier_account_id; END IF; parsed_config := COALESCE(NULLIF(:txt_config, ''), '{}')::jsonb; IF EXISTS (SELECT 1 FROM wms.carrier_services WHERE client_id = account_client_id AND code = upper(:txt_code)) THEN RAISE EXCEPTION 'Carrier service % already exists for client %.', upper(:txt_code), account_client_id; END IF; INSERT INTO wms.carrier_services (client_id, carrier_account_id, code, name, carrier_service_code, config, active) VALUES (account_client_id, :carrier_account_id, upper(:txt_code), :txt_name, NULLIF(:txt_carrier_service_code, ''), parsed_config, :chk_active); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Carrier Service"
+  },
+  "load_sql": "SELECT '{}'::text AS txt_config",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

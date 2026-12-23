@@ -1,0 +1,64 @@
+{
+  "type": "Form",
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees"
+    },
+    {
+      "name": "skill_code",
+      "label": "Skill",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_skills"
+    },
+    {
+      "name": "level",
+      "label": "Level",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_levels"
+    },
+    {
+      "name": "valid_until",
+      "label": "Valid until",
+      "type": "date",
+      "required": false,
+      "defaultValue": "",
+      "help": "Leave blank if it does not expire."
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "INSERT INTO wms.user_labour_skills (user_id, skill_code, level, valid_until) VALUES (CAST(:user_id AS bigint), :skill_code, CAST(:level AS bigint), CAST(NULLIF(CAST(:valid_until AS text),'') AS date))",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add qualification"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

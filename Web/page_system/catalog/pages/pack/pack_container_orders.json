@@ -1,0 +1,79 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Tote Orders and Order Lines",
+    "header_text": "Order lines linked to stock in this tote at PACK_IN through active allocations. Quantity in Tote is the quantity allocated to each line in this tote."
+  },
+  "parameters": {
+    "container_id": {
+      "type": "string",
+      "required": true,
+      "default": "",
+      "description": "Tote to inspect"
+    }
+  },
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "order_id": {
+          "title": "Order",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 1
+        },
+        "orderline_id": {
+          "title": "Order Line",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 2
+        },
+        "product_id": {
+          "title": "Product",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 3
+        },
+        "product_description": {
+          "title": "Description",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 4
+        },
+        "quantity_in_tote": {
+          "title": "Quantity in Tote",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 5
+        },
+        "ordered_quantity": {
+          "title": "Ordered",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 6
+        },
+        "fulfilment_quantity": {
+          "title": "To Fulfil",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 7
+        },
+        "wave_reference": {
+          "title": "Wave",
+          "link": "",
+          "visible": true,
+          "type": "unknown",
+          "sort_order": 1.5
+        }
+      },
+      "sql": "SELECT ol.order_id,\n       ow.wave_reference,\n       ol.id AS orderline_id,\n       ol.product_id,\n       p.description AS product_description,\n       SUM(a.quantity) AS quantity_in_tote,\n       ol.ordered_quantity,\n       ol.fulfilment_quantity\nFROM wms.inventory i\nJOIN wms.allocations a ON a.inventory_id = i.id AND a.status IN ('ALLOCATED', 'COMMITTED') AND a.quantity > 0\nJOIN wms.orderlines ol ON ol.id = a.orderline_id\nJOIN wms.orders o ON o.id = ol.order_id\nLEFT JOIN wms.products p ON p.id = ol.product_id\nLEFT JOIN LATERAL (\n    SELECT STRING_AGG(DISTINCT COALESCE(NULLIF(w.name, ''), 'Wave') || ' (' || w.id::text || ')', ', ' ORDER BY COALESCE(NULLIF(w.name, ''), 'Wave') || ' (' || w.id::text || ')') AS wave_reference\n    FROM wms.wave_orderlines wo\n    JOIN wms.waves w ON w.id = wo.wave_id\n    WHERE wo.id = a.wave_assignment_id\n) ow ON TRUE\nWHERE i.container_id = :container_id AND i.location_id = 'PACK_IN' AND i.quantity > 0\nGROUP BY ow.wave_reference, ol.order_id, ol.id, ol.product_id, p.description, ol.ordered_quantity, ol.fulfilment_quantity\nORDER BY ol.order_id, ol.id"
+    }
+  }
+}

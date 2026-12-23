@@ -1,0 +1,131 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT s.user_id,wms.planning_name(s.user_id) employee,to_char(b.starts_at,'YYYY-MM-DD\"T\"HH24:MI') starts_at,to_char(b.ends_at,'YYYY-MM-DD\"T\"HH24:MI') ends_at,b.kind,b.activity_code FROM wms.labour_shift_blocks b JOIN wms.labour_shifts s ON s.id=b.shift_id WHERE b.id=CAST(:p_id AS bigint)",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "hidden",
+      "required": true,
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "name": "employee",
+      "label": "Employee",
+      "type": "text",
+      "required": false,
+      "readOnly": true,
+      "autoPopulateColumn": "employee",
+      "defaultValue": ""
+    },
+    {
+      "name": "starts_at",
+      "label": "Starts",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "starts_at"
+    },
+    {
+      "name": "ends_at",
+      "label": "Ends",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "ends_at"
+    },
+    {
+      "name": "kind",
+      "label": "Type",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "ACTIVITY",
+          "label": "Activity"
+        },
+        {
+          "value": "PAID_BREAK",
+          "label": "Paid break"
+        },
+        {
+          "value": "UNPAID_BREAK",
+          "label": "Unpaid break"
+        }
+      ],
+      "autoPopulateColumn": "kind"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_activities",
+      "visible_when": {
+        "source": "form",
+        "field": "kind",
+        "op": "eq",
+        "value": "ACTIVITY"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "kind",
+        "op": "eq",
+        "value": "ACTIVITY"
+      },
+      "autoPopulateColumn": "activity_code",
+      "defaultValue": ""
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "WITH worked AS (UPDATE wms.labour_shift_blocks b SET kind='ACTIVITY',activity_code=p.activity_code FROM wms.labour_shift_blocks p\n WHERE b.id=CAST(:p_id AS bigint) AND b.kind<>'ACTIVITY' AND p.shift_id=b.shift_id AND p.kind='ACTIVITY' AND p.ends_at=b.starts_at RETURNING b.id)\nDELETE FROM wms.labour_shift_blocks WHERE id=CAST(:p_id AS bigint) AND NOT EXISTS(SELECT FROM worked) AND NOT (kind='ACTIVITY' AND (:kind<>'ACTIVITY' OR activity_code<>coalesce(CAST(:activity_code AS text),'')));\nSELECT wms.planning_assign(CAST(:user_id AS integer),CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),:kind,NULLIF(CAST(:activity_code AS text),''))",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Saved"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "remove",
+      "id": "remove",
+      "button_label": "Remove",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "DELETE FROM wms.labour_shift_blocks WHERE id=CAST(:p_id AS bigint)",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Removed. This time is now unassigned."
+        },
+        "confirm": "Remove this assignment or break and leave the time unassigned?"
+      },
+      "colour": "#dc2626"
+    }
+  ],
+  "header": {
+    "title": "Edit assignment or break"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

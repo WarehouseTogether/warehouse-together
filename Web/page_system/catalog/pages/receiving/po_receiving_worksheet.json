@@ -1,0 +1,218 @@
+{
+  "form_structure": [],
+  "header": {
+    "title": "PO Receiving Worksheet"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "",
+      "description": "PO Number",
+      "type": "string"
+    }
+  },
+  "report": {
+    "datasets": {
+      "PO_Info": {
+        "mode": "one",
+        "preview": {
+          "generated_at": "2026-02-28T12:25:57.490Z",
+          "headers": [
+            "id",
+            "status",
+            "supplier",
+            "expected_arrival_date",
+            "creation_date",
+            "closure_date"
+          ],
+          "parameters": {
+            "po_number": "PO000010"
+          },
+          "sample_data": {
+            "closure_date": null,
+            "creation_date": "2025-05-25 10:25:18",
+            "expected_arrival_date": "2025-05-31 22:20:19",
+            "id": "PO000010",
+            "status": "CLOSED",
+            "supplier": "Sawyer, Miller and Lowery"
+          },
+          "shape": {
+            "properties": {
+              "closure_date": {
+                "type": "null"
+              },
+              "creation_date": {
+                "type": "string"
+              },
+              "expected_arrival_date": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "supplier": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "sql": "select * from inbound_orders where type = 'PURCHASE_ORDER' and id = :po_number"
+      },
+      "PO_Lines": {
+        "mode": "many",
+        "preview": {
+          "generated_at": "2026-02-28T12:25:08.535Z",
+          "headers": [
+            "id",
+            "purchase_order_id",
+            "product_id",
+            "product_description",
+            "expected_quantity",
+            "base_uom_code",
+            "status",
+            "length",
+            "width",
+            "height",
+            "cube",
+            "weight"
+          ],
+          "parameters": {
+            "po_number": "PO000010"
+          },
+          "sample_data": [
+            {
+              "base_uom_code": "EA",
+              "cube": 17097,
+              "expected_quantity": 1,
+              "height": 454,
+              "id": "51616161616",
+              "length": 484,
+              "product_description": "All-Terrain Solar-Powered Hair Dryer",
+              "product_id": "JRI1327757",
+              "purchase_order_id": "PO000010",
+              "status": "OPEN",
+              "weight": 2696,
+              "width": 197
+            },
+            {
+              "base_uom_code": "EA",
+              "cube": 31409,
+              "expected_quantity": 12,
+              "height": 241,
+              "id": "1235",
+              "length": 238,
+              "product_description": "Advanced Bluetooth Power Bank",
+              "product_id": "GXH8280237",
+              "purchase_order_id": "PO000010",
+              "status": "OPEN",
+              "weight": 1837,
+              "width": 351
+            },
+            {
+              "base_uom_code": "EA",
+              "cube": 71485,
+              "expected_quantity": 44,
+              "height": 374,
+              "id": "1234",
+              "length": 396,
+              "product_description": "Foldable Bluetooth Drone",
+              "product_id": "EXV7055710",
+              "purchase_order_id": "PO000010",
+              "status": "OPEN",
+              "weight": 1112,
+              "width": 153
+            },
+            {
+              "base_uom_code": "EA",
+              "cube": 48988,
+              "expected_quantity": 22,
+              "height": 277,
+              "id": "123412312312321",
+              "length": 195,
+              "product_description": "Foldable Anti-Static Luggage",
+              "product_id": "PFF8296971",
+              "purchase_order_id": "PO000010",
+              "status": "OPEN",
+              "weight": 3810,
+              "width": 139
+            },
+            {
+              "base_uom_code": "EA",
+              "cube": 33289,
+              "expected_quantity": 10,
+              "height": 64,
+              "id": "alksdjflkasdj",
+              "length": 92,
+              "product_description": "Foldable Solar-Powered Cooler",
+              "product_id": "QMJ3829266",
+              "purchase_order_id": "PO000010",
+              "status": "OPEN",
+              "weight": 482,
+              "width": 26
+            }
+          ],
+          "shape": {
+            "item": {
+              "properties": {
+                "base_uom_code": {
+                  "type": "string"
+                },
+                "cube": {
+                  "type": "integer"
+                },
+                "expected_quantity": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "length": {
+                  "type": "integer"
+                },
+                "product_description": {
+                  "type": "string"
+                },
+                "product_id": {
+                  "type": "string"
+                },
+                "purchase_order_id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "weight": {
+                  "type": "integer"
+                },
+                "width": {
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "sql": "SELECT pol.id, pol.inbound_order_id AS purchase_order_id, pol.product_id, p.description as product_description, pol.expected_quantity, p.base_uom_code, pol.status, p.length, p.width, p.height, p.cube, p.weight FROM inbound_orderlines pol LEFT JOIN products p ON pol.product_id = p.id WHERE pol.inbound_order_id = :po_number"
+      }
+    },
+    "styles_css": "",
+    "template_html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <style>\n    @page {\n      size: A4;\n      margin: 20mm;\n    }\n\n    :root {\n      --text: #222;\n      --muted: #555;\n      --border: #cfcfcf;\n      --border-strong: #333;\n      --header-bg: #f3f3f3;\n      --row-alt: #fafafa;\n    }\n\n    /* Helps keep print output consistent */\n    * {\n      box-sizing: border-box;\n    }\n\n    body {\n      font-family: Arial, sans-serif;\n      font-size: 10pt;\n      line-height: 1.4;\n      color: var(--text);\n      margin: 0;\n      padding: 15mm; /* Added padding around the whole page */\n    }\n\n    /* -------- Header -------- */\n    .report-header {\n      display: grid;\n      grid-template-columns: 1fr auto;\n      column-gap: 20px;\n      align-items: start; /* top align */\n      margin-bottom: 18px;\n      border-bottom: 2px solid var(--border-strong);\n      padding-bottom: 12px;\n    }\n\n    .header-left {\n      min-width: 0;\n    }\n\n    .header-left h1 {\n      margin: 0 0 8px 0;\n      font-size: 24pt;\n      color: #000;\n      letter-spacing: 0.2px;\n    }\n\n    .header-summary {\n      font-size: 12pt;\n      color: var(--muted);\n      margin-top: 6px;\n    }\n\n    .header-summary div {\n      margin-bottom: 3px;\n    }\n\n    /* Barcode stays top-right and scaled down to half size */\n    .header-right {\n      justify-self: end;\n      align-self: start;\n      text-align: right;\n      width: 47mm; /* Half of previous 95mm */\n      padding-top: 2mm; /* small optical alignment tweak */\n    }\n\n    .header-right svg {\n      width: 100%;\n      height: auto;\n      display: block;\n      margin-left: auto;\n    }\n\n    /* -------- PO Info -------- */\n    .po-info {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      gap: 18px 40px;\n      margin: 14px 0 14px 0;\n      padding: 10px 12px;\n      border: 1px solid var(--border);\n      border-radius: 6px;\n    }\n\n    .po-info-column {\n      min-width: 0;\n    }\n\n    .po-info-item {\n      margin-bottom: 6px;\n      display: grid;\n      grid-template-columns: 160px 1fr;\n      column-gap: 10px;\n      align-items: baseline;\n    }\n\n    .po-info-label {\n      font-weight: bold;\n      color: #000;\n    }\n\n    .po-info-value {\n      color: var(--text);\n      overflow-wrap: anywhere;\n      word-break: break-word;\n    }\n\n    /* -------- Section Headings -------- */\n    h2 {\n      margin: 16px 0 8px 0;\n      font-size: 14pt;\n      color: #000;\n      border-bottom: 1px solid var(--border);\n      padding-bottom: 6px;\n    }\n\n    /* -------- Table -------- */\n    table {\n      width: 100%;\n      border-collapse: collapse;\n      margin-top: 10px;\n      table-layout: fixed; /* better wrapping & print stability */\n    }\n\n    thead th {\n      background-color: var(--header-bg);\n      border: 1px solid var(--border);\n      padding: 8px;\n      text-align: left;\n      font-weight: bold;\n      font-size: 9pt;\n      vertical-align: bottom;\n    }\n\n    tbody td {\n      border: 1px solid var(--border);\n      padding: 8px;\n      font-size: 9pt;\n      vertical-align: top;\n      overflow-wrap: anywhere;\n      word-break: break-word;\n    }\n\n    tbody tr:nth-child(even) {\n      background-color: var(--row-alt);\n    }\n\n    .text-right { text-align: right; }\n    .text-center { text-align: center; }\n\n    /* Column sizing for nicer proportions on A4 */\n    .col-prod   { width: 22%; }\n    .col-desc   { width: 56%; }\n    .col-qty    { width: 11%; }\n    .col-uom    { width: 11%; }\n\n    /* Avoid breaking inside rows when printing (where supported) */\n    tr, td, th {\n      page-break-inside: avoid;\n    }\n\n    /* Footer */\n    .report-footer {\n      margin-top: 22px;\n      font-size: 8pt;\n      color: #666;\n      text-align: center;\n      border-top: 1px solid var(--border);\n      padding-top: 8px;\n    }\n  </style>\n</head>\n\n<body>\n  <div class=\"report-header\">\n    <div class=\"header-left\">\n      <h1>PO Receiving Worksheet</h1>\n\n      {% if data.PO_Info %}\n      <div class=\"header-summary\">\n        <div><strong>PO Number:</strong> {{ data.PO_Info.id }}</div>\n        <div><strong>Supplier:</strong> {{ data.PO_Info.supplier }}</div>\n      </div>\n      {% endif %}\n    </div>\n\n    {% if data.PO_Info %}\n    <div class=\"header-right\">\n      {{ barcode_svg(data.PO_Info.id) }}\n    </div>\n    {% endif %}\n  </div>\n\n  {% if data.PO_Info %}\n  <div class=\"po-info\">\n    <div class=\"po-info-column\">\n      <div class=\"po-info-item\">\n        <span class=\"po-info-label\">PO Number:</span>\n        <span class=\"po-info-value\">{{ data.PO_Info.id }}</span>\n      </div>\n      <div class=\"po-info-item\">\n        <span class=\"po-info-label\">Status:</span>\n        <span class=\"po-info-value\">{{ data.PO_Info.status }}</span>\n      </div>\n      <div class=\"po-info-item\">\n        <span class=\"po-info-label\">Supplier:</span>\n        <span class=\"po-info-value\">{{ data.PO_Info.supplier }}</span>\n      </div>\n    </div>\n\n    <div class=\"po-info-column\">\n      <div class=\"po-info-item\">\n        <span class=\"po-info-label\">Creation Date:</span>\n        <span class=\"po-info-value\">{{ data.PO_Info.creation_date }}</span>\n      </div>\n      <div class=\"po-info-item\">\n        <span class=\"po-info-label\">Expected Arrival:</span>\n        <span class=\"po-info-value\">{{ data.PO_Info.expected_arrival_date }}</span>\n      </div>\n      <div class=\"po-info-item\">\n        <span class=\"po-info-label\">Closure Date:</span>\n        <span class=\"po-info-value\">{{ data.PO_Info.closure_date or 'N/A' }}</span>\n      </div>\n    </div>\n  </div>\n  {% endif %}\n\n  <h2>Purchase Order Lines</h2>\n\n  {% if data.PO_Lines %}\n    <table>\n      <thead>\n        <tr>\n          <th class=\"col-prod\">Product ID</th>\n          <th class=\"col-desc\">Description</th>\n          <th class=\"col-qty text-center\">Qty</th>\n          <th class=\"col-uom text-center\">UOM</th>\n        </tr>\n      </thead>\n      <tbody>\n        {% for line in data.PO_Lines %}\n          <tr>\n            <td>{{ line.product_id }}</td>\n            <td>{{ line.product_description }}</td>\n            <td class=\"text-center\">{{ line.expected_quantity }}</td>\n            <td class=\"text-center\">{{ line.base_uom_code }}</td>\n          </tr>\n        {% endfor %}\n      </tbody>\n    </table>\n  {% else %}\n    <p>No purchase order lines found.</p>\n  {% endif %}\n\n</body>\n</html>"
+  },
+  "type": "report",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

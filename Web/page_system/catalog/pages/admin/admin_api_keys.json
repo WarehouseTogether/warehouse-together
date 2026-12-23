@@ -1,0 +1,210 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "API Keys"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  k.id,\n  k.name,\n  k.description,\n  CASE\n    WHEN k.scopes IS NULL OR jsonb_typeof(k.scopes::jsonb) = 'null' THEN 'Full access'\n    WHEN jsonb_array_length(k.scopes::jsonb) = 0 THEN 'No capabilities'\n    ELSE (SELECT string_agg(s, ', ') FROM jsonb_array_elements_text(k.scopes::jsonb) AS s)\n  END AS capabilities,\n  CASE WHEN k.client_ids IS NULL OR jsonb_typeof(k.client_ids::jsonb) = 'null' THEN NULL ELSE (SELECT string_agg(v, ', ') FROM jsonb_array_elements_text(k.client_ids::jsonb) AS v) END AS client_ids,\n  CASE WHEN k.owner_ids IS NULL OR jsonb_typeof(k.owner_ids::jsonb) = 'null' THEN NULL ELSE (SELECT string_agg(v, ', ') FROM jsonb_array_elements_text(k.owner_ids::jsonb) AS v) END AS owner_ids,\n  k.expires_at,\n  CASE WHEN k.is_active THEN 'Active' ELSE 'Inactive' END AS status,\n  k.is_active,\n  k.created_at,\n  k.last_used_at\nFROM engine.api_keys AS k\nORDER BY k.created_at DESC NULLS LAST, k.id DESC",
+      "columns": {
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "ID",
+          "type": "int4",
+          "visible": false
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Name",
+          "type": "text",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "capabilities": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Capabilities",
+          "type": "text",
+          "visible": true
+        },
+        "client_ids": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Client IDs",
+          "type": "text",
+          "visible": false
+        },
+        "owner_ids": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Owner IDs",
+          "type": "text",
+          "visible": false
+        },
+        "expires_at": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Expires",
+          "type": "timestamptz",
+          "visible": true,
+          "display_type": "datetime"
+        },
+        "status": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Status",
+          "type": "text",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "Active": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "Inactive": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "is_active": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Active",
+          "type": "bool",
+          "visible": false
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": true,
+          "display_type": "datetime"
+        },
+        "last_used_at": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Last Used",
+          "type": "timestamptz",
+          "visible": true,
+          "display_type": "datetime"
+        }
+      },
+      "buttons": {
+        "btn_new_key": {
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "title": "New",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "admin_api_key_create",
+            "open_mode": "modal",
+            "parameters": {}
+          }
+        },
+        "btn_deactivate_key": {
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2,
+          "title": "Deactivate",
+          "icon": "mdi-pause",
+          "visible_when": {
+            "source": "row",
+            "field": "is_active",
+            "op": "eq",
+            "value": true
+          },
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/api-keys/{key_id}/toggle",
+              "path_mapping": {
+                "key_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.message}"
+            }
+          }
+        },
+        "btn_activate_key": {
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 3,
+          "title": "Activate",
+          "icon": "mdi-play",
+          "visible_when": {
+            "source": "row",
+            "field": "is_active",
+            "op": "eq",
+            "value": false
+          },
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/api-keys/{key_id}/toggle",
+              "path_mapping": {
+                "key_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.message}"
+            }
+          }
+        },
+        "btn_delete_key": {
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 4,
+          "title": "Delete",
+          "icon": "mdi-delete",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Are you sure you want to delete the API key \"{row.name}\"? This cannot be undone.",
+            "request": {
+              "method": "POST",
+              "url": "/api-keys/{key_id}/delete",
+              "path_mapping": {
+                "key_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.message}"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "name",
+        "description"
+      ]
+    }
+  }
+}

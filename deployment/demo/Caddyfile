@@ -1,0 +1,17 @@
+{$DEMO_HOST} {
+	request_body {
+		max_size 16MB
+	}
+	handle /socket.io/* {
+		reverse_proxy handset:8081
+	}
+	handle {
+		reverse_proxy web:5002
+	}
+	# Shown for the short time each night when the services are swapped over.
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Retry-After 60
+		respond "<!doctype html><title>Demo</title><p style='font:18px sans-serif;margin:20vh auto;max-width:30rem;text-align:center'>The demo is being reset. Please try again in a minute or two.</p>" 503
+	}
+}

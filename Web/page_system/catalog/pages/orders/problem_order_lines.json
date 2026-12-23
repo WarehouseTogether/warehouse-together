@@ -1,0 +1,204 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_diagnose": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "frm_allocation_diagnosis",
+            "open_mode": "side",
+            "parameters": {
+              "orderline_id": {
+                "type": "table_column",
+                "value": "orderline_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Diagnose"
+        },
+        "btn_retry_line": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "frm_retry_problem_line",
+            "open_mode": "modal",
+            "parameters": {
+              "orderline_id": {
+                "type": "table_column",
+                "value": "orderline_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Retry Line"
+        },
+        "btn_view_inventory": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "table_column",
+                "value": "product_id"
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "type": "default",
+                "value": ""
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "View Inventory"
+        },
+        "btn_out_of_stock": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "out_of_stock_products",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 4,
+          "title": "Out Of Stock Report"
+        }
+      },
+      "columns": {
+        "allocated_percent": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Covered %",
+          "type": "numeric",
+          "visible": true
+        },
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Covered Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "allocation_status": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Coverage Status",
+          "type": "text",
+          "visible": true
+        },
+        "available_inventory": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Available Stock",
+          "type": "numeric",
+          "visible": true
+        },
+        "failure_log": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Failure Log",
+          "type": "text",
+          "visible": false
+        },
+        "failure_reason": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Failure Reason",
+          "type": "text",
+          "visible": true
+        },
+        "has_forward_pickface": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Forward Pick?",
+          "type": "text",
+          "visible": true
+        },
+        "order_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Order ID",
+          "type": "varchar",
+          "visible": false
+        },
+        "order_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Ordered Qty",
+          "type": "int4",
+          "visible": true
+        },
+        "orderline_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Order Line",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "queue_created_at": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Queue Updated",
+          "type": "timestamptz",
+          "visible": false
+        },
+        "queue_status": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Queue Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "short_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Short Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "wave_id": {
+          "link": "",
+          "sort_order": 15,
+          "title": "Wave ID",
+          "type": "int8",
+          "visible": false
+        },
+        "wave_name": {
+          "link": "",
+          "sort_order": 16,
+          "title": "Wave",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "WITH problem_lines AS (\n    SELECT d.*, ol.order_id, ol.product_id, p.description AS product_description\n    FROM wms.wave_assignment_demand d\n    JOIN orderlines ol ON ol.id = d.orderline_id\n    JOIN products p ON p.id = ol.product_id\n    WHERE d.unallocated_quantity <> 0\n), latest_queue AS (\n    SELECT DISTINCT ON (wave_assignment_id) wave_assignment_id, status, log, created_at\n    FROM allocation_queue WHERE wave_assignment_id IS NOT NULL\n    ORDER BY wave_assignment_id, created_at DESC, id DESC\n), active_inventory_allocations AS (\n    SELECT a.inventory_id, SUM(a.quantity) AS allocated_quantity\n    FROM allocations a WHERE a.status IN ('ALLOCATED', 'COMMITTED') GROUP BY a.inventory_id\n), inv_summary AS (\n    SELECT inv.product_id, inv.owner_id,\n        SUM(GREATEST(inv.quantity - COALESCE(aia.allocated_quantity, 0), 0)) AS available_inventory\n    FROM inventory inv LEFT JOIN active_inventory_allocations aia ON aia.inventory_id = inv.id\n    GROUP BY inv.product_id, inv.owner_id\n)\nSELECT pl.orderline_id, pl.order_id, pl.product_id, pl.product_description,\n    pl.supply_quantity AS order_quantity,\n    pl.allocated_quantity + pl.shipped_quantity AS allocated_quantity,\n    pl.unallocated_quantity AS short_quantity,\n    CASE WHEN pl.supply_quantity = 0 THEN 100.0 ELSE\n        ROUND(100.0 * (pl.allocated_quantity + pl.shipped_quantity) / pl.supply_quantity, 2) END AS allocated_percent,\n    CASE WHEN pl.unallocated_quantity < 0 THEN 'Quantity conflict'\n         WHEN pl.allocated_quantity + pl.shipped_quantity = 0 THEN 'Not allocated'\n         ELSE 'Partially allocated' END AS allocation_status,\n    COALESCE(inv.available_inventory, 0) AS available_inventory,\n    CASE WHEN EXISTS (SELECT 1 FROM inventory i JOIN locations l ON l.id = i.location_id\n        JOIN location_types lt ON lt.id = l.location_type_id\n        WHERE i.product_id = pl.product_id AND i.owner_id = ol.owner_id\n            AND i.quantity > 0 AND lt.pick_from = true) THEN 'Yes' ELSE 'No' END AS has_forward_pickface,\n    lq.status AS queue_status, lq.created_at AS queue_created_at, LEFT(lq.log, 500) AS failure_log,\n    CASE WHEN pl.unallocated_quantity < 0 THEN 'Quantity conflict'\n         ELSE COALESCE(LEFT(lq.log, 250), 'Allocation shortage') END AS failure_reason,\n    pl.wave_assignment_id, pl.wave_id, w.name AS wave_name\nFROM problem_lines pl JOIN orderlines ol ON ol.id = pl.orderline_id\nJOIN waves w ON w.id = pl.wave_id AND w.cancelled_at IS NULL AND w.closed_at IS NULL\nLEFT JOIN latest_queue lq ON lq.wave_assignment_id = pl.wave_assignment_id\nLEFT JOIN inv_summary inv ON inv.product_id = pl.product_id AND inv.owner_id = ol.owner_id\nWHERE pl.order_id LIKE :order_id ORDER BY pl.orderline_id, pl.wave_id"
+    }
+  },
+  "header": {
+    "header_text": "Line-level view of order quantity not covered by an active allocation or completed shipment.",
+    "title": "Problem Order Lines"
+  },
+  "parameters": {
+    "order_id": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

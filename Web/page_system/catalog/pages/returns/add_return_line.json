@@ -1,0 +1,81 @@
+{
+  "form_layout": {
+    "columns": {
+      "md": 2,
+      "xl": 4
+    },
+    "gap": "normal",
+    "label_position": "top",
+    "mode": "grid"
+  },
+  "form_structure": [
+    {
+      "autoPopulateColumn": "return_id",
+      "defaultValue": "",
+      "label": "RMA Number",
+      "name": "txt_return_id",
+      "placeholder": "Selected return",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "autocomplete_search_id": true,
+      "autocomplete_show_id": true,
+      "defaultValue": "",
+      "label": "Product",
+      "lookup_source": "products",
+      "name": "txt_product",
+      "placeholder": "Search for a product",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Expected Quantity",
+      "min": 1,
+      "name": "txt_quantity",
+      "placeholder": "Enter quantity",
+      "readOnly": false,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Add Line",
+      "defaultValue": "",
+      "id": "action_add_return_line",
+      "label": "",
+      "name": "button_add_return_line",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nDECLARE\n    requested_quantity numeric := CAST(:txt_quantity AS numeric);\n    return_owner_id text;\n    return_status text;\n    owner_client_id text;\n    product_client_id text;\nBEGIN\n    IF requested_quantity <= 0 OR requested_quantity <> TRUNC(requested_quantity) THEN\n        RAISE EXCEPTION 'Expected quantity must be a positive whole number.';\n    END IF;\n\n    SELECT owner_id, status\n    INTO return_owner_id, return_status\n    FROM inbound_orders\n    WHERE id = :txt_return_id\n      AND type = 'CUSTOMER_RETURN'\n    FOR UPDATE;\n\n    IF return_owner_id IS NULL THEN\n        RAISE EXCEPTION 'Return % was not found.', :txt_return_id;\n    END IF;\n\n    IF UPPER(COALESCE(return_status, '')) <> 'OPEN' THEN\n        RAISE EXCEPTION 'Return % can no longer be changed.', :txt_return_id;\n    END IF;\n\n    SELECT client_id INTO owner_client_id\n    FROM owners\n    WHERE id = return_owner_id\n      AND active IS TRUE;\n\n    SELECT client_id INTO product_client_id\n    FROM products\n    WHERE id = :txt_product;\n\n    IF owner_client_id IS NULL THEN\n        RAISE EXCEPTION 'The return owner was not found or is inactive.';\n    END IF;\n\n    IF product_client_id IS NULL THEN\n        RAISE EXCEPTION 'Product % was not found.', :txt_product;\n    END IF;\n\n    IF product_client_id <> owner_client_id THEN\n        RAISE EXCEPTION 'Product % does not belong to the return owner client.', :txt_product;\n    END IF;\n\n    INSERT INTO inbound_orderlines (\n        id, inbound_order_id, product_id, expected_quantity, status\n    ) VALUES (\n        CAST(gen_random_uuid() AS text),\n        :txt_return_id,\n        :txt_product,\n        CAST(requested_quantity AS integer),\n        'OPEN'\n    );\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Choose an expected product and authorised quantity. Add another line immediately after saving.",
+    "title": "Add Return Line"
+  },
+  "load_sql": "SELECT id AS return_id\nFROM inbound_orders\nWHERE id = :return_id\n  AND type = 'CUSTOMER_RETURN'\n  AND UPPER(COALESCE(status, 'OPEN')) = 'OPEN'",
+  "parameters": {
+    "return_id": {
+      "default": "",
+      "description": "Return receiving the new line",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form"
+}

@@ -1,0 +1,160 @@
+{
+  "type": "Table",
+  "parameters": {
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 1
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH open_time AS (\n SELECT DISTINCT ON (user_id) * FROM wms.planning_sessions WHERE stopped_at IS NULL ORDER BY user_id,started_at DESC\n ), rostered AS (\n SELECT DISTINCT ON (s.user_id) s.user_id,s.starts_at,s.ends_at,b.kind,b.activity_code FROM wms.labour_shifts s\n LEFT JOIN wms.labour_shift_blocks b ON b.shift_id=s.id AND b.starts_at<=greatest(now(),s.starts_at) AND b.ends_at>greatest(now(),s.starts_at)\n WHERE s.status<>'CANCELLED' AND s.starts_at<=now()+interval '1 hour' AND s.ends_at>now() AND NOT EXISTS(SELECT FROM wms.labour_absences x WHERE x.user_id=s.user_id AND x.status='APPROVED' AND x.starts_at<=greatest(now(),s.starts_at) AND x.ends_at>greatest(now(),s.starts_at))\n ORDER BY s.user_id,s.starts_at)\n SELECT * FROM (SELECT u.id,CASE WHEN o.user_id IS NOT NULL AND NOT o.running THEN 'FORGOTTEN' WHEN r.user_id IS NULL THEN 'OFF_SHIFT' WHEN o.user_id IS NULL AND r.starts_at>now() THEN 'SOON' WHEN r.kind IN ('PAID_BREAK','UNPAID_BREAK') THEN 'BREAK' WHEN o.user_id IS NULL THEN 'NO_TIME' WHEN o.activity_code=r.activity_code THEN 'MATCH' WHEN r.kind IS NULL THEN 'UNPLANNED' ELSE 'OTHER' END status,\n wms.planning_name(u.id) employee,t.name team,to_char(r.starts_at,'HH24:MI')||' to '||to_char(r.ends_at,'HH24:MI') shift,CASE WHEN r.user_id IS NULL THEN NULL WHEN r.kind IS NULL THEN 'Nothing assigned' ELSE coalesce(p.name,'Break') END planned,\n a.name recorded,o.started_at,round(extract(epoch FROM o.counted_to-o.started_at)/3600,2) hours\n FROM public.\"user\" u LEFT JOIN rostered r ON r.user_id=u.id LEFT JOIN open_time o ON o.user_id=u.id LEFT JOIN wms.labour_teams t ON t.id=u.team_id LEFT JOIN wms.labour_activities p ON p.code=r.activity_code LEFT JOIN wms.labour_activities a ON a.code=o.activity_code\n WHERE ((u.active AND r.user_id IS NOT NULL) OR o.user_id IS NOT NULL) AND (coalesce(:team,'')='' OR u.team_id=:team)) people\n ORDER BY CASE status WHEN 'NO_TIME' THEN 1 WHEN 'FORGOTTEN' THEN 2 WHEN 'OTHER' THEN 3 WHEN 'OFF_SHIFT' THEN 4 WHEN 'SOON' THEN 5 ELSE 6 END,employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "status": {
+          "type": "text",
+          "visible": true,
+          "title": "Status",
+          "display_type": "status",
+          "status_values": {
+            "NO_TIME": {
+              "label": "No time recorded",
+              "severity": "danger"
+            },
+            "OTHER": {
+              "label": "Doing something else",
+              "severity": "warning"
+            },
+            "OFF_SHIFT": {
+              "label": "Not on shift",
+              "severity": "warning"
+            },
+            "BREAK": {
+              "label": "On a break",
+              "severity": "neutral"
+            },
+            "MATCH": {
+              "label": "Matching",
+              "severity": "success"
+            },
+            "FORGOTTEN": {
+              "label": "Stop forgotten",
+              "severity": "warning"
+            },
+            "SOON": {
+              "label": "Starts soon",
+              "severity": "neutral"
+            },
+            "UNPLANNED": {
+              "label": "Working, nothing planned",
+              "severity": "neutral"
+            }
+          },
+          "sort_order": 2
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 3
+        },
+        "team": {
+          "type": "text",
+          "visible": true,
+          "title": "Team",
+          "sort_order": 4
+        },
+        "shift": {
+          "type": "text",
+          "visible": true,
+          "title": "Shift",
+          "sort_order": 5
+        },
+        "planned": {
+          "type": "text",
+          "visible": true,
+          "title": "Planned now",
+          "sort_order": 6
+        },
+        "recorded": {
+          "type": "text",
+          "visible": true,
+          "title": "Recorded",
+          "sort_order": 7
+        },
+        "started_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Since",
+          "display_type": "datetime",
+          "sort_order": 8
+        },
+        "hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours",
+          "display_type": "number",
+          "decimal_places": 2,
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "start": {
+          "title": "Start activity",
+          "display_mode": "ALWAYS",
+          "action": {
+            "type": "navigate",
+            "selection": "multiple",
+            "input": {},
+            "on_success": {
+              "navigate": {
+                "page": "planning_start",
+                "open_mode": "modal",
+                "params": {
+                  "employees": {
+                    "type": "selected_rows",
+                    "value": "id"
+                  }
+                }
+              }
+            }
+          },
+          "sort_order": 1
+        },
+        "stop": {
+          "title": "Stop",
+          "display_mode": "ALWAYS",
+          "action": {
+            "type": "sql",
+            "selection": "multiple",
+            "input": {
+              "employees": {
+                "type": "selected_rows",
+                "value": "id"
+              }
+            },
+            "sql": "WITH stopped AS (SELECT wms.planning_clock(s.user_id,NULL,'STOP',CASE WHEN s.counted_to<now()-interval '1 minute' THEN s.counted_to END,:current_user_id) message FROM (SELECT DISTINCT ON (user_id) user_id,counted_to FROM wms.planning_sessions WHERE stopped_at IS NULL AND user_id=ANY(CAST(:employees AS integer[])) ORDER BY user_id,started_at DESC) s)\nSELECT CASE count(*) WHEN 0 THEN 'No time was running for the people selected' WHEN 1 THEN min(message) ELSE count(*)||' people stopped' END outcome FROM stopped",
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.outcome}"
+            },
+            "confirm": "Stop recorded time for the people selected? Anyone past the end of their shift is stopped at their shift end. To count overtime, use Stop on Time records."
+          },
+          "sort_order": 2
+        }
+      },
+      "refresh": 60
+    }
+  },
+  "header": {
+    "title": "Working now"
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Work Orders"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT w.id,b.code AS bom_code,b.revision,b.product_id,w.owner_id,w.location_id,w.quantity,COALESCE(c.completed_quantity,0) AS completed_quantity,w.quantity-COALESCE(c.completed_quantity,0) AS remaining_quantity,w.status,w.due_date,w.version FROM wms.work_orders w JOIN wms.boms b ON b.id=w.bom_id LEFT JOIN (SELECT work_order_id,SUM(quantity) AS completed_quantity FROM wms.work_order_completions GROUP BY work_order_id)c ON c.work_order_id=w.id ORDER BY w.created_at DESC",
+      "columns": {
+        "id": {
+          "title": "Work Order",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 0
+        },
+        "bom_code": {
+          "title": "BOM Code",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "revision": {
+          "title": "Revision",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 2
+        },
+        "product_id": {
+          "title": "Product",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 3
+        },
+        "owner_id": {
+          "title": "Owner",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 4
+        },
+        "location_id": {
+          "title": "Kitting Location",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 5
+        },
+        "quantity": {
+          "title": "Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 6
+        },
+        "completed_quantity": {
+          "title": "Completed Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 7
+        },
+        "remaining_quantity": {
+          "title": "Remaining Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 8
+        },
+        "status": {
+          "title": "Status",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 9,
+          "display_type": "text"
+        },
+        "due_date": {
+          "title": "Due Date",
+          "link": "",
+          "visible": true,
+          "type": "date",
+          "sort_order": 10
+        },
+        "version": {
+          "title": "Version",
+          "link": "",
+          "visible": false,
+          "type": "int8",
+          "sort_order": 11
+        }
+      },
+      "buttons": {
+        "create": {
+          "title": "Create Work Order",
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "work_order_create",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "details": {
+          "title": "Details",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "work_order_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "components": {
+          "title": "Component Requirements",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "work_order_requirements",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "complete": {
+          "title": "Record Completion",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "work_order_complete",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "visible_when": {
+            "any": [
+              {
+                "source": "row",
+                "field": "status",
+                "op": "eq",
+                "value": "RELEASED"
+              },
+              {
+                "source": "row",
+                "field": "status",
+                "op": "eq",
+                "value": "IN_PROGRESS"
+              }
+            ]
+          }
+        },
+        "history": {
+          "title": "Completion History",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "work_order_completions",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

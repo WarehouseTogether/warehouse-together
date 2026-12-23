@@ -1,0 +1,18 @@
+{
+  "header": {
+    "title": "Expiry within 30 days or earlier"
+  },
+  "parameters": {
+    "owner_id": {
+      "default": "",
+      "description": "Owner ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "table",
+    "refresh": 60,
+    "sql": "SELECT product_id, owner_id, location_id, expiry_date, quantity FROM wms.inventory WHERE quantity > 0 AND (:owner_id = '' OR owner_id = :owner_id) AND expiry_date <= current_date + 30 ORDER BY expiry_date, id"
+  }
+}

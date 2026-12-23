@@ -1,0 +1,83 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_uom": {
+          "color": "primary",
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_uom",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add UOM"
+        },
+        "btn_delete_uom": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 3,
+          "title": "Delete",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$\nBEGIN\n    PERFORM 1 FROM wms.uoms WHERE code = :code FOR UPDATE;\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'UOM % was not found. Refresh the table and try again.', :code;\n    END IF;\n\n    IF EXISTS (\n        SELECT 1 FROM wms.products\n        WHERE base_uom_code = :code OR default_uom = :code\n           OR default_inbound_uom = :code OR default_pick_uom = :code\n    ) OR EXISTS (\n        SELECT 1 FROM wms.product_uoms WHERE uom_code = :code\n    ) THEN\n        RAISE EXCEPTION 'UOM % cannot be deleted because it is used by one or more items. Remove the item references or make the UOM inactive instead.', :code;\n    END IF;\n\n    DELETE FROM wms.uoms WHERE code = :code;\nEXCEPTION\n    WHEN foreign_key_violation THEN\n        RAISE EXCEPTION 'UOM % cannot be deleted because it is used by other records. Remove the references or make the UOM inactive instead.', :code;\nEND $$;",
+            "selection": "single",
+            "input": {},
+            "confirm": "Are you sure you want to delete this UOM?",
+            "on_success": {
+              "message": "UOM deleted.",
+              "refresh": "table"
+            }
+          }
+        },
+        "btn_edit_uom": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_uom",
+            "open_mode": "modal",
+            "parameters": {
+              "code": {
+                "type": "column",
+                "value": "code"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "code": {
+          "link": "",
+          "sort_order": 1,
+          "title": "UOM Code",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Name",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT code, name, active FROM uoms ORDER BY code"
+    }
+  },
+  "header": {
+    "title": "Units Of Measure"
+  },
+  "parameters": {},
+  "type": "Table"
+}

@@ -1,0 +1,18 @@
+{
+  "type": "warehouse_3d",
+  "header": {
+    "title": "Warehouse 3D"
+  },
+  "parameters": {
+    "location_id": {
+      "type": "string",
+      "default": null,
+      "description": "Optional location to select and focus in the warehouse."
+    }
+  },
+  "warehouse_3d": {
+    "source_page": "warehouse_3d_locations",
+    "edit_page": "edit_location_geometry",
+    "units": "m"
+  }
+}

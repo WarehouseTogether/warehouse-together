@@ -1,0 +1,117 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Bills of Materials"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT b.id,b.code,b.revision,b.product_id,p.description,b.output_quantity,b.base_uom_code,b.status,b.version FROM wms.boms b JOIN wms.products p ON p.id=b.product_id ORDER BY b.code,b.revision DESC",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 0
+        },
+        "code": {
+          "title": "Code",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "revision": {
+          "title": "Revision",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 2
+        },
+        "product_id": {
+          "title": "Product",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 3
+        },
+        "description": {
+          "title": "Description",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 4
+        },
+        "output_quantity": {
+          "title": "Output Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 5
+        },
+        "base_uom_code": {
+          "title": "Base Unit",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 6
+        },
+        "status": {
+          "title": "Status",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 7,
+          "display_type": "text"
+        },
+        "version": {
+          "title": "Version",
+          "link": "",
+          "visible": false,
+          "type": "int8",
+          "sort_order": 8
+        }
+      },
+      "buttons": {
+        "create": {
+          "title": "Create BOM",
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "bom_create",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "detail": {
+          "title": "BOM Details",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "bom_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "bom_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "lines": {
+          "title": "Components",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "bom_lines",
+            "open_mode": "direct",
+            "parameters": {
+              "bom_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

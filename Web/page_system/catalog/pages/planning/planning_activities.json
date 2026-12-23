@@ -1,0 +1,108 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT a.code,a.name,initcap(a.work_unit) work_unit,a.seconds_per_unit,round(3600/a.seconds_per_unit,1) units_per_hour,s.name required_skill,CASE a.operation WHEN 'PICK' THEN 'Picking' WHEN 'PACK' THEN 'Packing' END operation,CASE WHEN a.active THEN 'Yes' ELSE 'No' END active\n FROM wms.labour_activities a LEFT JOIN wms.labour_skills s ON s.code=a.required_skill_code ORDER BY a.name",
+      "columns": {
+        "code": {
+          "type": "text",
+          "visible": true,
+          "title": "Code",
+          "sort_order": 1
+        },
+        "name": {
+          "type": "text",
+          "visible": true,
+          "title": "Name",
+          "sort_order": 2
+        },
+        "work_unit": {
+          "type": "text",
+          "visible": true,
+          "title": "Work unit",
+          "sort_order": 3
+        },
+        "seconds_per_unit": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Seconds per unit",
+          "display_type": "number",
+          "sort_order": 4
+        },
+        "units_per_hour": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Units per hour",
+          "display_type": "number",
+          "decimal_places": 1,
+          "sort_order": 5
+        },
+        "required_skill": {
+          "type": "text",
+          "visible": true,
+          "title": "Skill needed",
+          "sort_order": 6
+        },
+        "operation": {
+          "type": "text",
+          "visible": true,
+          "title": "Counts as",
+          "sort_order": 7
+        },
+        "active": {
+          "type": "text",
+          "visible": true,
+          "title": "Active",
+          "sort_order": 8
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_activities_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add",
+          "link": {
+            "link_page": "planning_activities_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        },
+        "delete": {
+          "title": "Delete activity",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete the selected activity and its standard?",
+            "sql": "WITH removed AS (\n  DELETE FROM wms.labour_activities WHERE code = :code\n    AND :code NOT IN ('PICK','PACK')\n    AND NOT EXISTS (SELECT FROM wms.labour_workload_factors WHERE activity_code = :code)\n    AND NOT EXISTS (SELECT FROM wms.labour_shift_blocks WHERE activity_code = :code)\n    AND NOT EXISTS (SELECT FROM wms.user_activity_log WHERE activity_code = :code)\n  RETURNING 1\n)\nSELECT CASE WHEN EXISTS (SELECT FROM removed) THEN 'Activity deleted.'\nWHEN :code IN ('PICK','PACK') THEN wms.planning_refuse('Picking and packing are system activities used by WMS event logging.')\nWHEN NOT EXISTS (SELECT FROM wms.labour_activities WHERE code = :code) THEN 'This activity has already been deleted.'\nELSE wms.planning_refuse('This activity is used by a workload factor, shift assignment or activity record. You can mark it inactive.') END AS outcome",
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.outcome}"
+            }
+          },
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Activities and standards"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Group"
+  },
+  "parameters": {
+    "role_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Permission group"
+    }
+  },
+  "load_sql": "SELECT r.name, r.description, (r.name IN ('admin', 'superuser', 'operative', 'stock_control')) AS is_builtin FROM public.role AS r WHERE r.id = :role_id",
+  "form_structure": [
+    {
+      "type": "hidden",
+      "name": "is_builtin",
+      "autoPopulateColumn": "is_builtin"
+    },
+    {
+      "type": "text",
+      "name": "name",
+      "label": "Group Name",
+      "autoPopulateColumn": "name",
+      "required": true,
+      "disabled_when": {
+        "source": "form",
+        "field": "is_builtin",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "type": "text",
+      "name": "description",
+      "label": "Description",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save_group",
+      "name": "btn_save_group",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "operation": "users.update_group",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Group saved"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

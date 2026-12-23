@@ -1,0 +1,387 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Directed Move Rule"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Directed move rule code"
+    }
+  },
+  "load_sql": "SELECT r.code, COALESCE(r.description, '') AS description, r.subject_type,\n  r.subject_type AS saved_subject_type, r.timeout_ms, r.is_active, r.is_active AS saved_active, r.sql_query\nFROM engine.directed_move_rules r\nWHERE r.code = :code",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "saved_active",
+      "label": "Saved active",
+      "type": "hidden",
+      "autoPopulateColumn": "saved_active"
+    },
+    {
+      "name": "saved_subject_type",
+      "label": "Saved subject type",
+      "type": "hidden",
+      "autoPopulateColumn": "saved_subject_type"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "placeholder": "Find first empty reserve location",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "subject_type",
+      "label": "Subject Type",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "either",
+          "label": "Either (container or inventory)"
+        },
+        {
+          "value": "container",
+          "label": "Container only"
+        },
+        {
+          "value": "inventory",
+          "label": "Inventory only"
+        }
+      ],
+      "autoPopulateColumn": "subject_type"
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout (ms)",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "step": 1,
+      "autoPopulateColumn": "timeout_ms"
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "autoPopulateColumn": "is_active"
+    },
+    {
+      "type": "alert",
+      "name": "params_either",
+      "alertType": "info",
+      "visible_when": {
+        "source": "form",
+        "field": "subject_type",
+        "op": "eq",
+        "value": "either"
+      },
+      "text": "SQL parameters: :container_id (e.g. LPN-000123) and :inventory_id (e.g. 987654). The one not being moved is null."
+    },
+    {
+      "type": "alert",
+      "name": "params_container",
+      "alertType": "info",
+      "visible_when": {
+        "source": "form",
+        "field": "subject_type",
+        "op": "eq",
+        "value": "container"
+      },
+      "text": "SQL parameter: :container_id (e.g. LPN-000123)."
+    },
+    {
+      "type": "alert",
+      "name": "params_inventory",
+      "alertType": "info",
+      "visible_when": {
+        "source": "form",
+        "field": "subject_type",
+        "op": "eq",
+        "value": "inventory"
+      },
+      "text": "SQL parameter: :inventory_id (e.g. 987654)."
+    },
+    {
+      "type": "code",
+      "name": "sql_query",
+      "label": "SQL Query",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "placeholder": "SELECT l.id AS location_id FROM wms.locations l WHERE ... ORDER BY ...",
+      "autoPopulateColumn": "sql_query"
+    },
+    {
+      "type": "alert",
+      "name": "sql_help",
+      "alertType": "info",
+      "text": "SQL should return rows ordered by best choice first, with a location_id column."
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Update Rule",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "PATCH",
+          "url": "/api/engine/directed-move/rules/{code}",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          },
+          "json_mapping": {
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "subject_type": {
+              "type": "form_field",
+              "value": "subject_type"
+            },
+            "sql_query": {
+              "type": "form_field",
+              "value": "sql_query"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            },
+            "timeout_ms": {
+              "type": "form_field",
+              "value": "timeout_ms"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Directed move rule saved"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_deactivate",
+      "id": "btn_deactivate",
+      "variant": "danger",
+      "button_label": "Deactivate Rule",
+      "disabled_when": {
+        "source": "form",
+        "field": "saved_active",
+        "op": "ne",
+        "value": true
+      },
+      "disabled_reason": "Rule already inactive.",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "confirm": "Are you sure you want to deactivate this directed move rule?",
+        "request": {
+          "method": "DELETE",
+          "url": "/api/engine/directed-move/rules/{code}",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Directed move rule deactivated"
+        }
+      }
+    },
+    {
+      "type": "header",
+      "name": "hdr_test",
+      "label": "Test Rule"
+    },
+    {
+      "type": "alert",
+      "name": "test_help",
+      "alertType": "info",
+      "text": "Runs the saved rule and shows the proposed location and up to 4 other options. Save changes first."
+    },
+    {
+      "name": "test_with",
+      "label": "Test With",
+      "type": "select",
+      "defaultValue": "container",
+      "options": [
+        {
+          "value": "container",
+          "label": ":container_id"
+        },
+        {
+          "value": "inventory",
+          "label": ":inventory_id"
+        }
+      ],
+      "visible_when": {
+        "source": "form",
+        "field": "saved_subject_type",
+        "op": "eq",
+        "value": "either"
+      }
+    },
+    {
+      "name": "test_container_id",
+      "label": "Container ID",
+      "type": "text",
+      "placeholder": "LPN-000123",
+      "visible_when": {
+        "any": [
+          {
+            "source": "form",
+            "field": "saved_subject_type",
+            "op": "eq",
+            "value": "container"
+          },
+          {
+            "all": [
+              {
+                "source": "form",
+                "field": "saved_subject_type",
+                "op": "eq",
+                "value": "either"
+              },
+              {
+                "source": "form",
+                "field": "test_with",
+                "op": "eq",
+                "value": "container"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "test_inventory_id",
+      "label": "Inventory ID",
+      "type": "number",
+      "min": 1,
+      "step": 1,
+      "placeholder": "987654",
+      "visible_when": {
+        "any": [
+          {
+            "source": "form",
+            "field": "saved_subject_type",
+            "op": "eq",
+            "value": "inventory"
+          },
+          {
+            "all": [
+              {
+                "source": "form",
+                "field": "saved_subject_type",
+                "op": "eq",
+                "value": "either"
+              },
+              {
+                "source": "form",
+                "field": "test_with",
+                "op": "eq",
+                "value": "inventory"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_test",
+      "id": "btn_test",
+      "variant": "secondary",
+      "button_label": "Test Rule",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "sql": "SELECT\n  CAST(:code AS text) AS search_rule,\n  CASE WHEN CAST(:saved_subject_type AS text) = 'container'\n         OR (CAST(:saved_subject_type AS text) = 'either' AND COALESCE(CAST(:test_with AS text), 'container') = 'container')\n       THEN NULLIF(btrim(CAST(:test_container_id AS text)), '') END AS container_id,\n  CASE WHEN CAST(:saved_subject_type AS text) = 'inventory'\n         OR (CAST(:saved_subject_type AS text) = 'either' AND CAST(:test_with AS text) = 'inventory')\n       THEN CAST(NULLIF(btrim(CAST(:test_inventory_id AS text)), '') AS bigint) END AS inventory_id",
+        "input": {
+          "code": {
+            "type": "form_field",
+            "value": "code"
+          },
+          "saved_subject_type": {
+            "type": "form_field",
+            "value": "saved_subject_type"
+          },
+          "test_with": {
+            "type": "form_field",
+            "value": "test_with"
+          },
+          "test_container_id": {
+            "type": "form_field",
+            "value": "test_container_id"
+          },
+          "test_inventory_id": {
+            "type": "form_field",
+            "value": "test_inventory_id"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "url": "/api/directed-move/resolve",
+          "json_mapping": {
+            "searchRule": {
+              "type": "action_sql",
+              "value": "search_rule"
+            },
+            "container_id": {
+              "type": "action_sql",
+              "value": "container_id"
+            },
+            "inventory_id": {
+              "type": "action_sql",
+              "value": "inventory_id"
+            },
+            "allowMultiple": {
+              "type": "literal",
+              "value": true
+            },
+            "maxResults": {
+              "type": "literal",
+              "value": 5
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message_mode": "dialog",
+          "message": "Status: {result.data.status}\nProposed location: {result.data.location_id}\nAll options, best first: {result.data.location_ids}\nSubject: {result.data.subject_type} / {result.data.subject_id}\nElapsed: {result.data.elapsed_ms} ms",
+          "copy": "{result.data.location_id}"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

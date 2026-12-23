@@ -1,0 +1,146 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1772955910264": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "table_column",
+                "value": "product_id"
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "type": "default",
+                "value": ""
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Inventory"
+        }
+      },
+      "columns": {
+        "allocation_template_id": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Template ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "allocation_type": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Allocation Type",
+          "type": "text",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Created At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Queue ID",
+          "type": "int8",
+          "visible": true
+        },
+        "log": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Log",
+          "type": "text",
+          "visible": false
+        },
+        "orderline_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Order Line",
+          "type": "varchar",
+          "visible": true
+        },
+        "priority": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Priority",
+          "type": "int2",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Product Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "requested_quantity": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Requested Qty",
+          "type": "int4",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "UNPROCESSED": {
+              "label": "Queued",
+              "severity": "neutral"
+            },
+            "PROCESSING": {
+              "label": "Processing",
+              "severity": "info"
+            },
+            "COMPLETED": {
+              "label": "Completed",
+              "severity": "success"
+            },
+            "FAILED": {
+              "label": "Failed",
+              "severity": "danger"
+            },
+            "ERROR": {
+              "label": "Error",
+              "severity": "danger"
+            }
+          }
+        },
+        "to_location_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "To Location",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    aq.id,\n    aq.orderline_id,\n    aq.product_id,\n    p.description as product_description,\n    aq.requested_quantity,\n    aq.to_location_id,\n    aq.priority,\n    aq.status,\n    aq.allocation_type,\n    aq.allocation_template_id,\n    aq.created_at,\n    aq.log\nFROM allocation_queue aq\nLEFT JOIN products p ON aq.product_id = p.id\nORDER BY aq.priority DESC, aq.created_at ASC"
+    }
+  },
+  "header": {
+    "title": "Allocation Queue"
+  },
+  "parameters": {},
+  "type": "Table"
+}

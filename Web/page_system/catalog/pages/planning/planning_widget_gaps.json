@@ -1,0 +1,19 @@
+{
+  "type": "widget",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "widget": {
+    "kind": "table",
+    "sql": "SELECT coalesce(to_char(dispatch_by,'Dy DD Mon HH24:MI'),'Overdue') collection,round(pick_minutes_late+pack_minutes_late) late_minutes,CASE WHEN timing='OVERDUE' THEN coalesce('Clears by '||to_char(cleared_by,'Dy HH24:MI'),CASE WHEN pick_minutes+pack_minutes>0 THEN 'Not cleared by the last day shown' END) WHEN pick_minutes_late+pack_minutes_late<0.5 THEN NULL WHEN extra_pickers IS NULL THEN 'Too late to finish, whoever is added' ELSE wms.planning_help_text(extra_pickers,extra_packers,helped_from)||CASE WHEN earlier THEN ', including earlier late work' ELSE '' END END extra_people FROM (SELECT *,coalesce(bool_or(pick_minutes_late+pack_minutes_late>=0.5 OR timing='OVERDUE' AND pick_minutes+pack_minutes>=0.5) OVER (ORDER BY dispatch_by NULLS FIRST ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),false) earlier FROM wms.planning_deadlines(coalesce(CAST(:day AS date),current_date))) d WHERE timing='OVERDUE' OR timing='DUE' AND pick_minutes_late+pack_minutes_late>=0.5 ORDER BY dispatch_by NULLS FIRST LIMIT 8",
+    "link": "planning_deadlines",
+    "refresh": 60
+  },
+  "header": {
+    "title": "Collections at risk"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "header": {
+    "header_text": "Add one or more products to the selected order without leaving the page.",
+    "title": "Order Lines Workbench"
+  },
+  "parameters": {
+    "order_id": {
+      "default": "",
+      "description": "Order to manage",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "workbench",
+  "workbench": {
+    "form": {
+      "page": "add_orderline",
+      "parameters": {
+        "order_id": {
+          "type": "url_param",
+          "value": "order_id"
+        }
+      },
+      "title": "Add a Line"
+    },
+    "layout": {
+      "desktop": "rows",
+      "form_content_width": "full",
+      "form_width": "medium",
+      "section_style": "flat",
+      "show_section_headers": false
+    },
+    "validation": {
+      "child": "form",
+      "field": "txt_order_id",
+      "matches_parent_parameter": "order_id",
+      "message": "Order was not found or can no longer be changed.",
+      "source": "form_load"
+    },
+    "table": {
+      "page": "order_lines",
+      "parameters": {
+        "Order_ID": {
+          "type": "url_param",
+          "value": "order_id"
+        }
+      },
+      "show_actions": false,
+      "title": "Lines on this Order"
+    }
+  }
+}

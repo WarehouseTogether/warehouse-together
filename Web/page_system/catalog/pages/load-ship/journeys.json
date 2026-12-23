@@ -1,0 +1,176 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_journey": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_journey",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Create Journey"
+        },
+        "view_load_plan": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "journey_load_plan",
+            "open_mode": "new_page",
+            "parameters": {
+              "journey_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 1,
+          "title": "View Load Plan"
+        },
+        "edit_journey": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_journey",
+            "open_mode": "modal",
+            "parameters": {
+              "journey_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 2,
+          "title": "Edit"
+        },
+        "journey_action": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "journey_action",
+            "open_mode": "modal",
+            "parameters": {
+              "journey_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 3,
+          "title": "Change Status"
+        },
+        "loading_worksheet": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "journey_loading_worksheet",
+            "open_mode": "new_page",
+            "parameters": {
+              "journey_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 4,
+          "title": "Loading Worksheet"
+        }
+      },
+      "columns": {
+        "id": {
+          "sort_order": 0,
+          "title": "Journey ID",
+          "type": "text",
+          "visible": false
+        },
+        "reference": {
+          "sort_order": 1,
+          "title": "Journey",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "sort_order": 2,
+          "title": "Status",
+          "type": "text",
+          "visible": true
+        },
+        "planned_departure": {
+          "sort_order": 3,
+          "title": "Planned Departure",
+          "type": "timestamp",
+          "display_type": "datetime",
+          "visible": true
+        },
+        "carrier": {
+          "sort_order": 4,
+          "title": "Carrier",
+          "type": "text",
+          "visible": true
+        },
+        "vehicle_reference": {
+          "sort_order": 5,
+          "title": "Vehicle",
+          "type": "text",
+          "visible": true
+        },
+        "trailer_reference": {
+          "sort_order": 6,
+          "title": "Trailer",
+          "type": "text",
+          "visible": false
+        },
+        "dock_location_id": {
+          "sort_order": 7,
+          "title": "Dock",
+          "type": "text",
+          "visible": true
+        },
+        "dock_assignment_status": {
+          "sort_order": 8,
+          "title": "Dock Status",
+          "type": "text",
+          "visible": true
+        },
+        "shipment_count": {
+          "sort_order": 9,
+          "title": "Drops",
+          "type": "int8",
+          "visible": true
+        },
+        "planned_container_count": {
+          "sort_order": 10,
+          "title": "Planned Containers",
+          "type": "int8",
+          "visible": true
+        },
+        "loaded_container_count": {
+          "sort_order": 11,
+          "title": "Loaded",
+          "type": "int8",
+          "visible": true
+        },
+        "missing_container_count": {
+          "sort_order": 12,
+          "title": "Left to Load",
+          "type": "int8",
+          "visible": true
+        },
+        "version": {
+          "sort_order": 13,
+          "title": "Plan Version",
+          "type": "int4",
+          "visible": false
+        }
+      },
+      "sql": "WITH shipment_totals AS (\n    SELECT journey_id, COUNT(*) AS shipment_count\n    FROM outbound_shipments\n    WHERE journey_id IS NOT NULL\n    GROUP BY journey_id\n), planned AS (\n    SELECT s.journey_id, COUNT(c.id) AS planned_container_count\n    FROM outbound_shipments s\n    LEFT JOIN containers c\n      ON c.planned_outbound_shipment_id = s.id\n     AND c.parent_container_id IS NULL\n    WHERE s.journey_id IS NOT NULL\n    GROUP BY s.journey_id\n), loaded AS (\n    SELECT s.journey_id,\n           COUNT(DISTINCT COALESCE(l.root_container_id_snapshot, l.source_container_id_snapshot)) AS loaded_container_count\n    FROM outbound_shipments s\n    JOIN outbound_shipment_lines l ON l.outbound_shipment_id = s.id\n    WHERE s.journey_id IS NOT NULL\n      AND l.status IN ('OPEN', 'SHIPPED')\n    GROUP BY s.journey_id\n)\nSELECT j.id, j.reference, j.status, j.planned_departure,\n       COALESCE(j.carrier, '') AS carrier,\n       COALESCE(j.vehicle_reference, '') AS vehicle_reference,\n       COALESCE(j.trailer_reference, '') AS trailer_reference,\n       COALESCE(j.dock_location_id, '') AS dock_location_id,\n       j.dock_assignment_status,\n       COALESCE(st.shipment_count, 0) AS shipment_count,\n       COALESCE(p.planned_container_count, 0) AS planned_container_count,\n       COALESCE(l.loaded_container_count, 0) AS loaded_container_count,\n       GREATEST(COALESCE(p.planned_container_count, 0) - COALESCE(l.loaded_container_count, 0), 0) AS missing_container_count,\n       j.version\nFROM journeys j\nLEFT JOIN shipment_totals st ON st.journey_id = j.id\nLEFT JOIN planned p ON p.journey_id = j.id\nLEFT JOIN loaded l ON l.journey_id = j.id\nORDER BY j.planned_departure NULLS LAST, j.reference",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Plan journeys, assign docks, and control directed loading.",
+    "title": "Journeys"
+  },
+  "parameters": {}
+}

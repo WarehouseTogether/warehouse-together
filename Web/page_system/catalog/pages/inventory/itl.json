@@ -1,0 +1,195 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "application_name": {
+          "link": "",
+          "sort_order": 24,
+          "title": "Application",
+          "type": "varchar",
+          "visible": false
+        },
+        "change_source": {
+          "link": "",
+          "sort_order": 19,
+          "title": "Source",
+          "type": "varchar",
+          "visible": true
+        },
+        "change_type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Change Type",
+          "type": "varchar",
+          "visible": true
+        },
+        "changed_at": {
+          "link": "",
+          "sort_order": 21,
+          "title": "Changed At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "changed_by_username": {
+          "link": "",
+          "sort_order": 20,
+          "title": "Changed By",
+          "type": "varchar",
+          "visible": true
+        },
+        "db_username": {
+          "link": "",
+          "sort_order": 23,
+          "title": "DB User",
+          "type": "varchar",
+          "visible": false
+        },
+        "event_type": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Event Type",
+          "type": "varchar",
+          "visible": true
+        },
+        "from_container_id": {
+          "link": "",
+          "sort_order": 17,
+          "title": "From Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "from_location_id": {
+          "link": "",
+          "sort_order": 10,
+          "title": "From Location",
+          "type": "varchar",
+          "visible": true
+        },
+        "from_product_description": {
+          "link": "",
+          "sort_order": 7,
+          "title": "From Product Desc",
+          "type": "text",
+          "visible": false
+        },
+        "from_product_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "From Product",
+          "type": "text",
+          "visible": true
+        },
+        "from_quantity": {
+          "link": "",
+          "sort_order": 12,
+          "title": "From Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "from_receipt_id": {
+          "link": "",
+          "sort_order": 15,
+          "title": "From Receipt",
+          "type": "text",
+          "visible": false
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Log ID",
+          "type": "int8",
+          "visible": true
+        },
+        "inventory_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Inventory ID",
+          "type": "int8",
+          "visible": true
+        },
+        "quantity_change": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Qty Change",
+          "type": "int8",
+          "visible": true
+        },
+        "reason_code": {
+          "link": "",
+          "sort_order": 22,
+          "title": "Reason Code",
+          "type": "varchar",
+          "visible": true
+        },
+        "to_container_id": {
+          "link": "",
+          "sort_order": 18,
+          "title": "To Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "to_location_id": {
+          "link": "",
+          "sort_order": 11,
+          "title": "To Location",
+          "type": "varchar",
+          "visible": true
+        },
+        "to_product_description": {
+          "link": "",
+          "sort_order": 9,
+          "title": "To Product Desc",
+          "type": "text",
+          "visible": false
+        },
+        "to_product_id": {
+          "link": "",
+          "sort_order": 8,
+          "title": "To Product",
+          "type": "text",
+          "visible": true
+        },
+        "to_quantity": {
+          "link": "",
+          "sort_order": 13,
+          "title": "To Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "to_receipt_id": {
+          "link": "",
+          "sort_order": 16,
+          "title": "To Receipt",
+          "type": "text",
+          "visible": false
+        },
+        "transaction_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Transaction ID",
+          "type": "int8",
+          "visible": false
+        },
+        "from_condition_code": {
+          "title": "From Condition Code",
+          "type": "text",
+          "visible": true,
+          "sort_order": 50
+        },
+        "to_condition_code": {
+          "title": "To Condition Code",
+          "type": "text",
+          "visible": true,
+          "sort_order": 51
+        }
+      },
+      "sql": "SELECT old_row->>'condition_code' AS from_condition_code, new_row->>'condition_code' AS to_condition_code,  \n    itl.id,\n    itl.transaction_id,\n    itl.changed_at,\n    itl.event_type,\n    itl.inventory_id,\n    itl.change_type,\n    itl.reason_code,\n    itl.changed_by_username,\n    itl.change_source,\n    itl.from_product_id,\n    p_from.description as from_product_description,\n    itl.to_product_id,\n    p_to.description as to_product_description,\n    itl.from_location_id,\n    itl.to_location_id,\n    itl.from_container_id,\n    itl.to_container_id,\n    itl.from_receipt_id,\n    itl.to_receipt_id,\n    itl.from_quantity,\n    itl.quantity_change,\n    itl.to_quantity,\n    itl.db_username,\n    itl.application_name\nFROM inventory_transaction_log itl\nLEFT JOIN products p_from ON itl.from_product_id = p_from.id\nLEFT JOIN products p_to ON itl.to_product_id = p_to.id\nORDER BY itl.changed_at DESC\nLIMIT 1000"
+    }
+  },
+  "header": {
+    "title": "Inventory Transaction Log"
+  },
+  "parameters": {},
+  "type": "Table"
+}

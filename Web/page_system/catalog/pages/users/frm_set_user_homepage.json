@@ -1,0 +1,63 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "label": "Text",
+      "name": "txt_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "email",
+      "label": "Email",
+      "name": "text_1759687707658",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "default_page",
+      "label": "Text",
+      "name": "txt_homepage",
+      "type": "text"
+    },
+    {
+      "button_label": "Submit",
+      "id": "action_1759687822758",
+      "label": "Button",
+      "name": "button_1759687822758",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE \"user\"\nSET default_page = :txt_homepage\nWHERE id = :txt_id",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Set User Homepage"
+  },
+  "load_sql": "SELECT u.*\nFROM \"user\" AS u\nWHERE CAST(u.id AS TEXT) LIKE :user_id\nORDER BY u.id",
+  "parameters": {
+    "user_id": {
+      "default": "%",
+      "description": "User ID",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

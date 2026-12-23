@@ -1,0 +1,93 @@
+{
+  "form_structure": [
+    {
+      "alertType": "info",
+      "defaultValue": "",
+      "label": "",
+      "name": "return_guidance",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "Create an expected customer return, then add the products and authorised quantities.",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "defaultValue": "",
+      "label": "Owner",
+      "lookup_source": "owners_active",
+      "name": "owner_id",
+      "placeholder": "Select an owner",
+      "readOnly": false,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "return_id",
+      "defaultValue": "",
+      "label": "RMA Number",
+      "name": "txt_return_id",
+      "placeholder": "Generated RMA number",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "expected_arrival_date",
+      "defaultValue": "",
+      "label": "Expected Arrival",
+      "name": "expected_arrival_date",
+      "placeholder": "Optional",
+      "readOnly": false,
+      "required": false,
+      "type": "date"
+    },
+    {
+      "button_label": "Create Return",
+      "defaultValue": "",
+      "id": "action_create_return",
+      "label": "",
+      "name": "button_create_return",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nDECLARE\n    normalized_return_id text := NULLIF(BTRIM(:txt_return_id), '');\nBEGIN\n    IF normalized_return_id IS NULL THEN\n        RAISE EXCEPTION 'An RMA number could not be generated. Check that ReturnOrderID is configured.';\n    END IF;\n\n    IF NOT EXISTS (\n        SELECT 1 FROM owners WHERE id = :owner_id AND active IS TRUE\n    ) THEN\n        RAISE EXCEPTION 'The selected owner was not found or is inactive.';\n    END IF;\n\n    IF EXISTS (SELECT 1 FROM inbound_orders WHERE id = normalized_return_id) THEN\n        RAISE EXCEPTION 'RMA % already exists.', normalized_return_id;\n    END IF;\n\n    INSERT INTO inbound_orders (\n        id, owner_id, type, status, expected_arrival_date, creation_date\n    ) VALUES (\n        normalized_return_id,\n        :owner_id,\n        'CUSTOMER_RETURN',\n        'OPEN',\n        NULLIF(:expected_arrival_date, '')::timestamptz,\n        CURRENT_TIMESTAMP\n    );\nEND $$",
+        "selection": "none",
+        "input": {},
+        "confirm": "Create this return and continue to its expected products?",
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "return_lines_workbench",
+            "params": {
+              "return_id": {
+                "type": "form_field",
+                "value": "txt_return_id"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Authorise an expected customer return before goods arrive.",
+    "title": "Create Return"
+  },
+  "load_sql": "WITH return_sequence AS (\n    SELECT\n        sr.prefix,\n        sr.suffix,\n        sr.pad_width,\n        sr.pad_char,\n        nextval(format('%I.%I', sr.db_schema, sr.db_sequence_name)::regclass) AS next_value\n    FROM engine.sequence_registry sr\n    WHERE sr.code = 'ReturnOrderID'\n      AND sr.is_active IS TRUE\n)\nSELECT\n    (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(id) ELSE NULL END FROM owners WHERE active IS TRUE) AS owner_id,\n    (SELECT\n        prefix ||\n        CASE\n            WHEN pad_width > 0 THEN lpad(next_value::text, pad_width, pad_char)\n            ELSE next_value::text\n        END ||\n        suffix\n     FROM return_sequence) AS return_id,\n    NULL::date AS expected_arrival_date",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

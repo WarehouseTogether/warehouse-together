@@ -1,0 +1,174 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Email",
+    "header_text": "The mail server used to send password reset links."
+  },
+  "parameters": {},
+  "load_sql": "SELECT s.v->>'host' AS host, COALESCE(s.v->>'port', '587') AS port, COALESCE(s.v->>'security', 'STARTTLS') AS security, s.v->>'username' AS username, COALESCE(s.v->>'from_name', 'Warehouse Together') AS from_name, s.v->>'from_address' AS from_address, CASE WHEN s.v IS NULL THEN 'Off. Users cannot reset their own passwords until this is set up.' WHEN p.value IS NOT NULL THEN 'Last email was not sent. ' || p.value ELSE 'On' END AS status, CASE WHEN s.v IS NULL THEN '' ELSE 'yes' END AS is_on, (SELECT email FROM public.\"user\" WHERE id = :current_user_id) AS test_to FROM (SELECT 1) one LEFT JOIN (SELECT value::jsonb v FROM engine.global_settings WHERE key = 'email_settings') s ON true LEFT JOIN (SELECT value FROM engine.global_settings WHERE key = 'email_last_problem') p ON true",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "status",
+      "label": "Status",
+      "autoPopulateColumn": "status",
+      "readOnly": true
+    },
+    {
+      "type": "hidden",
+      "name": "is_on",
+      "label": "Is on",
+      "autoPopulateColumn": "is_on"
+    },
+    {
+      "type": "text",
+      "name": "host",
+      "label": "Mail server",
+      "required": true,
+      "placeholder": "smtp.example.com",
+      "autoPopulateColumn": "host",
+      "help": "Your email provider calls this the SMTP server."
+    },
+    {
+      "type": "select",
+      "name": "security",
+      "label": "Connection",
+      "required": true,
+      "autoPopulateColumn": "security",
+      "options": [
+        {
+          "value": "STARTTLS",
+          "label": "Encrypted, STARTTLS (usually port 587)"
+        },
+        {
+          "value": "SSL",
+          "label": "Encrypted, SSL/TLS (usually port 465)"
+        },
+        {
+          "value": "NONE",
+          "label": "Not encrypted (a mail server on your own network)"
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "name": "port",
+      "label": "Port",
+      "required": true,
+      "min": 1,
+      "max": 65535,
+      "autoPopulateColumn": "port"
+    },
+    {
+      "type": "text",
+      "name": "username",
+      "label": "User name",
+      "autoPopulateColumn": "username",
+      "help": "Leave blank if the mail server does not ask for one.",
+      "visible_when": {
+        "source": "form",
+        "field": "security",
+        "op": "ne",
+        "value": "NONE"
+      }
+    },
+    {
+      "type": "password",
+      "name": "password",
+      "label": "Password",
+      "help": "Leave blank to keep the saved password. Some services need an app password here.",
+      "visible_when": {
+        "source": "form",
+        "field": "security",
+        "op": "ne",
+        "value": "NONE"
+      }
+    },
+    {
+      "type": "text",
+      "name": "from_address",
+      "label": "Send from",
+      "required": true,
+      "placeholder": "warehouse@example.com",
+      "autoPopulateColumn": "from_address"
+    },
+    {
+      "type": "text",
+      "name": "from_name",
+      "label": "Sender name",
+      "autoPopulateColumn": "from_name"
+    },
+    {
+      "type": "text",
+      "name": "test_to",
+      "label": "Send the test to",
+      "autoPopulateColumn": "test_to"
+    },
+    {
+      "button_label": "Send test and save",
+      "id": "btn_test_email",
+      "name": "btn_test_email",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "operation": "email.test_and_save",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page",
+          "message": "Saved. Test email sent to {result.to}. Check that it arrived."
+        }
+      }
+    },
+    {
+      "button_label": "Save without testing",
+      "id": "btn_save_email",
+      "name": "btn_save_email",
+      "type": "button",
+      "colour": "#64748b",
+      "action": {
+        "type": "operation",
+        "operation": "email.save",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page",
+          "message": "Email settings saved"
+        }
+      }
+    },
+    {
+      "button_label": "Turn off",
+      "id": "btn_email_off",
+      "name": "btn_email_off",
+      "type": "button",
+      "colour": "#dc2626",
+      "action": {
+        "type": "operation",
+        "operation": "email.turn_off",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page",
+          "message": "Email is off"
+        },
+        "confirm": "Turn off email and forget these settings, including the password? Users will not be able to reset their own passwords."
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "is_on",
+        "op": "eq",
+        "value": "yes"
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "type": "timeline",
+  "parameters": {
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 1
+    }
+  },
+  "timeline": {
+    "lanes_sql": "SELECT u.id,wms.planning_name(u.id)||CASE WHEN u.active THEN '' ELSE ' (left)' END title,coalesce(t.name,'No team') group_title FROM public.\"user\" u LEFT JOIN wms.labour_teams t ON t.id=u.team_id\n WHERE (coalesce(:team,'')='' OR u.team_id=:team) AND (u.active AND (u.team_id IS NOT NULL OR EXISTS (SELECT FROM wms.user_shift_patterns a WHERE a.user_id=u.id AND a.effective_from<CAST(:range_end AS timestamptz)::date AND coalesce(a.effective_until,'infinity'::date)>=CAST(:range_start AS timestamptz)::date)) OR EXISTS (SELECT FROM wms.labour_absences a WHERE a.user_id=u.id AND a.status<>'CANCELLED' AND a.starts_at<:range_end AND a.ends_at>:range_start) OR EXISTS(SELECT FROM wms.labour_shifts s WHERE s.user_id=u.id AND s.status<>'CANCELLED' AND s.starts_at<:range_end AND s.ends_at>:range_start)) ORDER BY t.name NULLS LAST,title",
+    "items_sql": "SELECT s.id::text id,s.id::text record_id,s.user_id lane_id,s.starts_at start_at,s.ends_at end_at,coalesce(work.names,'Nothing assigned') title,\n CASE WHEN s.status='PLANNED' THEN 'Planned' END subtitle,s.status,false locked,NULL::text link_page,s.xmin::text version\n FROM wms.labour_shifts s JOIN public.\"user\" u ON u.id=s.user_id\n LEFT JOIN LATERAL (SELECT string_agg(name,', ' ORDER BY first_start) names FROM (SELECT a.name,min(b.starts_at) first_start FROM wms.labour_shift_blocks b JOIN wms.labour_activities a ON a.code=b.activity_code WHERE b.shift_id=s.id GROUP BY a.name) n) work ON true\n WHERE s.starts_at<:range_end AND s.ends_at>:range_start AND s.status<>'CANCELLED' AND (coalesce(:team,'')='' OR u.team_id=:team)\n UNION ALL SELECT 'absence:'||x.id||':'||d::date,x.id::text,x.user_id,greatest(x.starts_at,d::date::timestamptz),least(x.ends_at,(d::date+1)::timestamptz),\n r.description,CASE WHEN x.status='REQUESTED' THEN 'Requested' END,x.status,true,'planning_absences_edit',NULL\n FROM wms.labour_absences x JOIN public.\"user\" u ON u.id=x.user_id JOIN wms.reason_codes r ON r.code=x.reason_code\n CROSS JOIN LATERAL generate_series(greatest(x.starts_at,CAST(:range_start AS timestamptz))::date::timestamp,least(x.ends_at,CAST(:range_end AS timestamptz))::date::timestamp,interval '1 day') d\n WHERE x.status<>'CANCELLED' AND x.starts_at<:range_end AND x.ends_at>:range_start AND x.starts_at<(d::date+1)::timestamptz AND x.ends_at>d::date::timestamptz AND (coalesce(:team,'')='' OR u.team_id=:team)",
+    "status_values": {
+      "PLANNED": {
+        "label": "Planned",
+        "severity": "info"
+      },
+      "CONFIRMED": {
+        "label": "Confirmed",
+        "severity": "success"
+      },
+      "APPROVED": {
+        "label": "Off",
+        "severity": "neutral"
+      },
+      "REQUESTED": {
+        "label": "Leave requested",
+        "severity": "warning"
+      }
+    },
+    "day_start": "00:00",
+    "day_end": "24:00",
+    "lane_heading": "Employee",
+    "default_view": "week",
+    "item_link": {
+      "link_page": "planning_shifts_edit",
+      "open_mode": "modal",
+      "parameters": {
+        "p_id": {
+          "type": "table_column",
+          "value": "record_id"
+        }
+      }
+    },
+    "create_link": {
+      "link_page": "planning_shifts_new",
+      "open_mode": "modal",
+      "parameters": {
+        "employee": {
+          "type": "table_column",
+          "value": "lane_id"
+        },
+        "start": {
+          "type": "table_column",
+          "value": "start_local"
+        },
+        "end": {
+          "type": "table_column",
+          "value": "end_local"
+        }
+      }
+    },
+    "move_action": {
+      "type": "sql",
+      "sql": "SELECT wms.planning_change_shift(CAST(:id AS bigint),:version,CAST(:lane_id AS integer),CAST(:start_at AS timestamptz),CAST(:end_at AS timestamptz))",
+      "on_success": {
+        "message": "Shift updated"
+      }
+    },
+    "buttons": {
+      "build": {
+        "title": "Build rota",
+        "link": {
+          "link_page": "planning_build",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "team": {
+              "type": "url_param",
+              "value": "team"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 1
+      },
+      "copy": {
+        "title": "Copy week",
+        "link": {
+          "link_page": "planning_copy_week",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "team": {
+              "type": "url_param",
+              "value": "team"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 2
+      },
+      "confirm": {
+        "title": "Confirm week",
+        "display_mode": "ALWAYS",
+        "action": {
+          "type": "sql",
+          "selection": "single",
+          "input": {},
+          "confirm": "Confirm every planned shift in the week and team shown?",
+          "sql": "WITH chosen AS (\n SELECT s.id,EXISTS(SELECT FROM wms.labour_absences x WHERE x.user_id=s.user_id AND x.status='APPROVED' AND x.starts_at<s.ends_at AND x.ends_at>s.starts_at) off\n FROM wms.labour_shifts s JOIN public.\"user\" u ON u.id=s.user_id WHERE s.status='PLANNED' AND (coalesce(:team,'')='' OR u.team_id=:team)\n AND s.starts_at>=date_trunc('week',CAST(:date AS date)::timestamp)::timestamptz AND s.starts_at<(date_trunc('week',CAST(:date AS date)::timestamp)+interval '7 days')::timestamptz\n ), done AS (UPDATE wms.labour_shifts s SET status='CONFIRMED' FROM chosen c WHERE c.id=s.id AND NOT c.off RETURNING s.id)\n SELECT CASE (SELECT count(*) FROM done) WHEN 0 THEN 'There are no planned shifts to confirm in this week.' WHEN 1 THEN '1 shift confirmed.' ELSE (SELECT count(*) FROM done)||' shifts confirmed.' END\n ||CASE WHEN count(*)>0 THEN ' '||count(*)||' left planned because the person is off. See Rota checks.' ELSE '' END outcome FROM chosen WHERE off",
+          "on_success": {
+            "message": "{result.outcome}"
+          }
+        },
+        "sort_order": 4
+      },
+      "shift": {
+        "title": "Add shift",
+        "link": {
+          "link_page": "planning_shifts_new",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "employee": {
+              "type": "table_column",
+              "value": "lane_id"
+            },
+            "start": {
+              "type": "table_column",
+              "value": "start_local"
+            },
+            "end": {
+              "type": "table_column",
+              "value": "end_local"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 5
+      },
+      "absence": {
+        "title": "Add absence",
+        "link": {
+          "link_page": "planning_absences_new",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "employee": {
+              "type": "table_column",
+              "value": "lane_id"
+            },
+            "start": {
+              "type": "table_column",
+              "value": "start_local"
+            },
+            "end": {
+              "type": "table_column",
+              "value": "end_local"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 6
+      },
+      "clear": {
+        "title": "Remove shifts",
+        "link": {
+          "link_page": "planning_clear",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "team": {
+              "type": "url_param",
+              "value": "team"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 3
+      },
+      "generate": {
+        "title": "Generate shifts",
+        "link": {
+          "link_page": "planning_generate_shifts",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "team": {
+              "type": "url_param",
+              "value": "team"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 0
+      }
+    }
+  },
+  "header": {
+    "title": "Employee rota"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Location Geometry",
+    "header_text": "Enter measurements in metres. X and Y locate the minimum corner on the floor; Z is elevation. Length follows X, width follows Y and height follows Z. Leave unknown values blank; all six are needed for the 3D view."
+  },
+  "parameters": {
+    "location_id": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT id, x, y, z, length, width, height FROM wms.locations WHERE id = :location_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 3,
+      "xl": 3
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "id",
+      "label": "Location",
+      "readOnly": true,
+      "autoPopulateColumn": "id",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "type": "number",
+      "name": "x",
+      "label": "X (m)",
+      "autoPopulateColumn": "x",
+      "step": 0.001
+    },
+    {
+      "type": "number",
+      "name": "y",
+      "label": "Y (m)",
+      "autoPopulateColumn": "y",
+      "step": 0.001
+    },
+    {
+      "type": "number",
+      "name": "z",
+      "label": "Z (m)",
+      "autoPopulateColumn": "z",
+      "step": 0.001
+    },
+    {
+      "type": "number",
+      "name": "length",
+      "label": "Length (m)",
+      "autoPopulateColumn": "length",
+      "step": 0.001,
+      "min": 0.001
+    },
+    {
+      "type": "number",
+      "name": "width",
+      "label": "Width (m)",
+      "autoPopulateColumn": "width",
+      "step": 0.001,
+      "min": 0.001
+    },
+    {
+      "type": "number",
+      "name": "height",
+      "label": "Height (m)",
+      "autoPopulateColumn": "height",
+      "step": 0.001,
+      "min": 0.001
+    },
+    {
+      "type": "button",
+      "name": "save_geometry",
+      "id": "save_geometry",
+      "button_label": "Save Geometry",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE wms.locations SET x = CAST(NULLIF(CAST(:x AS text), '') AS numeric), y = CAST(NULLIF(CAST(:y AS text), '') AS numeric), z = CAST(NULLIF(CAST(:z AS text), '') AS numeric), length = CAST(NULLIF(CAST(:length AS text), '') AS numeric), width = CAST(NULLIF(CAST(:width AS text), '') AS numeric), height = CAST(NULLIF(CAST(:height AS text), '') AS numeric) WHERE id = :location_id",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ]
+}

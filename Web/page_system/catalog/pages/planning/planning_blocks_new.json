@@ -1,0 +1,127 @@
+{
+  "type": "Form",
+  "parameters": {
+    "employee": {
+      "type": "string",
+      "default": ""
+    },
+    "start": {
+      "type": "string",
+      "default": ""
+    },
+    "end": {
+      "type": "string",
+      "default": ""
+    },
+    "activity": {
+      "type": "string",
+      "default": ""
+    },
+    "day": {
+      "type": "date",
+      "default": "today"
+    }
+  },
+  "load_sql": "SELECT CASE WHEN :employee<>'' THEN jsonb_build_array(CAST(:employee AS text))::text END employees,coalesce(nullif(:start,''),to_char(s.starts_at,'YYYY-MM-DD\"T\"HH24:MI')) starts_at,coalesce(nullif(:end,''),to_char(s.ends_at,'YYYY-MM-DD\"T\"HH24:MI')) ends_at,nullif(:activity,'') activity_code\n FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT starts_at,ends_at FROM wms.labour_shifts WHERE status<>'CANCELLED' AND starts_at>=coalesce(CAST(:day AS date),current_date)::timestamptz AND starts_at<(coalesce(CAST(:day AS date),current_date)+1)::timestamptz\n  AND (:employee='' OR user_id=CAST(nullif(:employee,'') AS integer)) ORDER BY starts_at LIMIT 1) s ON true",
+  "form_structure": [
+    {
+      "name": "employees",
+      "label": "Employees",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "employees",
+      "multiple": true,
+      "help": "Choose everyone doing the same thing at the same time."
+    },
+    {
+      "name": "starts_at",
+      "label": "Starts",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "starts_at"
+    },
+    {
+      "name": "ends_at",
+      "label": "Ends",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "ends_at"
+    },
+    {
+      "name": "kind",
+      "label": "Type",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "ACTIVITY",
+          "label": "Activity"
+        },
+        {
+          "value": "PAID_BREAK",
+          "label": "Paid break"
+        },
+        {
+          "value": "UNPAID_BREAK",
+          "label": "Unpaid break"
+        },
+        {
+          "value": "CLEAR",
+          "label": "Clear (nothing assigned)"
+        }
+      ],
+      "defaultValue": "ACTIVITY"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_activities",
+      "visible_when": {
+        "source": "form",
+        "field": "kind",
+        "op": "eq",
+        "value": "ACTIVITY"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "kind",
+        "op": "eq",
+        "value": "ACTIVITY"
+      },
+      "autoPopulateColumn": "activity_code",
+      "defaultValue": ""
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT CASE count(*) WHEN 1 THEN 'Saved' ELSE 'Saved for '||count(*)||' people' END outcome FROM (SELECT wms.planning_assign(id,CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),:kind,NULLIF(CAST(:activity_code AS text),'')) FROM (SELECT DISTINCT unnest(CAST(:employees AS integer[])) id) people ORDER BY id) saved",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Assign work or break"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

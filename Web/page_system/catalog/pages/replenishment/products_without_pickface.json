@@ -1,0 +1,88 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "product_id": {
+          "title": "Product ID",
+          "link": {
+            "link_page": "",
+            "parameters": {}
+          },
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "description": {
+          "title": "Description",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 2
+        },
+        "total_inventory": {
+          "title": "Total Inventory",
+          "link": "",
+          "visible": true,
+          "type": "numeric",
+          "sort_order": 3
+        },
+        "unfulfilled_quantity": {
+          "title": "Unfulfilled Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 4
+        },
+        "total_ordered": {
+          "title": "Total Ordered",
+          "link": "",
+          "visible": false,
+          "type": "int8",
+          "sort_order": 5
+        },
+        "total_fulfilled": {
+          "title": "Total Fulfilled",
+          "link": "",
+          "visible": false,
+          "type": "int8",
+          "sort_order": 6
+        },
+        "view_inventory_link": {
+          "title": "View Inventory",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "modal",
+            "parameters": {
+              "Item_ID": {
+                "type": "table_column",
+                "value": "product_id"
+              },
+              "Location_ID": {
+                "type": "default",
+                "value": ""
+              },
+              "container": {
+                "type": "default",
+                "value": ""
+              },
+              "product_id": {
+                "type": "default",
+                "value": ""
+              }
+            }
+          },
+          "visible": true,
+          "type": "text",
+          "sort_order": 7
+        }
+      },
+      "sql": "WITH stock AS (\n    SELECT product_id, SUM(quantity) AS total_inventory\n    FROM inventory\n    GROUP BY product_id\n), demand AS (\n    SELECT ol.product_id,\n           SUM(ol.ordered_quantity) AS total_ordered,\n           SUM(CASE WHEN o.status IN ('ALLOCATED', 'PICKING', 'PICKED', 'PACKING', 'PACKED', 'SHIPPED')\n                    THEN ol.fulfilment_quantity ELSE 0 END) AS total_fulfilled,\n           SUM(CASE WHEN o.status NOT IN ('ALLOCATED', 'PICKING', 'PICKED', 'PACKING', 'PACKED', 'SHIPPED', 'CANCELLED')\n                         AND o.cancelled_at IS NULL\n                    THEN ol.fulfilment_quantity ELSE 0 END) AS unfulfilled_quantity\n    FROM orderlines ol\n    JOIN orders o ON o.id = ol.order_id\n    GROUP BY ol.product_id\n), pickface_products AS (\n    SELECT DISTINCT i.product_id\n    FROM inventory i\n    JOIN locations l ON l.id = i.location_id\n    JOIN location_types lt ON lt.id = l.location_type_id\n    WHERE lt.pick_from = true\n)\nSELECT p.id AS product_id, p.description,\n       stock.total_inventory,\n       COALESCE(demand.total_ordered, 0) AS total_ordered,\n       COALESCE(demand.total_fulfilled, 0) AS total_fulfilled,\n       COALESCE(demand.unfulfilled_quantity, 0) AS unfulfilled_quantity,\n       'View Inventory' AS view_inventory_link\nFROM products p\nJOIN stock ON stock.product_id = p.id\nLEFT JOIN demand ON demand.product_id = p.id\nLEFT JOIN pickface_products pp ON pp.product_id = p.id\nWHERE pp.product_id IS NULL AND stock.total_inventory > 0\nORDER BY unfulfilled_quantity DESC, p.id"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Products without Pickface"
+  },
+  "type": "Table"
+}

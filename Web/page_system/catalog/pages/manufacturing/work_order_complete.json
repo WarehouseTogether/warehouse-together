@@ -1,0 +1,168 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Record Work Order Completion"
+  },
+  "form_structure": [
+    {
+      "name": "order_id",
+      "label": "Work Order",
+      "type": "text",
+      "autoPopulateColumn": "order_id",
+      "readOnly": true
+    },
+    {
+      "name": "expected_version",
+      "label": "Version",
+      "type": "hidden",
+      "autoPopulateColumn": "expected_version"
+    },
+    {
+      "name": "request_id",
+      "label": "Submission Reference",
+      "type": "hidden",
+      "autoPopulateColumn": "request_id"
+    },
+    {
+      "name": "product_id",
+      "label": "Finished Product",
+      "type": "text",
+      "autoPopulateColumn": "product_id",
+      "readOnly": true
+    },
+    {
+      "name": "location_id",
+      "label": "Kitting Location",
+      "type": "text",
+      "autoPopulateColumn": "location_id",
+      "readOnly": true
+    },
+    {
+      "name": "remaining_quantity",
+      "label": "Remaining Quantity",
+      "type": "number",
+      "autoPopulateColumn": "remaining_quantity",
+      "readOnly": true
+    },
+    {
+      "name": "quantity",
+      "label": "Quantity Completed (base units)",
+      "type": "number",
+      "autoPopulateColumn": "quantity",
+      "required": true
+    },
+    {
+      "name": "output_container_id",
+      "label": "Output Container (optional)",
+      "type": "text",
+      "autoPopulateColumn": "output_container_id"
+    },
+    {
+      "name": "lot_code",
+      "label": "Finished Lot",
+      "type": "text",
+      "autoPopulateColumn": "lot_code",
+      "required_when": {
+        "source": "form",
+        "field": "lot_tracked",
+        "op": "eq",
+        "value": true
+      }
+    },
+    {
+      "name": "lot_tracked",
+      "label": "Lot Tracked",
+      "type": "hidden",
+      "autoPopulateColumn": "lot_tracked"
+    },
+    {
+      "name": "expiry_date",
+      "label": "Expiry Date (defaults to earliest component expiry)",
+      "type": "date",
+      "autoPopulateColumn": "expiry_date"
+    },
+    {
+      "type": "alert",
+      "name": "guide",
+      "alertType": "info",
+      "text": "Move components into the kitting location using the normal move process first. Recording completion consumes the required components and creates finished stock here."
+    },
+    {
+      "type": "button",
+      "name": "complete",
+      "id": "complete",
+      "button_label": "Record Completion",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/work-orders/{order_id}/completions",
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "order_id"
+            }
+          },
+          "json_mapping": {
+            "request_id": {
+              "type": "form_field",
+              "value": "request_id"
+            },
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "quantity": {
+              "type": "form_field",
+              "value": "quantity"
+            },
+            "output_container_id": {
+              "type": "form_field",
+              "value": "output_container_id"
+            },
+            "lot_code": {
+              "type": "form_field",
+              "value": "lot_code"
+            },
+            "expiry_date": {
+              "type": "form_field",
+              "value": "expiry_date"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "work_order_completions",
+            "params": {
+              "order_id": {
+                "type": "form_field",
+                "value": "order_id"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT w.id AS order_id,w.version AS expected_version,gen_random_uuid()::text AS request_id,b.product_id,w.location_id,p.lot_tracked,w.quantity-COALESCE((SELECT SUM(c.quantity) FROM wms.work_order_completions c WHERE c.work_order_id=w.id),0) AS remaining_quantity FROM wms.work_orders w JOIN wms.boms b ON b.id=w.bom_id JOIN wms.products p ON p.id=b.product_id WHERE w.id=:order_id AND w.status IN ('RELEASED','IN_PROGRESS')",
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

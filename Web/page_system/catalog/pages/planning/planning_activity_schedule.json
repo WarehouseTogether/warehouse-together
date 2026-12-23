@@ -1,0 +1,149 @@
+{
+  "type": "timeline",
+  "parameters": {
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 1
+    }
+  },
+  "timeline": {
+    "lanes_sql": "SELECT u.id,wms.planning_name(u.id)||CASE WHEN u.active THEN '' ELSE ' (left)' END title,coalesce(t.name,'No team') group_title FROM public.\"user\" u LEFT JOIN wms.labour_teams t ON t.id=u.team_id\n WHERE (coalesce(:team,'')='' OR u.team_id=:team) AND (EXISTS(SELECT FROM wms.labour_shifts s WHERE s.user_id=u.id AND s.status<>'CANCELLED' AND s.starts_at<:range_end AND s.ends_at>:range_start)\n OR u.active AND EXISTS(SELECT FROM wms.labour_absences x WHERE x.user_id=u.id AND x.status<>'CANCELLED' AND x.starts_at<:range_end AND x.ends_at>:range_start)) ORDER BY t.name NULLS LAST,title",
+    "items_sql": "WITH shifts AS (SELECT s.* FROM wms.labour_shifts s JOIN public.\"user\" u ON u.id=s.user_id WHERE s.status<>'CANCELLED' AND s.starts_at<:range_end AND s.ends_at>:range_start AND (coalesce(:team,'')='' OR u.team_id=:team))\n SELECT 'block:'||b.id id,b.id::text record_id,s.user_id lane_id,b.starts_at start_at,b.ends_at end_at,coalesce(a.name,CASE b.kind WHEN 'PAID_BREAK' THEN 'Paid break' ELSE 'Unpaid break' END) title,NULL::text subtitle,CASE WHEN a.operation='PACK' THEN 'PACKING' ELSE b.kind END status,false locked,NULL::text link_page\n FROM shifts s JOIN wms.labour_shift_blocks b ON b.shift_id=s.id LEFT JOIN wms.labour_activities a ON a.code=b.activity_code WHERE b.starts_at<:range_end AND b.ends_at>:range_start\n UNION ALL SELECT 'free:'||s.id||':'||lower(r),NULL,s.user_id,lower(r),upper(r),'Not assigned',NULL,'FREE',true,'planning_blocks_new'\n FROM shifts s CROSS JOIN LATERAL unnest(tstzmultirange(tstzrange(s.starts_at,s.ends_at))-coalesce((SELECT range_agg(tstzrange(b.starts_at,b.ends_at)) FROM wms.labour_shift_blocks b WHERE b.shift_id=s.id),'{}')) r\n UNION ALL SELECT 'absence:'||x.id||':'||d::date,x.id::text,x.user_id,greatest(x.starts_at,d::date::timestamptz),least(x.ends_at,(d::date+1)::timestamptz),\n r.description,CASE WHEN x.status='REQUESTED' THEN 'Requested' END,x.status,true,'planning_absences_edit'\n FROM wms.labour_absences x JOIN public.\"user\" u ON u.id=x.user_id JOIN wms.reason_codes r ON r.code=x.reason_code\n CROSS JOIN LATERAL generate_series(greatest(x.starts_at,CAST(:range_start AS timestamptz))::date::timestamp,least(x.ends_at,CAST(:range_end AS timestamptz))::date::timestamp,interval '1 day') d\n WHERE x.status<>'CANCELLED' AND x.starts_at<:range_end AND x.ends_at>:range_start AND x.starts_at<(d::date+1)::timestamptz AND x.ends_at>d::date::timestamptz AND (coalesce(:team,'')='' OR u.team_id=:team)",
+    "status_values": {
+      "ACTIVITY": {
+        "label": "Picking and other work",
+        "severity": "info"
+      },
+      "PACKING": {
+        "label": "Packing",
+        "severity": "success"
+      },
+      "PAID_BREAK": {
+        "label": "Paid break",
+        "severity": "neutral"
+      },
+      "UNPAID_BREAK": {
+        "label": "Unpaid break",
+        "severity": "neutral"
+      },
+      "FREE": {
+        "label": "Not assigned",
+        "severity": "danger"
+      },
+      "APPROVED": {
+        "label": "Off",
+        "severity": "neutral"
+      },
+      "REQUESTED": {
+        "label": "Leave requested",
+        "severity": "warning"
+      }
+    },
+    "day_start": "00:00",
+    "day_end": "24:00",
+    "lane_heading": "Employee",
+    "default_view": "day",
+    "item_link": {
+      "link_page": "planning_blocks_edit",
+      "open_mode": "modal",
+      "parameters": {
+        "p_id": {
+          "type": "table_column",
+          "value": "record_id"
+        },
+        "employee": {
+          "type": "table_column",
+          "value": "lane_id"
+        },
+        "start": {
+          "type": "table_column",
+          "value": "start_local"
+        },
+        "end": {
+          "type": "table_column",
+          "value": "end_local"
+        }
+      }
+    },
+    "create_link": {
+      "link_page": "planning_blocks_new",
+      "open_mode": "modal",
+      "parameters": {
+        "employee": {
+          "type": "table_column",
+          "value": "lane_id"
+        },
+        "start": {
+          "type": "table_column",
+          "value": "start_local"
+        },
+        "end": {
+          "type": "table_column",
+          "value": "end_local"
+        }
+      }
+    },
+    "buttons": {
+      "assignment": {
+        "title": "Assign work or break",
+        "link": {
+          "link_page": "planning_blocks_new",
+          "open_mode": "modal",
+          "parameters": {
+            "employee": {
+              "type": "table_column",
+              "value": "lane_id"
+            },
+            "start": {
+              "type": "table_column",
+              "value": "start_local"
+            },
+            "end": {
+              "type": "table_column",
+              "value": "end_local"
+            },
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 1
+      },
+      "absence": {
+        "title": "Add absence",
+        "link": {
+          "link_page": "planning_absences_new",
+          "open_mode": "modal",
+          "parameters": {
+            "day": {
+              "type": "table_column",
+              "value": "date"
+            },
+            "employee": {
+              "type": "table_column",
+              "value": "lane_id"
+            },
+            "start": {
+              "type": "table_column",
+              "value": "start_local"
+            },
+            "end": {
+              "type": "table_column",
+              "value": "end_local"
+            }
+          }
+        },
+        "display_mode": "ALWAYS",
+        "sort_order": 2
+      }
+    }
+  },
+  "header": {
+    "title": "Assignments and breaks"
+  }
+}

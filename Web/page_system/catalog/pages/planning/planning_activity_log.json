@@ -1,0 +1,140 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today",
+      "sort_order": 1
+    },
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 2
+    },
+    "show": {
+      "type": "string",
+      "label": "Show",
+      "default": "WORK",
+      "options": [
+        {
+          "value": "WORK",
+          "label": "Time, output and corrections"
+        },
+        {
+          "value": "CORRECTIONS",
+          "label": "Corrections only"
+        },
+        {
+          "value": "ALL",
+          "label": "Everything"
+        }
+      ],
+      "sort_order": 3
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT l.id,l.occurred_at,CASE WHEN l.user_id IS NULL THEN 'Unattributed' ELSE wms.planning_name(l.user_id) END employee,\n CASE l.event_type WHEN 'START' THEN 'Started' WHEN 'STOP' THEN 'Stopped' WHEN 'VOID' THEN 'Time record removed' WHEN 'ROTA_CHANGED' THEN 'Past shift changed' WHEN 'LINE_PICKED' THEN 'Line picked' WHEN 'CARTON_CLOSED' THEN 'Carton packed' WHEN 'CREDIT_REVERSED' THEN 'Output reversed' ELSE initcap(replace(replace(l.event_type,'_',' '),'.',' ')) END||CASE WHEN l.event_type IN ('START','STOP') AND EXISTS(SELECT FROM wms.user_activity_log v WHERE v.event_key='VOID:'||l.session_ref) THEN ', since removed' ELSE '' END event,\n a.name activity,CASE WHEN l.event_type='VOID' THEN (SELECT string_agg(to_char(s.occurred_at,'DD Mon HH24:MI'),' to ' ORDER BY s.occurred_at) FROM wms.user_activity_log s WHERE s.event_key IN ('START:'||l.session_ref,'STOP:'||l.session_ref)) WHEN l.source_type<>'session' THEN CASE WHEN l.source_type='rota' THEN l.source_id ELSE split_part(l.source_id,':',1) END END reference,l.quantity_delta quantity,wms.planning_name(l.recorded_by) recorded_by,l.recorded_at\n FROM wms.user_activity_log l LEFT JOIN public.\"user\" u ON u.id=l.user_id LEFT JOIN wms.labour_activities a ON a.code=l.activity_code\n WHERE (l.occurred_at>=coalesce(CAST(:day AS date),current_date)::timestamptz AND l.occurred_at<(coalesce(CAST(:day AS date),current_date)+1)::timestamptz) AND (coalesce(:team,'')='' OR u.team_id=:team)\n AND CASE :show WHEN 'ALL' THEN true WHEN 'CORRECTIONS' THEN l.event_type IN ('VOID','CREDIT_REVERSED','ROTA_CHANGED') OR (l.source_type='session' AND l.recorded_at>l.occurred_at+interval '5 minutes') ELSE l.activity_code IS NOT NULL OR l.event_type='ROTA_CHANGED' END ORDER BY l.occurred_at DESC,l.id DESC",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "occurred_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Time",
+          "display_type": "datetime",
+          "time_style": "medium",
+          "sort_order": 2
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 3
+        },
+        "event": {
+          "type": "text",
+          "visible": true,
+          "title": "Event",
+          "sort_order": 4
+        },
+        "activity": {
+          "type": "text",
+          "visible": true,
+          "title": "Activity",
+          "sort_order": 5
+        },
+        "reference": {
+          "type": "text",
+          "visible": true,
+          "title": "Reference",
+          "sort_order": 6
+        },
+        "quantity": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Quantity",
+          "display_type": "number",
+          "sort_order": 7
+        },
+        "recorded_by": {
+          "type": "text",
+          "visible": true,
+          "title": "Recorded by",
+          "sort_order": 8
+        },
+        "recorded_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Recorded at",
+          "display_type": "datetime",
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "clock": {
+          "title": "Record activity time",
+          "link": {
+            "link_page": "planning_clock",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 1
+        },
+        "reverse": {
+          "title": "Reverse output",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "sql": "SELECT wms.planning_reverse_credit(CAST(:id AS bigint),:current_user_id)",
+            "on_success": {
+              "refresh": "table",
+              "message": "Output reversed"
+            },
+            "confirm": "Take this output out of the productivity figures?"
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "quantity",
+            "op": "gt",
+            "value": 0
+          },
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Activity log"
+  }
+}

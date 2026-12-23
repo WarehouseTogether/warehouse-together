@@ -1,0 +1,148 @@
+{
+  "dashboard-data": {
+    "id": 1234
+  },
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "allocated_stock_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Allocated Stock ID",
+          "type": "int8",
+          "visible": false
+        },
+        "completed_quantity": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Completed Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "from_container_id": {
+          "link": "",
+          "sort_order": 15,
+          "title": "From Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Detail ID",
+          "type": "int8",
+          "visible": false
+        },
+        "last_updated": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Last Updated",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "move_from_location_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "From Location",
+          "type": "text",
+          "visible": true
+        },
+        "move_quantity": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Planned Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "move_to_container": {
+          "link": "",
+          "sort_order": 11,
+          "title": "To Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "move_to_location_id": {
+          "link": "",
+          "sort_order": 7,
+          "title": "To Location",
+          "type": "text",
+          "visible": true
+        },
+        "priority": {
+          "link": {
+            "link_page": "change_priority",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "task_header_id"
+              }
+            }
+          },
+          "sort_order": 12,
+          "title": "Priority",
+          "type": "int2",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "SKU",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "task_header_id": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Task Header ID",
+          "type": "int8",
+          "visible": true
+        },
+        "type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Task Type",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    td.id,\n    td.task_header_id,\n    td.product_id,\n    td.planned_quantity AS move_quantity,\n    td.actual_quantity AS completed_quantity,\n    td.from_location_id AS move_from_location_id,\n    td.to_location_id AS move_to_location_id,\n    td.from_container_id,\n    td.to_container_id AS move_to_container,\n    td.status,\n    td.allocation_id AS allocated_stock_id,\n    th.task_type AS type,\n    th.priority,\n    th.notes AS description,\n    th.assigned_at AS last_updated\nFROM task_detail td\nJOIN task_header th ON td.task_header_id = th.id\nWHERE td.product_id LIKE :Product\n  AND th.task_type LIKE :TaskType\n  AND td.to_location_id LIKE :ToLocation\nORDER BY th.priority DESC, td.id"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Move Tasks"
+  },
+  "parameters": {
+    "Product": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "TaskType": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "ToLocation": {
+      "default": "%",
+      "description": "test",
+      "type": "string"
+    }
+  },
+  "type": "dashboard"
+}

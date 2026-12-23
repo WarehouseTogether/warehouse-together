@@ -1,0 +1,183 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1755880726675": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_user_to_group",
+            "open_mode": "modal",
+            "parameters": {
+              "group_id": {
+                "type": "url_param",
+                "value": "group_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Add User To Group"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 10,
+          "title": "active",
+          "type": "bool",
+          "visible": false
+        },
+        "confirmed_at": {
+          "link": "",
+          "sort_order": 16,
+          "title": "confirmed_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "current_login_at": {
+          "link": "",
+          "sort_order": 13,
+          "title": "current_login_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "current_login_ip": {
+          "link": "",
+          "sort_order": 15,
+          "title": "current_login_ip",
+          "type": "varchar",
+          "visible": false
+        },
+        "default_page": {
+          "link": "",
+          "sort_order": 17,
+          "title": "default_page",
+          "type": "varchar",
+          "visible": false
+        },
+        "email": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Email",
+          "type": "varchar",
+          "visible": true
+        },
+        "last_login_at": {
+          "link": "",
+          "sort_order": 12,
+          "title": "last_login_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "last_login_ip": {
+          "link": "",
+          "sort_order": 14,
+          "title": "last_login_ip",
+          "type": "varchar",
+          "visible": false
+        },
+        "login_count": {
+          "link": "",
+          "sort_order": 11,
+          "title": "login_count",
+          "type": "int4",
+          "visible": false
+        },
+        "membership_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "membership_id",
+          "type": "int4",
+          "visible": false
+        },
+        "role_description": {
+          "link": "",
+          "sort_order": 7,
+          "title": "role_description",
+          "type": "varchar",
+          "visible": false
+        },
+        "role_handset_processes_count": {
+          "link": "",
+          "sort_order": 21,
+          "title": "role_handset_processes_count",
+          "type": "int8",
+          "visible": false
+        },
+        "role_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "role_id",
+          "type": "int4",
+          "visible": false
+        },
+        "role_id_actual": {
+          "link": "",
+          "sort_order": 5,
+          "title": "role_id_actual",
+          "type": "int4",
+          "visible": false
+        },
+        "role_name": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Group",
+          "type": "varchar",
+          "visible": true
+        },
+        "role_pages_count": {
+          "link": "",
+          "sort_order": 20,
+          "title": "role_pages_count",
+          "type": "int8",
+          "visible": false
+        },
+        "role_user_count": {
+          "link": "",
+          "sort_order": 19,
+          "title": "role_user_count",
+          "type": "int8",
+          "visible": false
+        },
+        "user_group_count": {
+          "link": "",
+          "sort_order": 18,
+          "title": "user_group_count",
+          "type": "int8",
+          "visible": false
+        },
+        "user_id": {
+          "link": "",
+          "sort_order": 4,
+          "title": "user_id",
+          "type": "int4",
+          "visible": false
+        },
+        "user_id_actual": {
+          "link": "",
+          "sort_order": 8,
+          "title": "user_id_actual",
+          "type": "int4",
+          "visible": false
+        },
+        "username": {
+          "link": "",
+          "sort_order": 9,
+          "title": "username",
+          "type": "varchar",
+          "visible": false
+        }
+      },
+      "sql": "SELECT\n  ru.id AS membership_id,\n  ru.role_id,\n  ru.user_id,\n  r.id AS role_id_actual,\n  CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END AS role_name,\n  r.description AS role_description,\n  u.id AS user_id_actual,\n  u.username,\n  u.email,\n  u.active,\n  u.login_count,\n  u.last_login_at,\n  u.current_login_at,\n  u.last_login_ip,\n  u.current_login_ip,\n  u.confirmed_at,\n  u.default_page,\n  COUNT(*) OVER (PARTITION BY u.id) AS user_group_count,\n  COUNT(*) OVER (PARTITION BY r.id) AS role_user_count,\n  COALESCE((SELECT COUNT(*) FROM page_permissions pp WHERE pp.role_id = r.id), 0) AS role_pages_count,\n  COALESCE((SELECT COUNT(*) FROM engine.roles_handset_process_installs rhp WHERE rhp.role_id = r.id), 0) AS role_handset_processes_count\nFROM roles_users ru\nJOIN \"role\" r ON r.id = ru.role_id\nJOIN \"user\" u ON u.id = ru.user_id\nWHERE r.id::text LIKE :group_id\nORDER BY r.name, u.username NULLS LAST\n"
+    }
+  },
+  "header": {
+    "title": "List Users In Groups"
+  },
+  "parameters": {
+    "group_id": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

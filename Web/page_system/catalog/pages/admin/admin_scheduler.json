@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Scheduler"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "scheduler"
+  }
+}

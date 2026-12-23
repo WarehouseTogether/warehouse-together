@@ -1,0 +1,12 @@
+{
+  "header": {
+    "title": "Tasks completed per day \u00b7 7 days"
+  },
+  "parameters": {},
+  "type": "widget",
+  "widget": {
+    "kind": "line",
+    "refresh": 60,
+    "sql": "SELECT to_char(day, 'Dy DD') AS label, count(t.id) AS value\nFROM generate_series(current_date - 6, current_date, interval '1 day') AS day\nLEFT JOIN wms.task_header t ON t.completed_at >= day AND t.completed_at < day + interval '1 day' AND t.status = 'COMPLETE'\nGROUP BY day ORDER BY day"
+  }
+}

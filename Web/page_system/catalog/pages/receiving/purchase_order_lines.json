@@ -1,0 +1,182 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_po_line": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_po_line",
+            "open_mode": "modal",
+            "parameters": {
+              "po_number": {
+                "type": "url_param",
+                "value": "po_number"
+              }
+            }
+          },
+          "sort_order": 0,
+          "title": "Add PO Line"
+        },
+        "edit_line": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_po_line",
+            "parameters": {
+              "po_line_id": {
+                "type": "table_column",
+                "value": "pol_id"
+              }
+            }
+          },
+          "sort_order": 0,
+          "title": "Edit Line"
+        }
+      },
+      "columns": {
+        "closure_date": {
+          "link": "",
+          "sort_order": 12,
+          "title": "closure_date",
+          "type": "timestamptz",
+          "visible": false
+        },
+        "creation_date": {
+          "link": "",
+          "sort_order": 11,
+          "title": "creation_date",
+          "type": "timestamptz",
+          "visible": false
+        },
+        "cube": {
+          "link": "",
+          "sort_order": 16,
+          "title": "Item Cube",
+          "type": "int8",
+          "visible": false
+        },
+        "expected_arrival_date": {
+          "link": "",
+          "sort_order": 10,
+          "title": "expected_arrival_date",
+          "type": "timestamptz",
+          "visible": false
+        },
+        "expected_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Expected Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "height": {
+          "link": "",
+          "sort_order": 15,
+          "title": "Item Height",
+          "type": "int4",
+          "visible": false
+        },
+        "length": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Item Length",
+          "type": "int4",
+          "visible": false
+        },
+        "po_status": {
+          "link": "",
+          "sort_order": 8,
+          "title": "PO Header Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "pol_id": {
+          "link": "",
+          "sort_order": 4,
+          "title": "PO Line ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "pol_status": {
+          "link": "",
+          "sort_order": 7,
+          "title": "PO Line Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Product Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": {
+            "link_page": "items",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "purchase_order_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "PO ID",
+          "type": "varchar",
+          "visible": true
+        },
+        "received_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Received Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "supplier": {
+          "link": "",
+          "sort_order": 9,
+          "title": "supplier",
+          "type": "varchar",
+          "visible": false
+        },
+        "weight": {
+          "link": "",
+          "sort_order": 17,
+          "title": "Item Weight",
+          "type": "int8",
+          "visible": false
+        },
+        "width": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Item Width",
+          "type": "int4",
+          "visible": false
+        }
+      },
+      "sql": "SELECT\n    pol.id AS pol_id,\n    pol.inbound_order_id AS purchase_order_id,\n    pol.product_id,\n    pol.expected_quantity,\n    pol.status AS pol_status,\n    po.status AS po_status,\n    po.supplier,\n    po.expected_arrival_date,\n    po.creation_date,\n    po.closure_date,\n    p.description AS product_description,\n    p.length,\n    p.width,\n    p.height,\n    p.cube,\n    p.weight,\n    COALESCE(SUM(r.quantity), 0) AS received_quantity\nFROM inbound_orderlines pol\nJOIN inbound_orders po ON pol.inbound_order_id = po.id\nJOIN products p ON pol.product_id = p.id\nLEFT JOIN inbound_receipts r ON r.inbound_order_line_id = pol.id\nWHERE po.type = 'PURCHASE_ORDER'\n  AND po.id LIKE :po_number\nGROUP BY\n    pol.id,\n    pol.inbound_order_id,\n    pol.product_id,\n    pol.expected_quantity,\n    pol.status,\n    po.status,\n    po.supplier,\n    po.expected_arrival_date,\n    po.creation_date,\n    po.closure_date,\n    p.description,\n    p.length,\n    p.width,\n    p.height,\n    p.cube,\n    p.weight",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "heading text",
+    "title": "Purchase Order Lines"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "PO Number",
+      "type": "string"
+    }
+  },
+  "ui": {
+    "modal_min_width": 2000
+  }
+}

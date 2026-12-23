@@ -1,0 +1,70 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_create": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_reason_code",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "title": "Create Reason Code"
+        },
+        "btn_edit": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_reason_code",
+            "open_mode": "modal",
+            "parameters": {
+              "reason_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "title": "Edit"
+        }
+      },
+      "columns": {
+        "active": {
+          "sort_order": 3,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "code": {
+          "link": {
+            "link_page": "edit_reason_code",
+            "parameters": {
+              "reason_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Code",
+          "type": "varchar",
+          "visible": true
+        },
+        "description": {
+          "sort_order": 2,
+          "title": "Description",
+          "type": "varchar",
+          "visible": true
+        },
+        "updated_at": {
+          "sort_order": 4,
+          "title": "Updated At",
+          "type": "timestamptz",
+          "visible": true
+        }
+      },
+      "sql": "SELECT code, description, active, updated_at FROM wms.reason_codes ORDER BY code"
+    }
+  },
+  "header": {
+    "title": "Reason Codes"
+  }
+}

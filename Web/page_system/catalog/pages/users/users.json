@@ -1,0 +1,121 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1759685442013": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "frm_set_user_homepage",
+            "parameters": {
+              "user_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Set Homepage"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 3,
+          "title": "active",
+          "type": "bool",
+          "visible": true
+        },
+        "confirmed_at": {
+          "link": "",
+          "sort_order": 4,
+          "title": "confirmed_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "current_login_at": {
+          "link": "",
+          "sort_order": 5,
+          "title": "current_login_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "current_login_ip": {
+          "link": "",
+          "sort_order": 6,
+          "title": "current_login_ip",
+          "type": "varchar",
+          "visible": false
+        },
+        "default_page": {
+          "link": "",
+          "sort_order": 7,
+          "title": "default_page",
+          "type": "varchar",
+          "visible": false
+        },
+        "email": {
+          "link": "",
+          "sort_order": 2,
+          "title": "email",
+          "type": "varchar",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "id",
+          "type": "int4",
+          "visible": true
+        },
+        "last_login_at": {
+          "link": "",
+          "sort_order": 8,
+          "title": "last_login_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "last_login_ip": {
+          "link": "",
+          "sort_order": 9,
+          "title": "last_login_ip",
+          "type": "varchar",
+          "visible": false
+        },
+        "login_count": {
+          "link": "",
+          "sort_order": 10,
+          "title": "login_count",
+          "type": "int4",
+          "visible": false
+        },
+        "role_count": {
+          "link": "",
+          "sort_order": 11,
+          "title": "role_count",
+          "type": "int8",
+          "visible": true
+        },
+        "roles": {
+          "link": "",
+          "sort_order": 12,
+          "title": "roles",
+          "type": "text",
+          "visible": true
+        },
+        "username": {
+          "link": "",
+          "sort_order": 13,
+          "title": "username",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n  u.id,\n  u.email,\n  u.username,\n  u.last_login_at,\n  u.current_login_at,\n  u.last_login_ip,\n  u.current_login_ip,\n  u.login_count,\n  u.active,\n  u.confirmed_at,\n  u.default_page,\n  COALESCE(string_agg(DISTINCT r.name, ', ' ORDER BY r.name), 'None') AS roles,\n  COUNT(DISTINCT r.id) AS role_count\nFROM \"user\" AS u\nLEFT JOIN roles_users AS ru ON ru.user_id = u.id\nLEFT JOIN role AS r ON r.id = ru.role_id\nGROUP BY\n  u.id, u.email, u.username, u.last_login_at, u.current_login_at,\n  u.last_login_ip, u.current_login_ip, u.login_count, u.active,\n  u.confirmed_at, u.default_page\nORDER BY u.id"
+    }
+  },
+  "header": {
+    "title": "Users"
+  },
+  "parameters": {},
+  "type": "Table"
+}

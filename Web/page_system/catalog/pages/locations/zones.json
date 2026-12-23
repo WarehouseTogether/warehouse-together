@@ -1,0 +1,76 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "delete_zone": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1,
+          "title": "Delete Zone",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM locations WHERE zone_id = :id) THEN RAISE EXCEPTION 'Zone % is still used by locations. Reassign those locations first.', :id; END IF; IF EXISTS (SELECT 1 FROM area_zones WHERE zone_id = :id) THEN RAISE EXCEPTION 'Zone % is still associated with an area. Remove that association first.', :id; END IF; DELETE FROM zones WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this zone? It must have no locations or area associations.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "new_zone": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_zone",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Create Zone"
+        }
+      },
+      "columns": {
+        "Associated Areas": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Associated Areas",
+          "type": "text",
+          "visible": true
+        },
+        "Edit Link": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Edit Link",
+          "type": "text",
+          "visible": true
+        },
+        "View Locations": {
+          "link": "",
+          "sort_order": 5,
+          "title": "View Locations",
+          "type": "text",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 2,
+          "title": "description",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "id",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "select *, 'Edit Zone' AS \"Edit Link\", 'View Locations' As \"View Locations\", 'Associated Areas' As \"Associated Areas\" from zones"
+    }
+  },
+  "header": {
+    "header_text": "Zones",
+    "title": "Zones"
+  }
+}

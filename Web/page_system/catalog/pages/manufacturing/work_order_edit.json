@@ -1,0 +1,389 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Work Order Details"
+  },
+  "form_structure": [
+    {
+      "name": "order_id",
+      "label": "Work Order",
+      "type": "hidden",
+      "autoPopulateColumn": "order_id"
+    },
+    {
+      "name": "expected_version",
+      "label": "Version",
+      "type": "hidden",
+      "autoPopulateColumn": "expected_version"
+    },
+    {
+      "name": "id",
+      "label": "Work Order",
+      "type": "text",
+      "autoPopulateColumn": "id",
+      "readOnly": true
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "text",
+      "autoPopulateColumn": "status",
+      "readOnly": true
+    },
+    {
+      "name": "bom_id",
+      "label": "BOM",
+      "type": "autocomplete",
+      "autoPopulateColumn": "bom_id",
+      "required": true,
+      "disabled_when": {
+        "source": "form",
+        "field": "status",
+        "op": "ne",
+        "value": "DRAFT"
+      },
+      "lookup_source": "boms_released",
+      "placeholder": "Search released BOM code or product\u2026"
+    },
+    {
+      "name": "owner_id",
+      "label": "Stock Owner",
+      "type": "autocomplete",
+      "autoPopulateColumn": "owner_id",
+      "required": true,
+      "disabled_when": {
+        "source": "form",
+        "field": "status",
+        "op": "ne",
+        "value": "DRAFT"
+      },
+      "lookup_source": "owners",
+      "placeholder": "Search owner ID or name\u2026"
+    },
+    {
+      "name": "location_id",
+      "label": "Kitting Location",
+      "type": "autocomplete",
+      "autoPopulateColumn": "location_id",
+      "required": true,
+      "disabled_when": {
+        "source": "form",
+        "field": "status",
+        "op": "ne",
+        "value": "DRAFT"
+      },
+      "lookup_source": "locations",
+      "placeholder": "Search location ID\u2026"
+    },
+    {
+      "name": "quantity",
+      "label": "Ordered Quantity",
+      "type": "number",
+      "autoPopulateColumn": "quantity",
+      "disabled_when": {
+        "source": "form",
+        "field": "status",
+        "op": "ne",
+        "value": "DRAFT"
+      }
+    },
+    {
+      "name": "completed_quantity",
+      "label": "Completed Quantity",
+      "type": "number",
+      "autoPopulateColumn": "completed_quantity",
+      "readOnly": true
+    },
+    {
+      "name": "due_date",
+      "label": "Due Date",
+      "type": "date",
+      "autoPopulateColumn": "due_date"
+    },
+    {
+      "name": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "autoPopulateColumn": "notes"
+    },
+    {
+      "name": "reason",
+      "label": "Reason for Cancellation or Short Closure",
+      "type": "textarea",
+      "autoPopulateColumn": "reason"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save Notes and Due Date",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/work-orders/{order_id}",
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "order_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "due_date": {
+              "type": "form_field",
+              "value": "due_date"
+            },
+            "notes": {
+              "type": "form_field",
+              "value": "notes"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "any": [
+          {
+            "source": "form",
+            "field": "status",
+            "op": "eq",
+            "value": "RELEASED"
+          },
+          {
+            "source": "form",
+            "field": "status",
+            "op": "eq",
+            "value": "IN_PROGRESS"
+          }
+        ]
+      }
+    },
+    {
+      "type": "button",
+      "name": "release",
+      "id": "release",
+      "button_label": "Release Work Order",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/work-orders/{order_id}",
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "order_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "status": {
+              "type": "literal",
+              "value": "RELEASED"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "DRAFT"
+      }
+    },
+    {
+      "type": "button",
+      "name": "cancel",
+      "id": "cancel",
+      "button_label": "Cancel Work Order",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/work-orders/{order_id}",
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "order_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "reason": {
+              "type": "form_field",
+              "value": "reason"
+            },
+            "status": {
+              "type": "literal",
+              "value": "CANCELLED"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "any": [
+          {
+            "source": "form",
+            "field": "status",
+            "op": "eq",
+            "value": "DRAFT"
+          },
+          {
+            "source": "form",
+            "field": "status",
+            "op": "eq",
+            "value": "RELEASED"
+          }
+        ]
+      }
+    },
+    {
+      "type": "button",
+      "name": "close_short",
+      "id": "close_short",
+      "button_label": "Close Short",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/work-orders/{order_id}",
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "order_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "reason": {
+              "type": "form_field",
+              "value": "reason"
+            },
+            "status": {
+              "type": "literal",
+              "value": "CLOSED_SHORT"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "IN_PROGRESS"
+      }
+    },
+    {
+      "type": "button",
+      "name": "save_draft",
+      "id": "save_draft",
+      "button_label": "Save Draft",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/work-orders/{order_id}",
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "order_id"
+            }
+          },
+          "json_mapping": {
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "bom_id": {
+              "type": "form_field",
+              "value": "bom_id"
+            },
+            "owner_id": {
+              "type": "form_field",
+              "value": "owner_id"
+            },
+            "location_id": {
+              "type": "form_field",
+              "value": "location_id"
+            },
+            "quantity": {
+              "type": "form_field",
+              "value": "quantity"
+            },
+            "due_date": {
+              "type": "form_field",
+              "value": "due_date"
+            },
+            "notes": {
+              "type": "form_field",
+              "value": "notes"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page"
+        }
+      },
+      "visible_when": {
+        "source": "form",
+        "field": "status",
+        "op": "eq",
+        "value": "DRAFT"
+      }
+    }
+  ],
+  "load_sql": "SELECT w.*,w.id AS order_id,w.version AS expected_version,COALESCE((SELECT SUM(c.quantity) FROM wms.work_order_completions c WHERE c.work_order_id=w.id),0) AS completed_quantity FROM wms.work_orders w WHERE w.id=:order_id",
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

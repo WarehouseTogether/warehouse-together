@@ -1,0 +1,96 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Diagnosis"
+  },
+  "parameters": {
+    "kind": {
+      "type": "string",
+      "required": true,
+      "description": "wave or order"
+    },
+    "record_id": {
+      "type": "string",
+      "required": true,
+      "description": "Wave or order ID"
+    },
+    "is_terminal": {
+      "type": "string",
+      "default": "",
+      "description": "Whether the record had a terminal status when diagnosed"
+    }
+  },
+  "elements": {
+    "table": {
+      "source": {
+        "type": "operation",
+        "operation": "lifecycle.diagnosis"
+      },
+      "columns": {
+        "position": {
+          "title": "#",
+          "type": "int4",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "section": {
+          "title": "Section",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "item": {
+          "title": "Item",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "value": {
+          "title": "Value",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_recalculate": {
+          "title": "Recalculate this record",
+          "icon": "mdi-refresh",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "action": {
+            "type": "operation",
+            "operation": "lifecycle.recalculate",
+            "selection": "none",
+            "input": {
+              "kind": {
+                "type": "url_param",
+                "value": "kind"
+              },
+              "record_id": {
+                "type": "url_param",
+                "value": "record_id"
+              }
+            },
+            "confirm": "Recalculate {params.kind} {params.record_id}? An order also refreshes its related waves; a wave also settles finished assignments.",
+            "on_success": {
+              "refresh": "table",
+              "message": "Recalculated: status is now {result.status}"
+            }
+          },
+          "disabled_when": {
+            "source": "params",
+            "field": "is_terminal",
+            "op": "eq",
+            "value": "true"
+          },
+          "disabled_reason": "Terminal (sticky) statuses are not recalculated."
+        }
+      }
+    }
+  }
+}

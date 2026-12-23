@@ -1,0 +1,43 @@
+{
+  "dashboard": {
+    "refresh": 60,
+    "widgets": [
+      {
+        "height": 1,
+        "page": "metric_orders",
+        "width": 4
+      },
+      {
+        "height": 1,
+        "page": "metric_due",
+        "width": 4
+      },
+      {
+        "height": 1,
+        "page": "metric_late",
+        "width": 4
+      },
+      {
+        "height": 3,
+        "page": "metric_stages",
+        "width": 4
+      },
+      {
+        "height": 3,
+        "page": "metric_deadlines",
+        "width": 8
+      }
+    ]
+  },
+  "header": {
+    "title": "Outbound control"
+  },
+  "parameters": {
+    "client_id": {
+      "default": "",
+      "description": "Client ID",
+      "type": "string"
+    }
+  },
+  "type": "dashboard"
+}

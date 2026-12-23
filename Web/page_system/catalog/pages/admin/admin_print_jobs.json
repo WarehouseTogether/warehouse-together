@@ -1,0 +1,224 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Print Queue"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  j.id,\n  COALESCE(p.name, '') AS printer_name,\n  j.status,\n  COALESCE(j.requested_by, '') AS requested_by,\n  COALESCE(j.job_metadata->>'page_name', '') AS label_page,\n  j.content_type,\n  j.copies,\n  j.priority,\n  j.created_at,\n  j.started_at,\n  j.completed_at,\n  COALESCE(left(j.error_message, 200), '') AS error_message\nFROM engine.print_job j\nLEFT JOIN engine.printer p ON p.id = j.printer_id\nORDER BY j.created_at DESC, j.id DESC",
+      "columns": {
+        "id": {
+          "title": "Job",
+          "type": "int8",
+          "sort_order": 1,
+          "visible": true,
+          "link": {
+            "link_page": "admin_print_job",
+            "open_mode": "modal",
+            "parameters": {
+              "job_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "printer_name": {
+          "title": "Printer",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "status": {
+          "title": "Status",
+          "type": "varchar",
+          "sort_order": 3,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "queued": {
+              "label": "Queued",
+              "severity": "warning"
+            },
+            "processing": {
+              "label": "Processing",
+              "severity": "info"
+            },
+            "sending": {
+              "label": "Sending",
+              "severity": "info"
+            },
+            "sent": {
+              "label": "Sent",
+              "severity": "info"
+            },
+            "completed": {
+              "label": "Completed",
+              "severity": "success"
+            },
+            "failed": {
+              "label": "Failed",
+              "severity": "danger"
+            },
+            "cancelled": {
+              "label": "Cancelled",
+              "severity": "neutral"
+            }
+          }
+        },
+        "created_at": {
+          "title": "Created",
+          "type": "timestamp",
+          "sort_order": 4,
+          "visible": true,
+          "link": "",
+          "display_type": "datetime",
+          "time_style": "medium"
+        },
+        "completed_at": {
+          "title": "Completed",
+          "type": "timestamp",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "datetime",
+          "time_style": "medium"
+        },
+        "requested_by": {
+          "title": "Requested By",
+          "type": "varchar",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "label_page": {
+          "title": "Label Page",
+          "type": "text",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "copies": {
+          "title": "Copies",
+          "type": "int4",
+          "sort_order": 8,
+          "visible": true,
+          "link": ""
+        },
+        "error_message": {
+          "title": "Error",
+          "type": "text",
+          "sort_order": 9,
+          "visible": true,
+          "link": ""
+        },
+        "started_at": {
+          "title": "Started",
+          "type": "timestamp",
+          "sort_order": 10,
+          "visible": false,
+          "link": "",
+          "display_type": "datetime",
+          "time_style": "medium"
+        },
+        "content_type": {
+          "title": "Content Type",
+          "type": "varchar",
+          "sort_order": 11,
+          "visible": false,
+          "link": ""
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "int4",
+          "sort_order": 12,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_view_job": {
+          "title": "View",
+          "icon": "mdi-eye",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_print_job",
+            "open_mode": "modal",
+            "parameters": {
+              "job_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "btn_reprint_job": {
+          "title": "Reprint",
+          "icon": "mdi-printer",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "disabled_when": {
+            "source": "row",
+            "field": "status",
+            "op": "in",
+            "value": [
+              "queued",
+              "processing"
+            ]
+          },
+          "disabled_reason": "This job hasn't finished yet.",
+          "action": {
+            "type": "operation",
+            "operation": "printing.reprint_job",
+            "selection": "single",
+            "input": {},
+            "confirm": "Print job {row.id} again on {row.printer_name}?",
+            "on_success": {
+              "refresh": "table",
+              "message": "Reprint queued"
+            }
+          }
+        },
+        "btn_cancel_job": {
+          "title": "Cancel Job",
+          "icon": "mdi-close-circle",
+          "colour": "#dc2626",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "disabled_when": {
+            "source": "row",
+            "field": "status",
+            "op": "ne",
+            "value": "queued"
+          },
+          "disabled_reason": "Only queued jobs can be cancelled.",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Cancel print job {row.id}?",
+            "request": {
+              "method": "POST",
+              "url": "/api/printing/jobs/{job_id}/cancel",
+              "path_mapping": {
+                "job_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Print job cancelled"
+            }
+          }
+        }
+      },
+      "refresh": 5
+    }
+  }
+}

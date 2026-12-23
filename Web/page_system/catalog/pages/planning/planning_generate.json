@@ -1,0 +1,75 @@
+{
+  "type": "Form",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "default": "today"
+    }
+  },
+  "load_sql": "SELECT coalesce(CAST(:day AS date),current_date) AS day",
+  "form_structure": [
+    {
+      "name": "day",
+      "label": "First day",
+      "type": "date",
+      "required": true,
+      "autoPopulateColumn": "day"
+    },
+    {
+      "name": "weeks",
+      "label": "Number of weeks",
+      "type": "number",
+      "required": true,
+      "defaultValue": 1,
+      "min": 1,
+      "max": 13,
+      "step": 1
+    },
+    {
+      "name": "uplift",
+      "label": "Increase by %",
+      "type": "number",
+      "required": false,
+      "defaultValue": 0,
+      "step": "any",
+      "help": "Added to the average of recent weeks. Use a minus figure for a decrease."
+    },
+    {
+      "name": "overwrite",
+      "label": "Replace existing figures",
+      "type": "checkbox",
+      "required": false,
+      "defaultValue": false
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Generate",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT created||CASE created WHEN 1 THEN ' daily forecast created.' ELSE ' daily forecasts created.' END||CASE WHEN kept>0 THEN ' '||kept||' existing kept.' ELSE '' END||CASE WHEN no_history<>'' THEN ' No recent orders to forecast from: '||no_history||'.' ELSE '' END outcome\n FROM wms.planning_generate(CAST(:day AS date),CAST(:weeks AS integer)*7,CAST(:uplift AS numeric),CAST(:overwrite AS boolean))",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}",
+          "message_mode": "dialog"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Generate forecast"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

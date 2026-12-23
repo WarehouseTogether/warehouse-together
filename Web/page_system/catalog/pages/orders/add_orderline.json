@@ -1,0 +1,120 @@
+{
+  "form_layout": {
+    "columns": {
+      "md": 2,
+      "xl": 4
+    },
+    "gap": "normal",
+    "label_position": "top",
+    "mode": "grid"
+  },
+  "form_structure": [
+    {
+      "name": "line_id",
+      "type": "hidden",
+      "autoPopulateColumn": "line_id"
+    },
+    {
+      "autoPopulateColumn": "id",
+      "defaultValue": "",
+      "label": "Order ID",
+      "name": "txt_order_id",
+      "placeholder": "Selected order",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Product",
+      "lookup_source": "products",
+      "name": "txt_product",
+      "placeholder": "Search for a product",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "label": "Owner",
+      "lookup_params": {
+        "order_id": "url:order_id"
+      },
+      "lookup_source": "owners_active_for_order",
+      "name": "txt_owner",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Quantity",
+      "min": 1,
+      "name": "txt_quantity",
+      "placeholder": "Enter quantity",
+      "readOnly": false,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Add Line",
+      "defaultValue": "",
+      "id": "action_1745782804524",
+      "label": "Quantity",
+      "name": "button_1745782804524",
+      "placeholder": "Enter quantity",
+      "required": true,
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none"
+        },
+        "request": {
+          "url": "/api/orders/{order_id}/lines",
+          "method": "POST",
+          "json_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "txt_product"
+            },
+            "owner_id": {
+              "type": "form_field",
+              "value": "txt_owner"
+            },
+            "ordered_quantity": {
+              "type": "form_field",
+              "value": "txt_quantity"
+            },
+            "id": {
+              "type": "form_field",
+              "value": "line_id"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "form_field",
+              "value": "txt_order_id"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Choose a product, owner, and quantity. Add another line immediately after saving.",
+    "title": "Add Order Line"
+  },
+  "load_sql": "SELECT *, gen_random_uuid()::text AS line_id\nFROM orders\nWHERE id = :order_id\n  AND cancelled_at IS NULL\n  AND UPPER(COALESCE(status, 'NEW')) = 'NEW'",
+  "parameters": {
+    "order_id": {
+      "default": "",
+      "description": "Order receiving the new line",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form"
+}

@@ -1,0 +1,170 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_minmax": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "Create_Min_Max",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Create Pickface"
+        },
+        "btn_1771576046760": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_min_max",
+            "open_mode": "modal",
+            "parameters": {
+              "id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Min Max"
+        }
+      },
+      "columns": {
+        "available_inventory": {
+          "sort_order": 11,
+          "title": "Available Inventory",
+          "type": "numeric",
+          "visible": true
+        },
+        "id": {
+          "link": {
+            "link_page": "edit_min_max",
+            "parameters": {
+              "id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "id",
+          "type": "int4",
+          "visible": false
+        },
+        "item_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "item_id",
+          "type": "text",
+          "visible": false
+        },
+        "location_id": {
+          "link": {
+            "link_page": "locations",
+            "parameters": {
+              "location_id": {
+                "mapping-type": "column",
+                "value": "location_id"
+              }
+            }
+          },
+          "sort_order": 4,
+          "title": "location_id",
+          "type": "text",
+          "visible": true
+        },
+        "location_inventory": {
+          "sort_order": 9,
+          "title": "Location Inventory",
+          "type": "numeric",
+          "visible": true
+        },
+        "max": {
+          "link": "",
+          "sort_order": 6,
+          "title": "max",
+          "type": "int4",
+          "visible": true
+        },
+        "min": {
+          "link": "",
+          "sort_order": 5,
+          "title": "min",
+          "type": "int4",
+          "visible": true
+        },
+        "owner_id": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Owner ID",
+          "type": "text",
+          "visible": true
+        },
+        "owner_name": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 12,
+          "title": "product_description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": {
+            "link_page": "view_item_details",
+            "parameters": {
+              "item_id": {
+                "mapping-type": "column",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "product_id",
+          "type": "text",
+          "visible": true
+        },
+        "replenishments_in_progress": {
+          "link": {
+            "link_page": "view_move_tasks",
+            "parameters": {
+              "Product": {
+                "type": "table_column",
+                "value": "product_id"
+              },
+              "TaskType": {
+                "type": "literal",
+                "value": "REPLENISHMENT"
+              },
+              "ToLocation": {
+                "type": "table_column",
+                "value": "location_id"
+              }
+            }
+          },
+          "sort_order": 10,
+          "title": "Replenishments In Progress",
+          "type": "numeric",
+          "visible": true
+        },
+        "zone_id": {
+          "link": "",
+          "sort_order": 13,
+          "title": "zone_id",
+          "type": "text",
+          "visible": false
+        }
+      },
+      "sql": "SELECT r.id,\n       r.location_id,\n       l.zone_id,\n       r.item_id,\n       p.id AS product_id,\n       p.description AS product_description,\n       r.owner_id,\n       o.name AS owner_name,\n       r.min,\n       r.max,\n       COALESCE(SUM(CASE WHEN i.location_id = r.location_id THEN i.quantity ELSE 0 END),0) AS location_inventory,\n       COALESCE(SUM(CASE WHEN lt.replenish_from = TRUE THEN i.quantity ELSE 0 END),0) AS available_inventory,\n       CAST((\n         SELECT COALESCE(SUM(LEAST(\n           GREATEST(COALESCE(td.planned_quantity, 0) - COALESCE(td.actual_quantity, 0), 0),\n           GREATEST(COALESCE(a.quantity, 0), 0)\n         )), 0)\n         FROM task_detail td\n         JOIN task_header th ON td.task_header_id = th.id\n         JOIN allocations a ON td.allocation_id = a.id\n         JOIN inventory task_inventory ON a.inventory_id = task_inventory.id\n         WHERE th.task_type = 'REPLENISHMENT'\n           AND th.status IN ('PLANNED', 'ASSIGNED', 'IN_PROGRESS', 'IN PROGRESS', 'RELEASED')\n           AND td.status IN ('PLANNED', 'ASSIGNED', 'IN_PROGRESS', 'IN PROGRESS', 'RELEASED', 'PARTIAL')\n           AND a.status = 'ALLOCATED'\n           AND td.product_id = p.id\n           AND td.to_location_id = r.location_id\n           AND task_inventory.owner_id = r.owner_id\n       ) AS INTEGER) AS replenishments_in_progress\nFROM replenishment_trigger_levels AS r\nJOIN locations AS l ON r.location_id = l.id\nJOIN products AS p ON r.item_id = p.id\nLEFT JOIN owners AS o ON r.owner_id = o.id\nLEFT JOIN inventory AS i ON i.product_id = p.id AND i.owner_id = r.owner_id\nLEFT JOIN locations AS src_loc ON i.location_id = src_loc.id\nLEFT JOIN location_types AS lt ON src_loc.location_type_id = lt.id\nGROUP BY r.id, r.location_id, l.zone_id, r.item_id, p.id, p.description, r.owner_id, o.name, r.min, r.max",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "View and Manage Replenishment Min/Max Levels",
+    "title": "Replenishment Trigger Levels"
+  }
+}

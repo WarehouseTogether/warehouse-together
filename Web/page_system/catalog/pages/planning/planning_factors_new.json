@@ -1,0 +1,63 @@
+{
+  "type": "Form",
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "name": "order_type_code",
+      "label": "Order type",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_order_types"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_activities"
+    },
+    {
+      "name": "effective_from",
+      "label": "From",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "units_per_order",
+      "label": "Units per order",
+      "type": "number",
+      "required": true,
+      "step": "any",
+      "help": "For example, 4 if a typical order has 4 lines to pick."
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "INSERT INTO wms.labour_workload_factors (order_type_code, activity_code, effective_from, units_per_order) VALUES (:order_type_code, :activity_code, CAST(:effective_from AS date), CAST(:units_per_order AS numeric))",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add workload factor"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

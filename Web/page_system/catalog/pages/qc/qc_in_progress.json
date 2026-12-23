@@ -1,0 +1,86 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Inspections in progress"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "sql": "SELECT s.id AS inspection_id, s.context AS inspection_type, s.product_id, s.owner_id, s.quantity, i.location_id, i.container_id, s.status, s.created_at FROM wms.inspections s LEFT JOIN wms.inventory i ON i.id=s.inventory_id WHERE s.status IN ('PENDING','IN_PROGRESS') ORDER BY s.created_at",
+      "columns": {
+        "inspection_id": {
+          "title": "Inspection Id",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 1
+        },
+        "inspection_type": {
+          "title": "Inspection Type",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "product_id": {
+          "title": "Product Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 4
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 5
+        },
+        "location_id": {
+          "title": "Location Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 6
+        },
+        "container_id": {
+          "title": "Container Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 7
+        },
+        "status": {
+          "title": "Status",
+          "type": "text",
+          "visible": true,
+          "sort_order": 8
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "text",
+          "visible": true,
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "inspect": {
+          "title": "Open inspection",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1,
+          "link": {
+            "link_page": "inspect_stock",
+            "open_mode": "direct",
+            "parameters": {
+              "inspection_id": {
+                "type": "table_column",
+                "value": "inspection_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

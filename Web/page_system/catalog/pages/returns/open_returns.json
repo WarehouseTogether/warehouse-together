@@ -1,0 +1,210 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "cancel_return": {
+          "colour": "#C62828",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "cancel_return",
+            "open_mode": "side",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 7,
+          "title": "Cancel Return"
+        },
+        "close_return": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "close_return",
+            "open_mode": "side",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 6,
+          "title": "Close Return"
+        },
+        "create_return": {
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "create_return",
+            "open_mode": "direct",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Create Return"
+        },
+        "edit_return": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_return",
+            "open_mode": "side",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 5,
+          "title": "Edit Return"
+        },
+        "manage_lines": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "return_lines_workbench",
+            "open_mode": "direct",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Manage Return Lines"
+        },
+        "view_progress": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "return_lines",
+            "open_mode": "direct",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "View Receipt Progress"
+        },
+        "view_receipts": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "return_receipt_history",
+            "open_mode": "direct",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 4,
+          "title": "View Receipts"
+        }
+      },
+      "columns": {
+        "created_at": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "expected_arrival": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Expected Arrival",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "expected_units": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Expected Units",
+          "type": "int8",
+          "visible": true
+        },
+        "line_count": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "owner_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        },
+        "progress": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Receipt Progress",
+          "type": "text",
+          "visible": true
+        },
+        "received_units": {
+          "link": {
+            "link_page": "return_receipt_history",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 7,
+          "title": "Received Units",
+          "type": "int8",
+          "visible": true
+        },
+        "remaining_units": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Remaining Units",
+          "type": "int8",
+          "visible": true
+        },
+        "return_id": {
+          "link": {
+            "link_page": "return_lines_workbench",
+            "parameters": {
+              "return_id": {
+                "type": "table_column",
+                "value": "return_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "RMA",
+          "type": "varchar",
+          "visible": true
+        },
+        "return_status": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "WITH received_by_line AS (\n    SELECT inbound_order_line_id, SUM(quantity) AS received_quantity\n    FROM inbound_receipts\n    GROUP BY inbound_order_line_id\n), return_totals AS (\n    SELECT\n        io.id AS return_id,\n        io.owner_id,\n        io.status AS return_status,\n        io.expected_arrival_date AS expected_arrival,\n        io.creation_date AS created_at,\n        COUNT(iol.id) AS line_count,\n        COALESCE(SUM(iol.expected_quantity), 0) AS expected_units,\n        COALESCE(SUM(rbl.received_quantity), 0) AS received_units\n    FROM inbound_orders io\n    LEFT JOIN inbound_orderlines iol ON iol.inbound_order_id = io.id\n    LEFT JOIN received_by_line rbl ON rbl.inbound_order_line_id = iol.id\n    WHERE io.type = 'CUSTOMER_RETURN'\n      AND UPPER(COALESCE(io.status, 'OPEN')) = 'OPEN'\n      AND io.id LIKE :return_id\n    GROUP BY io.id, io.owner_id, io.status, io.expected_arrival_date, io.creation_date\n)\nSELECT\n    return_id,\n    return_status,\n    owner_id,\n    expected_arrival,\n    line_count,\n    expected_units,\n    received_units,\n    GREATEST(expected_units - received_units, 0) AS remaining_units,\n    CASE\n        WHEN received_units = 0 THEN 'Awaiting Receipt'\n        WHEN received_units < expected_units THEN 'Partially Received'\n        ELSE 'Ready to Close'\n    END AS progress,\n    created_at\nFROM return_totals\nORDER BY\n    expected_arrival ASC NULLS LAST,\n    created_at ASC,\n    return_id ASC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Track authorised customer returns from expected quantities through receipt completion.",
+    "title": "Open Returns"
+  },
+  "parameters": {
+    "return_id": {
+      "default": "%",
+      "description": "RMA number to optionally filter by",
+      "type": "string"
+    }
+  }
+}

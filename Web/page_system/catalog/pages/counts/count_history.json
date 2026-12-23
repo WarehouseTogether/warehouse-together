@@ -1,0 +1,152 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "view_lines": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "count_submission_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "submission_id": {
+                "type": "table_column",
+                "value": "submission_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Lines"
+        }
+      },
+      "columns": {
+        "counted_at": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Counted At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "counted_by": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Counted By",
+          "type": "varchar",
+          "visible": true
+        },
+        "line_count": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Location",
+          "type": "text",
+          "visible": true
+        },
+        "submission_id": {
+          "link": {
+            "link_page": "count_submission_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "submission_id": {
+                "mapping-type": "column",
+                "value": "submission_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Submission",
+          "type": "varchar",
+          "visible": true
+        },
+        "task_header_id": {
+          "link": {
+            "link_page": "count_task_queue",
+            "open_mode": "modal",
+            "parameters": {
+              "location_id": {
+                "mapping-type": "default",
+                "value": "%"
+              },
+              "reference": {
+                "mapping-type": "default",
+                "value": "%"
+              },
+              "task_header_id": {
+                "mapping-type": "column",
+                "value": "task_header_id"
+              },
+              "task_status": {
+                "mapping-type": "default",
+                "value": "%"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Task Header",
+          "type": "int8",
+          "visible": true
+        },
+        "total_counted_quantity": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Counted Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "total_expected_quantity": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Expected Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "total_variance_quantity": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Variance Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "variance_line_count": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Variance Lines",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    cr.submission_id,\n    cr.task_header_id,\n    cr.location_id,\n    MIN(cr.counted_at) AS counted_at,\n    COALESCE(u.username, '') AS counted_by,\n    COUNT(*) AS line_count,\n    SUM(CASE WHEN cr.variance_quantity <> 0 THEN 1 ELSE 0 END) AS variance_line_count,\n    SUM(cr.expected_quantity) AS total_expected_quantity,\n    SUM(cr.counted_quantity) AS total_counted_quantity,\n    SUM(cr.variance_quantity) AS total_variance_quantity\nFROM count_results cr\nLEFT JOIN \"user\" u\n    ON u.id = cr.counted_by_user_id\nWHERE cr.location_id LIKE :location_id\n  AND COALESCE(cr.task_header_id::text, '') LIKE :task_header_id\n  AND cr.submission_id LIKE :submission_id\nGROUP BY cr.submission_id, cr.task_header_id, cr.location_id, u.username\nORDER BY counted_at DESC, cr.submission_id DESC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Completed count submissions by location or task",
+    "title": "Count History"
+  },
+  "parameters": {
+    "location_id": {
+      "default": "%",
+      "description": "Filter by location",
+      "type": "string"
+    },
+    "submission_id": {
+      "default": "%",
+      "description": "Filter by submission id",
+      "type": "string"
+    },
+    "task_header_id": {
+      "default": "%",
+      "description": "Filter by task header id",
+      "type": "string"
+    }
+  },
+  "type": "Table",
+  "ui": {
+    "modal_min_width": 1600
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Add User"
+  },
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "email",
+      "label": "Email",
+      "required": true,
+      "placeholder": "name@example.com"
+    },
+    {
+      "type": "text",
+      "name": "username",
+      "label": "Username (optional)",
+      "placeholder": "Warehouse display name"
+    },
+    {
+      "type": "password",
+      "name": "password",
+      "label": "Password",
+      "required": true,
+      "minlength": 8,
+      "help": "At least 8 characters."
+    },
+    {
+      "type": "password",
+      "name": "confirm_password",
+      "label": "Confirm Password",
+      "required": true
+    },
+    {
+      "type": "model_select",
+      "name": "role_ids",
+      "label": "Permission Groups",
+      "lookup_source": "roles_active",
+      "required": true,
+      "multiple": true
+    },
+    {
+      "type": "checkbox",
+      "name": "force_password_change",
+      "label": "Ask them to choose their own password when they first sign in",
+      "defaultValue": true
+    },
+    {
+      "button_label": "Add User",
+      "id": "btn_add_user",
+      "name": "btn_add_user",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "operation": "users.create",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "User added. Give them their email and password to sign in with."
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Default Login Page{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Default Login Page</h1>
+    <form method="POST" action="{{ url_for('user_administration.user_default_page') }}">
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+            {{ form.default_page.label(class="form-label") }}
+            {{ form.default_page(class="form-control", placeholder="/pages/your-page-name") }}
+            <div class="form-text">
+                Enter the URL path you want to redirect to after login. Examples:
+                <ul class="mt-2">
+                    <li><code>/</code> - Dashboard (default)</li>
+                    <li><code>/pages/your-page-name</code> - Custom page</li>
+                    <li><code>/useradmin/users</code> - User admin page</li>
+                </ul>
+                Leave blank to use the default dashboard.
+            </div>
+        </div>
+        {{ form.submit(class="btn btn-primary") }}
+        <a href="{{ url_for('user_administration.user_settings') }}" class="btn btn-secondary ms-2">Back</a>
+    </form>
+</div>
+{% endblock %}

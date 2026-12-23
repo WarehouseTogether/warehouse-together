@@ -1,0 +1,78 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Restart Sequence"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Sequence code"
+    }
+  },
+  "load_sql": "SELECT\n  r.code,\n  COALESCE(st.last_value, r.start_value) AS current_value,\n  r.start_value\nFROM engine.sequence_registry r\nLEFT JOIN LATERAL (\n  SELECT ((xpath('/row/last_value/text()', x))[1]::text)::bigint AS last_value,\n         ((xpath('/row/is_called/text()', x))[1]::text)::boolean AS is_called\n  FROM query_to_xml(\n    CASE WHEN to_regclass(format('%I.%I', r.db_schema, r.db_sequence_name)) IS NULL\n      THEN 'SELECT NULL::bigint AS last_value, NULL::boolean AS is_called'\n      ELSE format('SELECT last_value, is_called FROM %I.%I', r.db_schema, r.db_sequence_name)\n    END, false, true, '') AS x\n) st ON TRUE\nWHERE r.code = :code",
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "warning",
+      "alertType": "warning",
+      "text": "This will reset the sequence to the specified value. Use with caution!"
+    },
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "restart_value",
+      "label": "Restart Value",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "autoPopulateColumn": "start_value"
+    },
+    {
+      "type": "button",
+      "name": "btn_restart",
+      "id": "btn_restart",
+      "variant": "primary",
+      "button_label": "Restart",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/sequences/{code}/restart",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          },
+          "json_mapping": {
+            "start_value": {
+              "type": "form_field",
+              "value": "restart_value"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Sequence restarted"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

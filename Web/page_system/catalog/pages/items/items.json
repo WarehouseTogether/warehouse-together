@@ -1,0 +1,193 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_item": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_item",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Add Item"
+        },
+        "archive_item": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "archive_item",
+            "open_mode": "modal",
+            "parameters": {
+              "item_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Archive Item"
+        },
+        "btn_1771315456079": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "item_barcodes",
+            "open_mode": "modal",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "View Barcodes"
+        },
+        "btn_1775034762673": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "item_uom",
+            "open_mode": "modal",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 4,
+          "title": "View UOMs"
+        },
+        "edit_item": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_item",
+            "open_mode": "modal",
+            "parameters": {
+              "item_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Item"
+        },
+        "view_item_details": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "view_item_details",
+            "open_mode": "modal",
+            "parameters": {
+              "item_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Details"
+        },
+        "import_file": {
+          "title": "Import",
+          "sort_order": 5,
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "data_import_new",
+            "open_mode": "direct",
+            "parameters": {
+              "source": {
+                "type": "string",
+                "value": "products"
+              }
+            }
+          }
+        }
+      },
+      "columns": {
+        "archived": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Archived",
+          "type": "bool",
+          "visible": false
+        },
+        "attribute_group_id": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Attribute Group",
+          "type": "int4",
+          "visible": false
+        },
+        "cube": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Cube (mm3)",
+          "type": "int8",
+          "visible": true
+        },
+        "cube_m3": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Cube (m3)",
+          "type": "numeric",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "height": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Height",
+          "type": "int4",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "length": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Length",
+          "type": "int4",
+          "visible": true
+        },
+        "weight": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Weight",
+          "type": "int8",
+          "visible": true
+        },
+        "width": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Width",
+          "type": "int4",
+          "visible": true
+        }
+      },
+      "sql": "SELECT id, description, length, width, height, cube, ROUND(cube / 1000000000.0, 6) AS cube_m3, weight, NOT COALESCE(active, true) AS archived, attribute_group_id FROM products WHERE id LIKE :product_id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Show all items & master data",
+    "title": "Item Master"
+  },
+  "parameters": {
+    "product_id": {
+      "default": "%",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

@@ -1,0 +1,397 @@
+{
+  "orders": 1000513,
+  "scenarios": {
+    "current_aggregate": {
+      "samples": [
+        {
+          "count_ms": 2661.965,
+          "data_ms": 1909.466,
+          "total_ms": 4571.431
+        },
+        {
+          "count_ms": 2797.321,
+          "data_ms": 1938.068,
+          "total_ms": 4735.389
+        },
+        {
+          "count_ms": 2787.582,
+          "data_ms": 1991.645,
+          "total_ms": 4779.227
+        },
+        {
+          "count_ms": 2888.715,
+          "data_ms": 1956.188,
+          "total_ms": 4844.903
+        }
+      ],
+      "warm_median_ms": {
+        "count_ms": 2797.321,
+        "data_ms": 1956.188,
+        "total_ms": 4779.227
+      }
+    },
+    "header_only_same_priority_current_renderer": {
+      "samples": [
+        {
+          "count_ms": 622.239,
+          "data_ms": 231.775,
+          "total_ms": 854.013
+        },
+        {
+          "count_ms": 644.303,
+          "data_ms": 229.134,
+          "total_ms": 873.438
+        },
+        {
+          "count_ms": 683.807,
+          "data_ms": 404.557,
+          "total_ms": 1088.364
+        },
+        {
+          "count_ms": 933.01,
+          "data_ms": 238.65,
+          "total_ms": 1171.66
+        }
+      ],
+      "warm_median_ms": {
+        "count_ms": 683.807,
+        "data_ms": 238.65,
+        "total_ms": 1088.364
+      }
+    },
+    "header_only_same_priority_simple_count": {
+      "samples": [
+        {
+          "count_ms": 31.68,
+          "data_ms": 257.564,
+          "total_ms": 289.244
+        },
+        {
+          "count_ms": 36.167,
+          "data_ms": 244.402,
+          "total_ms": 280.569
+        },
+        {
+          "count_ms": 29.349,
+          "data_ms": 351.642,
+          "total_ms": 380.991
+        },
+        {
+          "count_ms": 41.446,
+          "data_ms": 289.567,
+          "total_ms": 331.012
+        }
+      ],
+      "warm_median_ms": {
+        "count_ms": 36.167,
+        "data_ms": 289.567,
+        "total_ms": 331.012
+      }
+    },
+    "header_only_id_order_simple_count": {
+      "samples": [
+        {
+          "count_ms": 60.786,
+          "data_ms": 0.304,
+          "total_ms": 61.089
+        },
+        {
+          "count_ms": 29.007,
+          "data_ms": 0.766,
+          "total_ms": 29.773
+        },
+        {
+          "count_ms": 27.248,
+          "data_ms": 0.305,
+          "total_ms": 27.553
+        },
+        {
+          "count_ms": 41.317,
+          "data_ms": 0.488,
+          "total_ms": 41.804
+        }
+      ],
+      "warm_median_ms": {
+        "count_ms": 29.007,
+        "data_ms": 0.488,
+        "total_ms": 29.773
+      }
+    },
+    "header_only_no_order_simple_count": {
+      "samples": [
+        {
+          "count_ms": 23.142,
+          "data_ms": 0.343,
+          "total_ms": 23.485
+        },
+        {
+          "count_ms": 31.061,
+          "data_ms": 0.82,
+          "total_ms": 31.881
+        },
+        {
+          "count_ms": 38.947,
+          "data_ms": 0.354,
+          "total_ms": 39.301
+        },
+        {
+          "count_ms": 28.602,
+          "data_ms": 0.286,
+          "total_ms": 28.888
+        }
+      ],
+      "warm_median_ms": {
+        "count_ms": 31.061,
+        "data_ms": 0.354,
+        "total_ms": 31.881
+      }
+    }
+  },
+  "plans": {
+    "header_only_same_priority_current_renderer": {
+      "Plan": {
+        "Node Type": "Limit",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 228921.62,
+        "Total Cost": 228924.16,
+        "Plan Rows": 20,
+        "Plan Width": 388,
+        "Actual Startup Time": 358.844,
+        "Actual Total Time": 360.706,
+        "Actual Rows": 20,
+        "Actual Loops": 1,
+        "Shared Hit Blocks": 4853,
+        "Shared Read Blocks": 16644,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+          {
+            "Node Type": "Subquery Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Alias": "q",
+            "Startup Cost": 228921.62,
+            "Total Cost": 334487.85,
+            "Plan Rows": 833364,
+            "Plan Width": 388,
+            "Actual Startup Time": 358.843,
+            "Actual Total Time": 360.703,
+            "Actual Rows": 20,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 4853,
+            "Shared Read Blocks": 16644,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Gather Merge",
+                "Parent Relationship": "Subquery",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 228921.62,
+                "Total Cost": 326154.21,
+                "Plan Rows": 833364,
+                "Plan Width": 396,
+                "Actual Startup Time": 358.841,
+                "Actual Total Time": 360.698,
+                "Actual Rows": 20,
+                "Actual Loops": 1,
+                "Workers Planned": 2,
+                "Workers Launched": 2,
+                "Shared Hit Blocks": 4853,
+                "Shared Read Blocks": 16644,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 227921.6,
+                    "Total Cost": 228963.3,
+                    "Plan Rows": 416682,
+                    "Plan Width": 396,
+                    "Actual Startup Time": 355.887,
+                    "Actual Total Time": 355.888,
+                    "Actual Rows": 20,
+                    "Actual Loops": 3,
+                    "Sort Key": [
+                      "(CASE WHEN (upper((COALESCE(o.status, 'NEW'::character varying))::text) = ANY ('{SHIPPED,CANCELLED}'::text[])) THEN 1 ELSE 0 END)",
+                      "o.ship_by_date",
+                      "(CASE upper((COALESCE(o.status, 'NEW'::character varying))::text) WHEN 'PICKING'::text THEN 1 WHEN 'PACKING'::text THEN 2 WHEN 'RELEASED'::text THEN 3 WHEN 'ALLOCATING'::text THEN 4 WHEN 'ALLOCATED'::text THEN 5 WHEN 'NEW'::text THEN 6 WHEN 'PICKED'::text THEN 7 WHEN 'SHIPPED'::text THEN 8 WHEN 'CANCELLED'::text THEN 9 ELSE 10 END)",
+                      "o.creation_date",
+                      "o.id"
+                    ],
+                    "Sort Method": "top-N heapsort",
+                    "Sort Space Used": 33,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 4853,
+                    "Shared Read Blocks": 16644,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Workers": [
+                      {
+                        "Worker Number": 0,
+                        "Sort Method": "top-N heapsort",
+                        "Sort Space Used": 35,
+                        "Sort Space Type": "Memory"
+                      },
+                      {
+                        "Worker Number": 1,
+                        "Sort Method": "top-N heapsort",
+                        "Sort Space Used": 35,
+                        "Sort Space Type": "Memory"
+                      }
+                    ],
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": true,
+                        "Async Capable": false,
+                        "Relation Name": "orders",
+                        "Alias": "o",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 38058.28,
+                        "Plan Rows": 416682,
+                        "Plan Width": 396,
+                        "Actual Startup Time": 0.061,
+                        "Actual Total Time": 234.286,
+                        "Actual Rows": 333504,
+                        "Actual Loops": 3,
+                        "Shared Hit Blocks": 4757,
+                        "Shared Read Blocks": 16634,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Workers": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.126,
+      "Triggers": [],
+      "Execution Time": 360.736
+    },
+    "header_only_id_order_simple_count": {
+      "Plan": {
+        "Node Type": "Limit",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 0.42,
+        "Total Cost": 1.46,
+        "Plan Rows": 20,
+        "Plan Width": 388,
+        "Actual Startup Time": 0.028,
+        "Actual Total Time": 0.041,
+        "Actual Rows": 20,
+        "Actual Loops": 1,
+        "Shared Hit Blocks": 9,
+        "Shared Read Blocks": 3,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+          {
+            "Node Type": "Index Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "orders_id_key",
+            "Relation Name": "orders",
+            "Alias": "orders",
+            "Startup Cost": 0.42,
+            "Total Cost": 51852.5,
+            "Plan Rows": 1000036,
+            "Plan Width": 388,
+            "Actual Startup Time": 0.028,
+            "Actual Total Time": 0.039,
+            "Actual Rows": 20,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 9,
+            "Shared Read Blocks": 3,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.099,
+      "Triggers": [],
+      "Execution Time": 0.054
+    }
+  },
+  "method": "Four sequential read-only runs per scenario; warm median excludes first run. Headers-only queries omit line totals; no schema or live page changes. No-order scenario is a speed control, not stable pagination."
+}

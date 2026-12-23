@@ -1,0 +1,60 @@
+# Operating system and editors
+.DS_Store
+.idea/
+.vscode/
+.cursor/
+.claude/
+.obsidian/
+.source/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript
+node_modules/
+gui/node_modules/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+Handset_Server/config.yaml
+print_worker/config.yaml
+scheduler_daemon/config/
+
+# Runtime and generated artifacts
+logs/
+**/logs/
+*.log
+output/
+backups/
+.benchmarks/
+.page_ops_artifacts/
+.playwright-cli/
+Web/static/neo/
+
+# Kept beside the project, not part of it
+/WT Website/
+/generated_images/
+/outputs/
+
+# Copies the process designer keeps when a script is saved
+Handset_Server/Handset/Processes/Archive/
+
+# Build artifacts
+dist/
+build/
+*.tgz
+gui/.source/
+/.warehouse-together.lock/
+/demo-reset.log

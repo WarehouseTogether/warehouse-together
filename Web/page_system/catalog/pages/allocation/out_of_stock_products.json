@@ -1,0 +1,71 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Allocated Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "shortage": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Shortage",
+          "type": "numeric",
+          "visible": true
+        },
+        "total_demand": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Total Demand",
+          "type": "int8",
+          "visible": true
+        },
+        "total_inventory": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Total Inventory",
+          "type": "numeric",
+          "visible": true
+        },
+        "unallocated_inventory": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Unallocated Inventory",
+          "type": "numeric",
+          "visible": true
+        },
+        "unfulfilled_demand": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Unfulfilled Demand",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "\nSELECT \n    p.id as product_id,\n    p.description as product_description,\n    COALESCE(SUM(ol.fulfilment_quantity), 0) as total_demand,\n    COALESCE(SUM(CASE \n        WHEN a.status IN ('ALLOCATED', 'COMMITTED') THEN a.quantity \n        ELSE 0 \n    END), 0) as allocated_quantity,\n    COALESCE(SUM(ol.fulfilment_quantity), 0) - COALESCE(SUM(CASE \n        WHEN a.status IN ('ALLOCATED', 'COMMITTED') THEN a.quantity \n        ELSE 0 \n    END), 0) as unfulfilled_demand,\n    COALESCE(SUM(inv.quantity), 0) as total_inventory,\n    COALESCE(SUM(inv.quantity), 0) - COALESCE(SUM(CASE \n        WHEN a_inv.status IN ('ALLOCATED', 'COMMITTED') THEN a_inv.quantity \n        ELSE 0 \n    END), 0) as unallocated_inventory,\n    COALESCE(SUM(ol.fulfilment_quantity), 0) - COALESCE(SUM(CASE \n        WHEN a.status IN ('ALLOCATED', 'COMMITTED') THEN a.quantity \n        ELSE 0 \n    END), 0) - (COALESCE(SUM(inv.quantity), 0) - COALESCE(SUM(CASE \n        WHEN a_inv.status IN ('ALLOCATED', 'COMMITTED') THEN a_inv.quantity \n        ELSE 0 \n    END), 0)) as shortage\nFROM \n    products p\n    INNER JOIN orderlines ol ON ol.product_id = p.id\n    INNER JOIN orders o ON o.id = ol.order_id\n    LEFT JOIN allocations a ON a.orderline_id = ol.id AND a.status IN ('ALLOCATED', 'COMMITTED')\n    LEFT JOIN inventory inv ON inv.product_id = p.id\n    LEFT JOIN allocations a_inv ON a_inv.inventory_id = inv.id AND a_inv.status IN ('ALLOCATED', 'COMMITTED')\nWHERE \n    o.status NOT IN ('SHIPPED', 'CANCELLED')\n    AND ol.is_shipped IS NOT TRUE\nGROUP BY \n    p.id, p.description\nHAVING \n    (COALESCE(SUM(ol.fulfilment_quantity), 0) - COALESCE(SUM(CASE \n        WHEN a.status IN ('ALLOCATED', 'COMMITTED') THEN a.quantity \n        ELSE 0 \n    END), 0)) > 0\n    AND (COALESCE(SUM(inv.quantity), 0) - COALESCE(SUM(CASE \n        WHEN a_inv.status IN ('ALLOCATED', 'COMMITTED') THEN a_inv.quantity \n        ELSE 0 \n    END), 0)) < (COALESCE(SUM(ol.fulfilment_quantity), 0) - COALESCE(SUM(CASE \n        WHEN a.status IN ('ALLOCATED', 'COMMITTED') THEN a.quantity \n        ELSE 0 \n    END), 0))\nORDER BY \n    shortage DESC\n"
+    }
+  },
+  "header": {
+    "title": "Backorders"
+  },
+  "parameters": {},
+  "type": "Table"
+}

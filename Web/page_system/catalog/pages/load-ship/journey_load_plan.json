@@ -1,0 +1,129 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "journey_action": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "journey_action",
+            "open_mode": "modal",
+            "parameters": {
+              "journey_id": {
+                "type": "url_param",
+                "value": "journey_id"
+              }
+            }
+          },
+          "sort_order": 0,
+          "title": "Change Journey Status"
+        },
+        "loading_worksheet": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "journey_loading_worksheet",
+            "open_mode": "new_page",
+            "parameters": {
+              "journey_id": {
+                "type": "url_param",
+                "value": "journey_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Print Worksheet"
+        },
+        "plan_shipment": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "plan_outbound_shipment",
+            "open_mode": "modal",
+            "parameters": {
+              "shipment_id": {
+                "type": "table_column",
+                "value": "shipment_id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 2,
+          "title": "Assign Work"
+        }
+      },
+      "columns": {
+        "shipment_id": {
+          "sort_order": 0,
+          "title": "Shipment ID",
+          "type": "text",
+          "visible": false
+        },
+        "delivery_sequence": {
+          "sort_order": 1,
+          "title": "Delivery Sequence",
+          "type": "int4",
+          "visible": true
+        },
+        "shipment_reference": {
+          "sort_order": 2,
+          "title": "Shipment / Drop",
+          "type": "text",
+          "visible": true
+        },
+        "consignment_reference": {
+          "sort_order": 3,
+          "title": "Consignment",
+          "type": "text",
+          "visible": true
+        },
+        "consignee_name": {
+          "sort_order": 4,
+          "title": "Consignee",
+          "type": "text",
+          "visible": true
+        },
+        "delivery_address": {
+          "sort_order": 5,
+          "title": "Delivery Address",
+          "type": "text",
+          "visible": false
+        },
+        "container_id": {
+          "sort_order": 6,
+          "title": "Container",
+          "type": "text",
+          "visible": true
+        },
+        "load_status": {
+          "sort_order": 7,
+          "title": "Load Status",
+          "type": "text",
+          "visible": true
+        },
+        "location_id": {
+          "sort_order": 8,
+          "title": "Current Location",
+          "type": "text",
+          "visible": true
+        },
+        "planned_order_count": {
+          "sort_order": 9,
+          "title": "Planned Orders",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "WITH loaded AS (\n    SELECT outbound_shipment_id,\n           COALESCE(root_container_id_snapshot, source_container_id_snapshot) AS root_container_id\n    FROM outbound_shipment_lines\n    WHERE status IN ('OPEN', 'SHIPPED')\n    GROUP BY outbound_shipment_id, COALESCE(root_container_id_snapshot, source_container_id_snapshot)\n), order_counts AS (\n    SELECT planned_outbound_shipment_id AS shipment_id, COUNT(*) AS planned_order_count\n    FROM orders\n    WHERE planned_outbound_shipment_id IS NOT NULL\n    GROUP BY planned_outbound_shipment_id\n)\nSELECT s.id AS shipment_id, s.delivery_sequence, s.reference AS shipment_reference,\n       COALESCE(s.consignment_reference, '') AS consignment_reference,\n       COALESCE(s.consignee_name, '') AS consignee_name,\n       COALESCE(s.delivery_address, '') AS delivery_address,\n       COALESCE(c.id, '') AS container_id,\n       CASE WHEN c.id IS NULL THEN 'NO CONTAINERS'\n            WHEN l.root_container_id IS NOT NULL THEN 'LOADED'\n            ELSE 'PLANNED' END AS load_status,\n       COALESCE(loc.location_id, '') AS location_id,\n       COALESCE(oc.planned_order_count, 0) AS planned_order_count\nFROM outbound_shipments s\nLEFT JOIN containers c\n  ON c.planned_outbound_shipment_id = s.id\n AND c.parent_container_id IS NULL\nLEFT JOIN loaded l\n  ON l.outbound_shipment_id = s.id\n AND l.root_container_id = c.id\nLEFT JOIN order_counts oc ON oc.shipment_id = s.id\nLEFT JOIN LATERAL (\n    WITH RECURSIVE descendants(container_id) AS (\n        SELECT c.id\n        UNION ALL\n        SELECT child.id\n        FROM containers child\n        JOIN descendants d ON child.parent_container_id = d.container_id\n    )\n    SELECT CASE WHEN COUNT(DISTINCT i.location_id) = 1 THEN MIN(i.location_id)\n                WHEN COUNT(DISTINCT i.location_id) > 1 THEN 'MULTIPLE' END AS location_id\n    FROM descendants d\n    JOIN inventory i ON i.container_id = d.container_id\n) loc ON c.id IS NOT NULL\nWHERE s.journey_id = :journey_id\nORDER BY s.delivery_sequence DESC NULLS LAST, s.reference, c.id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Rows are shown in reverse delivery sequence, which is the V1 loading sequence.",
+    "title": "Journey Load Plan"
+  },
+  "parameters": {
+    "journey_id": {
+      "description": "Journey ID",
+      "required": true,
+      "type": "string"
+    }
+  }
+}

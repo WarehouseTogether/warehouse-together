@@ -1,0 +1,19 @@
+{
+  "type": "widget",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "widget": {
+    "kind": "table",
+    "sql": "WITH late AS (SELECT bool_or(pick_minutes_late>=0.5) pick,bool_or(pack_minutes_late>=0.5) pack FROM wms.planning_deadlines(coalesce(CAST(:day AS date),current_date)) WHERE timing='DUE' AND dispatch_by::date=coalesce(CAST(:day AS date),current_date))\nSELECT activity,people_needed needed,assigned_people assigned,people_short extra_needed,CASE WHEN missing_standards THEN 'Set up standards' WHEN short_hours>0 THEN 'Short' WHEN CASE activity_code WHEN 'PICK' THEN pick WHEN 'PACK' THEN pack END THEN 'Late for a collection' WHEN needed_hours=0 THEN 'Nothing left to do' ELSE 'Covered' END status\n FROM wms.planning_staffing(coalesce(CAST(:day AS date),current_date),1,7) CROSS JOIN late ORDER BY CASE activity_code WHEN 'PICK' THEN 1 WHEN 'PACK' THEN 2 ELSE 3 END,activity",
+    "link": "planning_coverage",
+    "refresh": 60
+  },
+  "header": {
+    "title": "People needed and assigned"
+  }
+}

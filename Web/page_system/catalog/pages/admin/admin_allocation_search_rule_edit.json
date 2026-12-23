@@ -1,0 +1,216 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Allocation Search Rule"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Allocation search rule code"
+    }
+  },
+  "load_sql": "SELECT r.code, r.usage_type, COALESCE(r.description, '') AS description, r.timeout_ms,\n  r.is_active, r.is_active AS saved_active, r.sql_query\nFROM engine.allocation_search_rules r\nWHERE r.code = :code",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "saved_active",
+      "label": "Saved active",
+      "type": "hidden",
+      "autoPopulateColumn": "saved_active"
+    },
+    {
+      "name": "usage_type",
+      "label": "Usage Type",
+      "type": "text",
+      "required": true,
+      "maxlength": 100,
+      "placeholder": "ANY, PICK or REPLENISHMENT",
+      "autoPopulateColumn": "usage_type"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "placeholder": "Prefer FIFO from pickface, then bulk reserve",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout (ms)",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "step": 1,
+      "autoPopulateColumn": "timeout_ms"
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "autoPopulateColumn": "is_active"
+    },
+    {
+      "type": "code",
+      "name": "sql_query",
+      "label": "SQL Query",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "placeholder": "SELECT i.id AS inventory_id\nFROM wms.inventory i\nJOIN wms.allocation_queue q ON q.id = :allocation_queue_id\nWHERE i.product_id = q.product_id\nORDER BY i.creation_date, i.id",
+      "autoPopulateColumn": "sql_query"
+    },
+    {
+      "type": "alert",
+      "name": "sql_help",
+      "alertType": "info",
+      "text": "The query must be a single read-only statement returning ordered rows with an inventory_id column. Use :allocation_queue_id for the allocation queue row being allocated."
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Update Rule",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "PATCH",
+          "url": "/api/engine/allocation-search-rules/{code}",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          },
+          "json_mapping": {
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "usage_type": {
+              "type": "form_field",
+              "value": "usage_type"
+            },
+            "sql_query": {
+              "type": "form_field",
+              "value": "sql_query"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            },
+            "timeout_ms": {
+              "type": "form_field",
+              "value": "timeout_ms"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Allocation search rule saved"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_deactivate",
+      "id": "btn_deactivate",
+      "variant": "danger",
+      "button_label": "Deactivate",
+      "disabled_when": {
+        "source": "form",
+        "field": "saved_active",
+        "op": "ne",
+        "value": true
+      },
+      "disabled_reason": "Rule already inactive.",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "confirm": "Are you sure you want to deactivate this allocation search rule?",
+        "request": {
+          "method": "DELETE",
+          "url": "/api/engine/allocation-search-rules/{code}",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Allocation search rule deactivated"
+        }
+      }
+    },
+    {
+      "type": "header",
+      "name": "hdr_preview",
+      "label": "Preview"
+    },
+    {
+      "type": "alert",
+      "name": "preview_help",
+      "alertType": "info",
+      "text": "Preview runs the saved rule against an existing allocation queue row and shows the ordered inventory candidates it returns. Save changes first."
+    },
+    {
+      "name": "allocation_queue_id",
+      "label": "Allocation Queue ID",
+      "type": "autocomplete",
+      "lookup_source": "allocation_queue",
+      "placeholder": "12345"
+    },
+    {
+      "type": "button",
+      "name": "btn_preview",
+      "id": "btn_preview",
+      "variant": "secondary",
+      "button_label": "Run Preview",
+      "action": {
+        "type": "operation",
+        "operation": "selection_rules.allocation_search_preview",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "admin_allocation_search_rule_preview",
+            "open_mode": "modal",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              },
+              "allocation_queue_id": {
+                "type": "form_field",
+                "value": "allocation_queue_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

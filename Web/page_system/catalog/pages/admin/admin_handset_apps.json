@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Handset Apps"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "handset_apps"
+  }
+}

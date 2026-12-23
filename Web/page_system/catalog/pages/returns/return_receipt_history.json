@@ -1,0 +1,127 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "current_containers": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Current LPNs",
+          "type": "text",
+          "visible": true
+        },
+        "current_locations": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Current Locations",
+          "type": "text",
+          "visible": true
+        },
+        "current_expiries": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Current Expiries",
+          "type": "text",
+          "visible": true
+        },
+        "current_lots": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Current Lots",
+          "type": "text",
+          "visible": true
+        },
+        "current_quantity": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Current Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "owner_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "receipt_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Receipt",
+          "type": "varchar",
+          "visible": true
+        },
+        "received_at": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Received At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "received_attributes": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Received Attributes",
+          "type": "text",
+          "visible": false
+        },
+        "received_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Received Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "return_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "RMA",
+          "type": "varchar",
+          "visible": true
+        },
+        "return_line_id": {
+          "link": "",
+          "sort_order": 15,
+          "title": "Return Line",
+          "type": "varchar",
+          "visible": false
+        },
+        "disposition_status": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Disposition Status",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "WITH inventory_by_receipt AS (\n    SELECT\n        i.receipt_id,\n        COALESCE(SUM(i.quantity), 0) AS current_quantity,\n        COALESCE(SUM(CASE WHEN i.location_id = 'RETURNS-IN' THEN i.quantity ELSE 0 END), 0) AS returns_in_quantity,\n        STRING_AGG(DISTINCT i.location_id, ', ' ORDER BY i.location_id) FILTER (WHERE i.quantity <> 0) AS current_locations,\n        STRING_AGG(DISTINCT i.container_id, ', ' ORDER BY i.container_id) FILTER (WHERE i.quantity <> 0 AND i.container_id IS NOT NULL) AS current_containers,\n        STRING_AGG(DISTINCT il.lot_code, ', ' ORDER BY il.lot_code) FILTER (WHERE i.quantity <> 0 AND il.lot_code IS NOT NULL) AS current_lots,\n        STRING_AGG(DISTINCT i.expiry_date::text, ', ' ORDER BY i.expiry_date::text) FILTER (WHERE i.quantity <> 0 AND i.expiry_date IS NOT NULL) AS current_expiries\n    FROM inventory i\n    LEFT JOIN inventory_lots il ON il.id = i.lot_id\n    WHERE i.receipt_id IS NOT NULL\n    GROUP BY i.receipt_id\n)\nSELECT\n    io.id AS return_id,\n    r.id AS receipt_id,\n    r.received_date AS received_at,\n    r.product_id,\n    p.description AS product_description,\n    r.owner_id,\n    r.quantity AS received_quantity,\n    COALESCE(ibr.current_quantity, 0) AS current_quantity,\n    ibr.current_locations,\n    ibr.current_containers,\n    ibr.current_lots,\n    ibr.current_expiries,\n    CASE\n        WHEN COALESCE(ibr.current_quantity, 0) = 0 THEN 'No Current Stock'\n        WHEN COALESCE(ibr.returns_in_quantity, 0) = COALESCE(ibr.current_quantity, 0) THEN 'Awaiting Inspection'\n        WHEN COALESCE(ibr.returns_in_quantity, 0) > 0 THEN 'Partially Moved'\n        ELSE 'Moved'\n    END AS disposition_status,\n    r.received_attributes::text AS received_attributes,\n    r.inbound_order_line_id AS return_line_id\nFROM inbound_receipts r\nJOIN inbound_orderlines iol ON iol.id = r.inbound_order_line_id\nJOIN inbound_orders io ON io.id = iol.inbound_order_id\nJOIN products p ON p.id = r.product_id\nLEFT JOIN inventory_by_receipt ibr ON ibr.receipt_id = r.id\nWHERE io.type = 'CUSTOMER_RETURN'\n  AND io.id LIKE :return_id\nORDER BY r.received_date DESC, r.id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Review every return receipt together with its current stock, location and disposition state.",
+    "title": "Return Receipts"
+  },
+  "parameters": {
+    "return_id": {
+      "default": "%",
+      "description": "RMA number to optionally filter by",
+      "type": "string"
+    }
+  }
+}

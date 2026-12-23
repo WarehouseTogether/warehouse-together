@@ -1,0 +1,2319 @@
+{
+  "allocation_search_rules": [
+    {
+      "code": "Find Replen Locations",
+      "description": null,
+      "is_active": true,
+      "sql_query": "SELECT i.id AS inventory_id\nFROM wms.inventory i\nJOIN wms.locations l ON l.id = i.location_id\nJOIN wms.location_types lt ON lt.id = l.location_type_id\nJOIN wms.allocation_queue q ON q.id = :allocation_queue_id\nWHERE i.product_id = q.product_id\n  AND i.owner_id = q.owner_id\n  AND lt.replenish_from = true\nORDER BY i.creation_date, i.id",
+      "timeout_ms": 1500,
+      "usage_type": "ANY"
+    },
+    {
+      "code": "Find stock in pick area",
+      "description": null,
+      "is_active": true,
+      "sql_query": "WITH active_allocations AS (\n  SELECT\n    a.inventory_id,\n    SUM(a.quantity) AS allocated_qty\n  FROM wms.allocations a\n  WHERE a.status = 'ALLOCATED'\n  GROUP BY a.inventory_id\n),\nranked_inventory AS (\n  SELECT\n    i.id AS inventory_id,\n    GREATEST(i.quantity - COALESCE(aa.allocated_qty, 0), 0) AS available_qty,\n    l.sort_sequence,\n    i.creation_date\n  FROM wms.allocation_queue q\n  JOIN wms.inventory i\n    ON i.product_id = q.product_id\n  JOIN wms.locations l\n    ON l.id = i.location_id\n  JOIN wms.location_types lt\n    ON lt.id = l.location_type_id\n  JOIN wms.area_zones az\n    ON az.zone_id = l.zone_id\n  LEFT JOIN active_allocations aa\n    ON aa.inventory_id = i.id\n  WHERE q.id = :allocation_queue_id\n    AND lt.pick_from = TRUE\n    AND az.area_id = 'PICK'\n)\nSELECT inventory_id\nFROM ranked_inventory\nWHERE available_qty > 0\nORDER BY\n  sort_sequence NULLS LAST,\n  creation_date,\n  inventory_id",
+      "timeout_ms": 1500,
+      "usage_type": "ANY"
+    }
+  ],
+  "allocation_templates": [
+    {
+      "code": "Replen Template",
+      "description": null,
+      "is_active": true,
+      "sequences": [
+        {
+          "allocation_search_rule_code": "Find Replen Locations",
+          "must_fully_allocate": false,
+          "progression_mode": "STOP_ON_MATCH",
+          "sequence": 1,
+          "step_name": "Find Replenishment Locations"
+        }
+      ],
+      "usage_type": "ANY"
+    },
+    {
+      "code": "eCom Picking",
+      "description": "eCommerce Picking",
+      "is_active": true,
+      "sequences": [
+        {
+          "allocation_search_rule_code": "Find stock in pick area",
+          "must_fully_allocate": false,
+          "progression_mode": "CONTINUE_IF_REMAINING",
+          "sequence": 1,
+          "step_name": "See if stock is in a picking location"
+        }
+      ],
+      "usage_type": "ANY"
+    }
+  ],
+  "catalog_schema": 1,
+  "catalog_version": "2026.10.04",
+  "directed_move_rules": [
+    {
+      "code": "findEmptyPutaway",
+      "description": "Find empty putaway location",
+      "is_active": true,
+      "sql_query": "SELECT l.id AS location_id\nFROM locations l\nJOIN zones z ON l.zone_id = z.id\nJOIN area_zones az ON z.id = az.zone_id\nLEFT JOIN inventory i ON l.id = i.location_id\nWHERE az.area_id = 'BULK'\n  AND i.id IS NULL\nORDER BY z.id, l.sort_sequence NULLS LAST, l.id\nLIMIT 1",
+      "subject_type": "either",
+      "timeout_ms": 1500
+    }
+  ],
+  "global_settings": [
+    {
+      "description": "URL for app header logo",
+      "key": "branding_logo_url",
+      "value": "/static/theme/images/logo-small.PNG"
+    },
+    {
+      "description": "",
+      "key": "inventory_adjustment_suspense_location_id",
+      "value": "SUSPENSE"
+    },
+    {
+      "description": "Configurable wave/order lifecycle rules used by engine.lifecycle.service. See engine/lifecycle/config.py for the schema and available signals.",
+      "key": "lifecycle_config",
+      "value": "{\n  \"wave\": {\n    \"terminal_statuses\": [\n      \"COMPLETE\",\n      \"COMPLETE_WITH_SHORTS\",\n      \"CANCELLED\"\n    ],\n    \"rules\": [\n      {\n        \"status\": \"CREATED\",\n        \"when\": {}\n      },\n      {\n        \"status\": \"ALLOCATING\",\n        \"when\": {\n          \"any_orderline_in_queue\": true\n        }\n      },\n      {\n        \"status\": \"ALLOCATED\",\n        \"when\": {\n          \"all_orderlines_allocated\": true,\n          \"clustering_requested\": false,\n          \"any_pick_task_exists\": false\n        }\n      },\n      {\n        \"status\": \"CLUSTERING\",\n        \"when\": {\n          \"all_orderlines_allocated\": true,\n          \"clustering_requested\": true\n        }\n      },\n      {\n        \"status\": \"CLUSTERED\",\n        \"when\": {\n          \"all_orderlines_allocated\": true,\n          \"clustering_requested\": false,\n          \"any_pick_task_exists\": true\n        }\n      },\n      {\n        \"status\": \"READY\",\n        \"when\": {\n          \"all_orderlines_allocated\": true,\n          \"clustering_requested\": false,\n          \"all_orderlines_have_pick_task\": true\n        }\n      },\n      {\n        \"status\": \"RELEASED\",\n        \"when\": {\n          \"released\": true\n        }\n      },\n      {\n        \"status\": \"PICKING\",\n        \"when\": {\n          \"released\": true,\n          \"any_pick_task_in_progress\": true\n        }\n      },\n      {\n        \"status\": \"PICKED\",\n        \"when\": {\n          \"all_orderlines_picked\": true\n        }\n      },\n      {\n        \"status\": \"PICKED_WITH_SHORTS\",\n        \"when\": {\n          \"all_orderlines_picked\": true,\n          \"any_fulfilment_shortfall\": true\n        }\n      },\n      {\n        \"status\": \"PACKING\",\n        \"when\": {\n          \"all_orderlines_picked\": true,\n          \"any_shipment_open\": true\n        }\n      },\n      {\n        \"status\": \"SHIPPED\",\n        \"when\": {\n          \"all_orderlines_shipped\": true,\n          \"any_orderline_shipped\": true\n        }\n      },\n      {\n        \"status\": \"COMPLETE\",\n        \"when\": {\n          \"all_assignments_finished\": true\n        }\n      },\n      {\n        \"status\": \"COMPLETE_WITH_SHORTS\",\n        \"when\": {\n          \"all_assignments_finished\": true,\n          \"any_fulfilment_shortfall\": true\n        }\n      },\n      {\n        \"status\": \"CANCELLED\",\n        \"when\": {\n          \"cancelled\": true\n        }\n      }\n    ]\n  },\n  \"order\": {\n    \"terminal_statuses\": [\n      \"SHIPPED\",\n      \"SHIPPED_WITH_SHORTS\",\n      \"SHORTED\",\n      \"CANCELLED\"\n    ],\n    \"rules\": [\n      {\n        \"status\": \"NEW\",\n        \"when\": {}\n      },\n      {\n        \"status\": \"ALLOCATING\",\n        \"when\": {\n          \"any_orderline_in_queue\": true\n        }\n      },\n      {\n        \"status\": \"ALLOCATED\",\n        \"when\": {\n          \"all_orderlines_allocated\": true\n        }\n      },\n      {\n        \"status\": \"RELEASED\",\n        \"when\": {\n          \"all_orderlines_allocated\": true,\n          \"in_released_wave\": true\n        }\n      },\n      {\n        \"status\": \"PICKING\",\n        \"when\": {\n          \"any_pick_task_in_progress\": true\n        }\n      },\n      {\n        \"status\": \"PICKED\",\n        \"when\": {\n          \"all_orderlines_picked\": true\n        }\n      },\n      {\n        \"status\": \"PICKED_WITH_SHORTS\",\n        \"when\": {\n          \"all_orderlines_picked\": true,\n          \"any_fulfilment_shortfall\": true\n        }\n      },\n      {\n        \"status\": \"PACKING\",\n        \"when\": {\n          \"all_orderlines_picked\": true,\n          \"any_shipment_open\": true\n        }\n      },\n      {\n        \"status\": \"SHIPPED\",\n        \"when\": {\n          \"all_orderlines_shipped\": true,\n          \"any_orderline_shipped\": true\n        }\n      },\n      {\n        \"status\": \"SHIPPED_WITH_SHORTS\",\n        \"when\": {\n          \"all_orderlines_shipped\": true,\n          \"any_orderline_shipped\": true,\n          \"any_fulfilment_shortfall\": true\n        }\n      },\n      {\n        \"status\": \"SHORTED\",\n        \"when\": {\n          \"all_orderlines_picked\": true,\n          \"all_fulfilment_zero\": true,\n          \"any_fulfilment_shortfall\": true\n        }\n      },\n      {\n        \"status\": \"CANCELLED\",\n        \"when\": {\n          \"cancelled\": true\n        }\n      }\n    ]\n  }\n}"
+    }
+  ],
+  "handset_process_categories": [
+    {
+      "name": "Inbound",
+      "sort_order": 0
+    },
+    {
+      "name": "Putaway",
+      "sort_order": 1
+    },
+    {
+      "name": "Replenish",
+      "sort_order": 2
+    },
+    {
+      "name": "Move",
+      "sort_order": 3
+    },
+    {
+      "name": "Pick",
+      "sort_order": 4
+    },
+    {
+      "name": "Pack",
+      "sort_order": 5
+    },
+    {
+      "name": "Ship",
+      "sort_order": 6
+    },
+    {
+      "name": "Stock",
+      "sort_order": 7
+    },
+    {
+      "name": "Utilities",
+      "sort_order": 8
+    },
+    {
+      "name": "Shared",
+      "sort_order": 9
+    }
+  ],
+  "handset_process_installs": [
+    {
+      "active": true,
+      "category": "Inbound",
+      "display_name": "PO Receive",
+      "menu_path": "1. Inbound/1. Receive/1. Purchase Order Receive",
+      "process_key": "inbound.receive_purchase_order",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Receive/receive_purchase_order.py",
+      "settings": {
+        "allow_select_po_lines": {
+          "default": false,
+          "description": "Allow operators to select from the purchase order contents instead of scanning a SKU.",
+          "type": "Boolean",
+          "value": true
+        },
+        "capture_lpn": {
+          "default": true,
+          "description": "Should users scan an LPN (License Plate Number) during receipt?",
+          "type": "Boolean",
+          "value": true
+        },
+        "default_receiving_location": {
+          "default": "INB",
+          "description": "Default location where received items will be stored",
+          "type": "String",
+          "value": "INB"
+        },
+        "document_label": {
+          "default": "Purchase Order",
+          "description": "Operator-facing name for the inbound document.",
+          "type": "String",
+          "value": "Purchase Order"
+        },
+        "document_short_label": {
+          "default": "PO",
+          "description": "Short operator-facing name for the inbound document.",
+          "type": "String",
+          "value": "PO"
+        },
+        "new_container_label_template": {
+          "default": "container_label",
+          "description": "Label page/template to print for new receipt containers. It receives a container_id parameter.",
+          "type": "String",
+          "value": "lbl_licence_plate"
+        },
+        "new_container_sequence_code": {
+          "default": "ContainerLpn",
+          "description": "Sequence code used to generate new container numbers for printed labels.",
+          "type": "String",
+          "value": "InboundContainerNo"
+        },
+        "required_inbound_order_type": {
+          "default": "PURCHASE_ORDER",
+          "description": "Inbound order type accepted by this handset installation.",
+          "type": "String",
+          "value": "PURCHASE_ORDER"
+        },
+        "show_outstanding_quantity": {
+          "default": false,
+          "description": "Show the outstanding purchase order line quantity when entering receipt quantity.",
+          "type": "Boolean",
+          "value": true
+        },
+        "show_print_new_container_label": {
+          "default": true,
+          "description": "Show the Print New Container Label option when scanning a receipt container.",
+          "type": "Boolean",
+          "value": true
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Inbound",
+      "display_name": "Receive Return",
+      "menu_path": "1. Inbound/3. Returns/1. Receive Return",
+      "process_key": "inbound.receive_purchase_order",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Receive/receive_purchase_order.py",
+      "settings": {
+        "allow_select_po_lines": {
+          "default": false,
+          "description": "Allow operators to select from the return contents instead of scanning a SKU.",
+          "type": "Boolean",
+          "value": true
+        },
+        "capture_lpn": {
+          "default": true,
+          "description": "Should users scan an LPN (License Plate Number) during receipt?",
+          "type": "Boolean",
+          "value": true
+        },
+        "default_receiving_location": {
+          "default": "INB",
+          "description": "Default location where received items will be stored",
+          "type": "String",
+          "value": "RETURNS-IN"
+        },
+        "document_label": {
+          "default": "Purchase Order",
+          "description": "Operator-facing name for the inbound document.",
+          "type": "String",
+          "value": "Return"
+        },
+        "document_short_label": {
+          "default": "PO",
+          "description": "Short operator-facing name for the inbound document.",
+          "type": "String",
+          "value": "RMA"
+        },
+        "new_container_label_template": {
+          "default": "container_label",
+          "description": "Label page/template to print for new receipt containers. It receives a container_id parameter.",
+          "type": "String",
+          "value": "lbl_licence_plate"
+        },
+        "new_container_sequence_code": {
+          "default": "ContainerLpn",
+          "description": "Sequence code used to generate new container numbers for printed labels.",
+          "type": "String",
+          "value": "InboundContainerNo"
+        },
+        "required_inbound_order_type": {
+          "default": "PURCHASE_ORDER",
+          "description": "Inbound order type accepted by this handset installation.",
+          "type": "String",
+          "value": "CUSTOMER_RETURN"
+        },
+        "show_outstanding_quantity": {
+          "default": false,
+          "description": "Show the outstanding return line quantity when entering receipt quantity.",
+          "type": "Boolean",
+          "value": true
+        },
+        "show_print_new_container_label": {
+          "default": true,
+          "description": "Show the Print New Container Label option when scanning a receipt container.",
+          "type": "Boolean",
+          "value": true
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Inbound",
+      "display_name": "Receive ASN",
+      "menu_path": "1. Inbound/1. Receive/2. Receive ASN",
+      "process_key": "inbound.receive_asn",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Receive/receive_asn.py",
+      "settings": {
+        "allow_attribute_override": {
+          "default": false,
+          "description": "Allow correction of supplier pre-advised traceability values.",
+          "type": "Boolean",
+          "value": false
+        },
+        "allow_partial_receipt": {
+          "default": true,
+          "description": "Allow a line to remain partially received.",
+          "type": "Boolean",
+          "value": true
+        },
+        "allowed_types": {
+          "default": "ASN",
+          "description": "Comma-separated receipt types allowed by this process.",
+          "type": "String",
+          "value": "ASN"
+        },
+        "capture_lpn": {
+          "default": true,
+          "description": "ASN receipt always begins with a container scan.",
+          "type": "Boolean",
+          "value": true
+        },
+        "close_line_on_complete": {
+          "default": true,
+          "description": "Close a line when its expected quantity is fully received.",
+          "type": "Boolean",
+          "value": true
+        },
+        "close_line_on_short_receipt": {
+          "default": false,
+          "description": "Reserved for an explicit short-receipt exception workflow.",
+          "type": "Boolean",
+          "value": false
+        },
+        "confirm_pre_advised_attributes": {
+          "default": false,
+          "description": "Ask the operator to confirm pre-advised traceability values.",
+          "type": "Boolean",
+          "value": false
+        },
+        "default_receiving_location": {
+          "default": "INB",
+          "description": "Location used for ASN receipts.",
+          "type": "String",
+          "value": "INB"
+        },
+        "expected_quantity_mode": {
+          "default": "CONFIRM_EXPECTED",
+          "description": "CONFIRM_EXPECTED proposes the safe remaining quantity; ENTER_QUANTITY prompts per line.",
+          "type": "String",
+          "value": "CONFIRM_EXPECTED"
+        },
+        "show_confirmation_summary": {
+          "default": true,
+          "description": "Show ASN contents before committing the receipt.",
+          "type": "Boolean",
+          "value": true
+        },
+        "use_pre_advised_attributes": {
+          "default": true,
+          "description": "Use expected lot, expiry, and custom attributes when present.",
+          "type": "Boolean",
+          "value": true
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Inbound",
+      "display_name": "Pre-Advised Receipt",
+      "menu_path": "1. Inbound/1. Receive/3. Pre-Advised Receipt",
+      "process_key": "inbound.receive_delivery",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Receive/receive_delivery.py",
+      "settings": {
+        "capture_lpn": {
+          "default": true,
+          "description": "Should users scan an LPN (License Plate Number) during receipt?",
+          "type": "Boolean",
+          "value": true
+        },
+        "default_receiving_location": {
+          "default": "INB",
+          "description": "Default location where received items will be stored",
+          "type": "String",
+          "value": "INB"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Inbound",
+      "display_name": "Blind Receive",
+      "menu_path": "1. Inbound/1. Receive/4. Blind Receive",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Receive/BlindReceive.py",
+      "settings": {
+        "allow_create_container_if_missing": {
+          "default": true,
+          "description": "Should a scanned container be created automatically if it does not already exist?",
+          "type": "Boolean",
+          "value": true
+        },
+        "allow_empty_container": {
+          "default": true,
+          "description": "Should an empty container with no fixed location be allowed during receipt?",
+          "type": "Boolean",
+          "value": true
+        },
+        "capture_lpn": {
+          "default": true,
+          "description": "Should users scan an LPN (License Plate Number) during receipt?",
+          "type": "Boolean",
+          "value": true
+        },
+        "default_receiving_location": {
+          "default": "",
+          "description": "Default location where received items will be stored. Leave blank to require a scan.",
+          "type": "String",
+          "value": "INB"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Move",
+      "display_name": "Move LP",
+      "menu_path": "1. Inbound/2. Put Away/1. Put Away LP",
+      "process_key": "move.move_lp",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Move/move_lp.py",
+      "settings": {
+        "allowed_container_types": {
+          "default": "",
+          "description": "Comma separated list of allowed container types to pick up. If blank, all container types are allowed.",
+          "type": "String",
+          "value": "LPN"
+        },
+        "allowed_dropoff_areas": {
+          "default": "",
+          "description": "Comma separated list of allowed TO areas for dropoff. If blank, all dropoff areas are allowed.",
+          "type": "String",
+          "value": ""
+        },
+        "allowed_pickup_areas": {
+          "default": "",
+          "description": "Comma separated list of allowed FROM areas for pickup. If blank, all pickup areas are allowed.",
+          "type": "String",
+          "value": "RECV"
+        },
+        "directed_search_rule": {
+          "default": "",
+          "description": "Directed move search rule code. If blank, directed move suggestion is disabled.",
+          "type": "String",
+          "value": "findEmptyPutaway"
+        },
+        "prevent_move_if_allocated": {
+          "default": "disallow_if_container_contains_allocated_stock",
+          "description": "Move-block policy for allocated stock in the scanned container hierarchy. Allowed values: allow_all_stock_moves, disallow_if_container_contains_allocated_stock.",
+          "options": [
+            "allow_all_stock_moves",
+            "disallow_if_container_contains_allocated_stock"
+          ],
+          "type": "String",
+          "value": "disallow_if_container_contains_allocated_stock"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Move",
+      "display_name": "Put Away Loose Stock",
+      "menu_path": "1. Inbound/2. Put Away/2. Move Loose",
+      "process_key": "move.move_loose_stock",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Move/Move_Loose_Stock.py",
+      "settings": {
+        "directed_search_rule": {
+          "default": "",
+          "description": "Directed move search rule code. If blank, directed move suggestion is disabled.",
+          "type": "String",
+          "value": ""
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Replen",
+      "display_name": "Single Step Replen",
+      "menu_path": "2. Replenish/1. Single Step Replenish",
+      "process_key": "replenish.single_step_replen",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Move/single_step_replen.py",
+      "settings": {
+        "allow_over_replenish": {
+          "category": "Quantity",
+          "default": false,
+          "description": "Allow users to replenish more than the required quantity.",
+          "sort_order": 70,
+          "type": "Boolean",
+          "value": false
+        },
+        "capture_under_replenishment_reason": {
+          "category": "Under Replenishment",
+          "default": false,
+          "description": "Capture a reason code when the confirmed quantity is below the planned replenishment quantity.",
+          "sort_order": 80,
+          "type": "Boolean",
+          "value": true
+        },
+        "default_area": {
+          "category": "Dispatch",
+          "default": "",
+          "description": "Default area to use if area selection is not required.",
+          "sort_order": 20,
+          "type": "String",
+          "value": ""
+        },
+        "prompt_for_area": {
+          "category": "Dispatch",
+          "default": false,
+          "description": "Prompt users to select an area before starting replenishment.",
+          "sort_order": 10,
+          "type": "Boolean",
+          "value": false
+        },
+        "require_from_location_scan": {
+          "category": "Scanning",
+          "default": true,
+          "description": "Require users to scan the source location.",
+          "sort_order": 40,
+          "type": "Boolean",
+          "value": true
+        },
+        "require_product_scan": {
+          "category": "Scanning",
+          "default": true,
+          "description": "Require users to scan the product before confirming quantity.",
+          "sort_order": 50,
+          "type": "Boolean",
+          "value": true
+        },
+        "require_start_location_scan": {
+          "category": "Dispatch",
+          "default": false,
+          "description": "Prompt users to scan a start location so work starts from the next location in walk sequence.",
+          "sort_order": 30,
+          "type": "Boolean",
+          "value": false
+        },
+        "require_to_location_scan": {
+          "category": "Scanning",
+          "default": true,
+          "description": "Require users to scan the destination location.",
+          "sort_order": 60,
+          "type": "Boolean",
+          "value": true
+        },
+        "under_replenishment_reason_type": {
+          "category": "Under Replenishment",
+          "default": "",
+          "description": "Reason code type used to list valid under-replenishment reason codes.",
+          "sort_order": 90,
+          "type": "String",
+          "value": ""
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Pick",
+      "display_name": "Container Picking",
+      "menu_path": "3. Pick/1. Container Picking",
+      "process_key": "picking.container_picking",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Picking/Container_Picking.py",
+      "settings": {
+        "confirm_tote_with_scan": {
+          "default": true,
+          "description": "Should user scan the tote to confirm?",
+          "type": "Boolean",
+          "value": true
+        },
+        "enable_scan_item": {
+          "default": true,
+          "description": "If this setting is enabled, user will be asked to scan item barcode.",
+          "type": "Boolean",
+          "value": true
+        },
+        "enable_scan_location": {
+          "default": true,
+          "description": "If this setting is enabled, user will be asked to scan location. If not, the location will just be prompted and user will click next.",
+          "type": "Boolean",
+          "value": true
+        },
+        "accept_short_as_fulfilment": {
+          "default": false,
+          "description": "If enabled, an unreallocated shortage reduces the order line fulfilment target and records the accepted short.",
+          "type": "Boolean",
+          "value": false
+        },
+        "reallocate_short": {
+          "default": false,
+          "description": "If enabled, a short pick tries to reallocate the full shortage and keeps the new PICK work with the current picker.",
+          "type": "Boolean",
+          "value": false
+        },
+        "generate_cycle_count_on_shortage": {
+          "default": false,
+          "description": "If enabled, short picks also raise a committing COUNT task for the shorted pick location.",
+          "type": "Boolean",
+          "value": false
+        },
+        "reallocate_short_area_id": {
+          "default": "",
+          "description": "Optional Area gate for inline short reallocation. The normal allocation policy is unchanged, but every location it selects must be mapped to this Area; blank applies no Area gate.",
+          "type": "String",
+          "value": ""
+        },
+        "require_staging_location_scan": {
+          "default": true,
+          "description": "Require scanning the configured staging location before finishing.",
+          "type": "Boolean",
+          "value": true
+        },
+        "staging_location_id": {
+          "default": "",
+          "description": "Optional staging location where completed picked totes are dropped.",
+          "type": "String",
+          "value": "PACK_IN"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Pick",
+      "display_name": "Bulk Picking",
+      "menu_path": "3. Pick/2. Bulk Picking",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Picking/bulk_picking.py",
+      "settings": {
+        "allow_short_pick": {
+          "category": "Process",
+          "default": true,
+          "description": "Allow the picker to enter less than the grouped remaining quantity.",
+          "sort_order": 170,
+          "type": "Boolean",
+          "value": true
+        },
+        "accept_short_as_fulfilment": {
+          "category": "Process",
+          "default": false,
+          "description": "Reduce the order line fulfilment target when a grouped shortage is accepted.",
+          "sort_order": 195,
+          "type": "Boolean",
+          "value": false
+        },
+        "clear_assignment_on_exit": {
+          "category": "Control",
+          "default": true,
+          "description": "Clear user and equipment assignment when a picker exits before completion.",
+          "sort_order": 60,
+          "type": "Boolean",
+          "value": true
+        },
+        "confirm_destination_container_each_group": {
+          "category": "Process",
+          "default": true,
+          "description": "Require scanning the destination bulk container for each grouped pick.",
+          "sort_order": 150,
+          "type": "Boolean",
+          "value": true
+        },
+        "enable_scan_location": {
+          "category": "Process",
+          "default": true,
+          "description": "Require scanning the source location before picking a grouped line.",
+          "sort_order": 130,
+          "type": "Boolean",
+          "value": true
+        },
+        "enable_scan_product": {
+          "category": "Process",
+          "default": true,
+          "description": "Require scanning the product before entering grouped pick quantity.",
+          "sort_order": 140,
+          "type": "Boolean",
+          "value": true
+        },
+        "generate_cycle_count_on_shortage": {
+          "category": "Process",
+          "default": false,
+          "description": "Create or reuse a location count task when a grouped pick is short.",
+          "sort_order": 200,
+          "type": "Boolean",
+          "value": false
+        },
+        "prevent_overpick": {
+          "category": "Process",
+          "default": true,
+          "description": "Reject quantities greater than the grouped remaining quantity.",
+          "sort_order": 160,
+          "type": "Boolean",
+          "value": true
+        },
+        "refresh_desktop_ui_after_each_group": {
+          "category": "Process",
+          "default": true,
+          "description": "Refresh the desktop UI after each grouped pick completion.",
+          "sort_order": 230,
+          "type": "Boolean",
+          "value": true
+        },
+        "require_equipment_scan": {
+          "category": "Process",
+          "default": true,
+          "description": "Require the picker to scan equipment before starting work.",
+          "sort_order": 120,
+          "type": "Boolean",
+          "value": true
+        },
+        "require_short_reason": {
+          "category": "Process",
+          "default": true,
+          "description": "Require a reason selection when a grouped pick is short.",
+          "sort_order": 180,
+          "type": "Boolean",
+          "value": true
+        },
+        "require_staging_location_scan": {
+          "category": "Staging",
+          "default": true,
+          "description": "Require scanning the configured staging location before finishing.",
+          "sort_order": 220,
+          "type": "Boolean",
+          "value": true
+        },
+        "short_pick_reasons": {
+          "category": "Process",
+          "default": "Damaged Item,Not Enough,Location Empty",
+          "description": "Comma-separated short pick reasons shown to the picker.",
+          "sort_order": 190,
+          "type": "String",
+          "value": "Damaged Item,Not Enough,Location Empty"
+        },
+        "staging_location_id": {
+          "category": "Staging",
+          "default": "",
+          "description": "Required staging location where completed bulk containers are dropped.",
+          "sort_order": 210,
+          "type": "String",
+          "value": "PACK_IN"
+        },
+        "task_status_on_exit": {
+          "category": "Control",
+          "default": "RELEASED",
+          "description": "Task header status to set if the picker exits before completion.",
+          "sort_order": 50,
+          "type": "String",
+          "value": "RELEASED"
+        },
+        "task_status_to_pick": {
+          "category": "Control",
+          "default": "RELEASED",
+          "description": "Task header status used when finding new bulk picking work.",
+          "sort_order": 30,
+          "type": "String",
+          "value": "RELEASED"
+        },
+        "task_status_when_claimed": {
+          "category": "Control",
+          "default": "IN_PROGRESS",
+          "description": "Task header status to set after the picker claims the bulk pick task.",
+          "sort_order": 40,
+          "type": "String",
+          "value": "IN_PROGRESS"
+        },
+        "task_subtype_filter": {
+          "category": "Control",
+          "default": "BULK_PICK",
+          "description": "Comma-separated task subtypes eligible for this bulk picking process.",
+          "sort_order": 20,
+          "type": "String",
+          "value": "BULK_PICK"
+        },
+        "task_type_filter": {
+          "category": "Control",
+          "default": "PICK",
+          "description": "Comma-separated task header types eligible for this bulk picking process.",
+          "sort_order": 10,
+          "type": "String",
+          "value": "PICK"
+        },
+        "valid_equipment_types": {
+          "category": "Process",
+          "default": "TROLLEY,CAGE",
+          "description": "Comma-separated equipment type IDs allowed for bulk picking.",
+          "sort_order": 110,
+          "type": "String",
+          "value": "TROLLEY,CAGE"
+        },
+        "work_selection_mode": {
+          "category": "Process",
+          "default": "AUTO_NEXT",
+          "description": "How the process selects bulk picking work.",
+          "options": [
+            "AUTO_NEXT",
+            "SCAN_TASK_REFERENCE",
+            "SCAN_CONTAINER",
+            "SCAN_WAVE"
+          ],
+          "sort_order": 100,
+          "type": "String",
+          "value": "AUTO_NEXT"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Pack",
+      "display_name": "Pack Parcel To Cage",
+      "menu_path": "4. Pack/1. Pack Parcel To Cage",
+      "process_key": "utilities.assign_parent_container",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Utilities/assign_parent_container.py",
+      "settings": {
+        "allowed_container_types": {
+          "default": "",
+          "description": "Comma separated list of allowed parent container types. If populated, scanned parent containers must match one of these types.",
+          "type": "String",
+          "value": "CAGE"
+        },
+        "create_parent_container": {
+          "default": false,
+          "description": "If true, a scanned parent container will be created when missing. If false, the scanned parent must already exist.",
+          "type": "Boolean",
+          "value": true
+        },
+        "create_parent_container_type": {
+          "default": "PALLET",
+          "description": "Container type to use when creating a missing parent container.",
+          "type": "String",
+          "value": "CAGE"
+        },
+        "force_parent_container_scan_each_time": {
+          "default": false,
+          "description": "If true, force scanning the parent container before each child container assignment.",
+          "type": "Boolean",
+          "value": false
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Move",
+      "display_name": "Move Cage",
+      "menu_path": "4. Pack/2. Move Cage",
+      "process_key": "move.move_lp",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Move/move_lp.py",
+      "settings": {
+        "allowed_container_types": {
+          "default": "",
+          "description": "Comma separated list of allowed container types to pick up. If blank, all container types are allowed.",
+          "type": "String",
+          "value": "CAGE"
+        },
+        "allowed_dropoff_areas": {
+          "default": "",
+          "description": "Comma separated list of allowed TO areas for dropoff. If blank, all dropoff areas are allowed.",
+          "type": "String",
+          "value": ""
+        },
+        "allowed_pickup_areas": {
+          "default": "",
+          "description": "Comma separated list of allowed FROM areas for pickup. If blank, all pickup areas are allowed.",
+          "type": "String",
+          "value": ""
+        },
+        "prevent_move_if_allocated": {
+          "default": "disallow_if_container_contains_allocated_stock",
+          "description": "Move-block policy for allocated stock in the scanned container hierarchy. Allowed values: allow_all_stock_moves, disallow_if_container_contains_allocated_stock.",
+          "options": [
+            "allow_all_stock_moves",
+            "disallow_if_container_contains_allocated_stock"
+          ],
+          "type": "String",
+          "value": "allow_all_stock_moves"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Ship",
+      "display_name": "Create Shipment",
+      "menu_path": "5. Ship/1. Create Shipment",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Shipping/create_outbound_shipment.py",
+      "settings": {
+        "auto_generate_reference": {
+          "default": false,
+          "description": "If true, generate the shipment reference from a sequence instead of asking the operator to type it.",
+          "type": "Boolean",
+          "value": false
+        },
+        "default_shipment_type": {
+          "default": "ORDER",
+          "description": "Default shipment type to use when the operator is not prompted.",
+          "type": "String",
+          "value": "ORDER"
+        },
+        "prompt_for_shipment_type": {
+          "default": false,
+          "description": "If true, prompt the operator for a shipment type before creation.",
+          "type": "Boolean",
+          "value": false
+        },
+        "reference_sequence_code": {
+          "default": "ShipmentNumbers",
+          "description": "Sequence code used when auto_generate_reference is enabled.",
+          "type": "String",
+          "value": "ShipmentNumbers"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Ship",
+      "display_name": "Add Containers To Shipment",
+      "menu_path": "5. Ship/2. Add Containers To Shipment",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Shipping/add_containers_to_shipment.py",
+      "settings": {
+        "allow_reference_lookup": {
+          "default": true,
+          "description": "Allow the operator to scan either the shipment id or the shipment reference.",
+          "type": "Boolean",
+          "value": true
+        },
+        "strict_container_validation": {
+          "default": true,
+          "description": "If true, only allow container hierarchies whose stock is fully allocated. If false, the API will add any shippable allocations it finds.",
+          "type": "Boolean",
+          "value": true
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Ship",
+      "display_name": "Ship Shipment",
+      "menu_path": "5. Ship/3. Ship Shipment",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Shipping/ship_outbound_shipment.py",
+      "settings": {
+        "allow_reference_lookup": {
+          "default": true,
+          "description": "Allow the operator to enter either the shipment id or the shipment reference.",
+          "type": "Boolean",
+          "value": true
+        },
+        "prompt_for_tracking_reference": {
+          "default": false,
+          "description": "If true, prompt for a tracking reference before shipping.",
+          "type": "Boolean",
+          "value": false
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Utilities",
+      "display_name": "Change Equipment",
+      "menu_path": "8. Other/1. Change Equipment",
+      "process_key": "utilities.change_equipment",
+      "roles": [
+        "admin",
+        "operative",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Utilities/Change_Equipment.py",
+      "settings": {},
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Inventory",
+      "display_name": "Inventory Adjustment",
+      "menu_path": "8. Other/2. Inventory/1.Inventory Adjustment",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Stock/inventory_adjustment.py",
+      "settings": {
+        "allow_create_container_if_missing": {
+          "category": "Scope",
+          "default": false,
+          "description": "When container scope is used, allow scanning a new container id that does not already exist.",
+          "sort_order": 60,
+          "type": "Boolean",
+          "value": false
+        },
+        "allow_manual_reason_code_entry": {
+          "category": "Reason Codes",
+          "default": false,
+          "description": "Allow operators to type a free-text reason code when no configured type or default applies. Disable this to force controlled reason selection.",
+          "sort_order": 260,
+          "type": "Boolean",
+          "value": false
+        },
+        "always_prompt_owner": {
+          "category": "Scope",
+          "default": false,
+          "description": "Prompt for an owner every time instead of auto-using a configured or single active owner.",
+          "sort_order": 40,
+          "type": "Boolean",
+          "value": false
+        },
+        "always_prompt_reason_code": {
+          "category": "Reason Codes",
+          "default": false,
+          "description": "Always prompt for a reason code even when a default is configured for the adjustment direction.",
+          "sort_order": 250,
+          "type": "Boolean",
+          "value": true
+        },
+        "confirm_before_submit": {
+          "category": "Review",
+          "default": true,
+          "description": "Require an explicit confirmation screen before posting the adjustment.",
+          "sort_order": 310,
+          "type": "Boolean",
+          "value": true
+        },
+        "container_scope_mode": {
+          "category": "Scope",
+          "default": "select_each_time",
+          "description": "How the process should scope stock to loose inventory or a container.",
+          "options": [
+            "loose_only",
+            "select_each_time",
+            "required"
+          ],
+          "sort_order": 50,
+          "type": "String",
+          "value": "select_each_time"
+        },
+        "decrease_reason_code_type": {
+          "category": "Reason Codes",
+          "default": "ADJUSTMENT_DECREASE",
+          "description": "Reason code type to use when offering decrease-adjustment reasons.",
+          "sort_order": 220,
+          "type": "String",
+          "value": "ADJUSTMENT_NEGATIVE"
+        },
+        "default_decrease_reason_code": {
+          "category": "Reason Codes",
+          "default": "",
+          "description": "Default reason code for decrease adjustments. Leave blank to prompt or use the configured type.",
+          "sort_order": 240,
+          "type": "String",
+          "value": ""
+        },
+        "default_increase_reason_code": {
+          "category": "Reason Codes",
+          "default": "",
+          "description": "Default reason code for increase adjustments. Leave blank to prompt or use the configured type.",
+          "sort_order": 230,
+          "type": "String",
+          "value": ""
+        },
+        "default_location_id": {
+          "category": "Scope",
+          "default": "",
+          "description": "Optional fixed location. Leave blank to prompt for a location scan.",
+          "sort_order": 10,
+          "type": "String",
+          "value": ""
+        },
+        "default_owner_id": {
+          "category": "Scope",
+          "default": "",
+          "description": "Optional owner id to use by default when adjusting stock.",
+          "sort_order": 30,
+          "type": "String",
+          "value": ""
+        },
+        "entry_mode": {
+          "category": "Adjustment",
+          "default": "quantity_change",
+          "description": "Use adjustment quantity by default, stock count, or prompt the operator each time.",
+          "options": [
+            "quantity_change",
+            "counted_quantity",
+            "prompt_each_time"
+          ],
+          "sort_order": 110,
+          "type": "String",
+          "value": "quantity_change"
+        },
+        "increase_reason_code_type": {
+          "category": "Reason Codes",
+          "default": "ADJUSTMENT_INCREASE",
+          "description": "Reason code type to use when offering increase-adjustment reasons.",
+          "sort_order": 210,
+          "type": "String",
+          "value": "ADJUSTMENT_POSITIVE"
+        },
+        "reuse_location_between_adjustments": {
+          "category": "Scope",
+          "default": true,
+          "description": "After a successful adjustment, keep the same location for the next product.",
+          "sort_order": 20,
+          "type": "Boolean",
+          "value": true
+        },
+        "selection_mode": {
+          "category": "Adjustment",
+          "default": "FEFO",
+          "description": "Stock layer selection mode when multiple inventory layers match the chosen scope.",
+          "options": [
+            "STRICT",
+            "FIFO",
+            "FEFO",
+            "LIFO",
+            "LEFO"
+          ],
+          "sort_order": 120,
+          "type": "String",
+          "value": "FEFO"
+        },
+        "shortage_mode": {
+          "category": "Adjustment",
+          "default": "prompt_each_time",
+          "description": "How to handle negative variances: direct adjustment, move to suspense, or prompt each time.",
+          "options": [
+            "never_suspend",
+            "always_suspend",
+            "prompt_each_time"
+          ],
+          "sort_order": 140,
+          "type": "String",
+          "value": "prompt_each_time"
+        },
+        "show_inventory_breakdown": {
+          "category": "Review",
+          "default": true,
+          "description": "Show a short breakdown of matching inventory layers on the confirmation screen.",
+          "sort_order": 320,
+          "type": "Boolean",
+          "value": true
+        },
+        "surplus_mode": {
+          "category": "Adjustment",
+          "default": "direct_adjustment",
+          "description": "How to handle positive variances: direct adjustment, suspense reconciliation, or prompt each time.",
+          "options": [
+            "direct_adjustment",
+            "reconcile_with_suspense",
+            "prompt_each_time"
+          ],
+          "sort_order": 130,
+          "type": "String",
+          "value": "direct_adjustment"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Inventory",
+      "display_name": "Location Count",
+      "menu_path": "8. Other/2. Inventory/2. Location Count",
+      "process_key": null,
+      "roles": [
+        "admin",
+        "shift_manager",
+        "stock_control",
+        "superuser"
+      ],
+      "script_location": "Stock/location_count.py",
+      "settings": {
+        "allow_create_container_if_missing": {
+          "category": "Capture",
+          "default": false,
+          "description": "Allow scanning a new empty container id when counting container stock.",
+          "sort_order": 80,
+          "type": "Boolean",
+          "value": false
+        },
+        "always_prompt_owner": {
+          "category": "Capture",
+          "default": false,
+          "description": "Prompt for owner every time instead of auto-using the configured or only active owner.",
+          "sort_order": 70,
+          "type": "Boolean",
+          "value": false
+        },
+        "default_owner_id": {
+          "category": "Capture",
+          "default": "",
+          "description": "Optional owner id to use when the product's client has multiple owners.",
+          "sort_order": 60,
+          "type": "String",
+          "value": ""
+        },
+        "post_adjustments": {
+          "category": "Posting",
+          "default": false,
+          "description": "Post all non-zero variances when the location count is submitted.",
+          "sort_order": 30,
+          "type": "Boolean",
+          "value": true
+        },
+        "reason_code": {
+          "category": "Posting",
+          "default": "",
+          "description": "Reason code to use when posting count variances.",
+          "sort_order": 40,
+          "type": "String",
+          "value": "COUNT"
+        },
+        "reconciliation_mode": {
+          "category": "Posting",
+          "default": "SUSPEND",
+          "description": "Reconciliation mode to use when posting count variances.",
+          "options": [
+            "DIRECT",
+            "SUSPEND"
+          ],
+          "sort_order": 50,
+          "type": "String",
+          "value": "SUSPEND"
+        }
+      },
+      "sort_order": 0
+    },
+    {
+      "active": true,
+      "category": "Utilities",
+      "display_name": "Move Picked Totes",
+      "menu_path": "9. Admin/1. Move Picked Totes",
+      "process_key": "move.move_lp",
+      "roles": [
+        "admin",
+        "shift_manager",
+        "superuser"
+      ],
+      "script_location": "Move/move_lp.py",
+      "settings": {
+        "allowed_container_types": {
+          "default": "",
+          "description": "Comma separated list of allowed container types to pick up. If blank, all container types are allowed.",
+          "type": "String",
+          "value": ""
+        },
+        "allowed_dropoff_areas": {
+          "default": "",
+          "description": "Comma separated list of allowed TO areas for dropoff. If blank, all dropoff areas are allowed.",
+          "type": "String",
+          "value": ""
+        },
+        "allowed_pickup_areas": {
+          "default": "",
+          "description": "Comma separated list of allowed FROM areas for pickup. If blank, all pickup areas are allowed.",
+          "type": "String",
+          "value": ""
+        },
+        "directed_search_rule": {
+          "default": "",
+          "description": "Directed move search rule code. If blank, directed move suggestion is disabled.",
+          "type": "String",
+          "value": ""
+        },
+        "prevent_move_if_allocated": {
+          "default": "disallow_if_container_contains_allocated_stock",
+          "description": "Move-block policy for allocated stock in the scanned container hierarchy. Allowed values: allow_all_stock_moves, disallow_if_container_contains_allocated_stock.",
+          "options": [
+            "allow_all_stock_moves",
+            "disallow_if_container_contains_allocated_stock"
+          ],
+          "type": "String",
+          "value": "allow_all_stock_moves"
+        }
+      },
+      "sort_order": 0
+    }
+  ],
+  "lookup_sources": [
+    {
+      "code": "allocation_queue",
+      "default_limit": 20,
+      "description": "Allocation queue rows by ID",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 1,
+      "sql_query": "SELECT id AS value, id::text AS label\nFROM wms.allocation_queue\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR id::text ILIKE :term_prefix)\n)\nORDER BY id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "areas",
+      "default_limit": 20,
+      "description": "Areas by ID",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 1,
+      "sql_query": "SELECT id AS value, id AS label\nFROM wms.areas\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR id ILIKE :term_prefix)\n)\nORDER BY id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "carrier_accounts",
+      "default_limit": 100,
+      "description": "Carrier accounts by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, name AS label\nFROM wms.carrier_accounts\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR name ILIKE :term_like)\n)\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "carriers",
+      "default_limit": 100,
+      "description": "Carriers by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT code AS value, name AS label\nFROM wms.carriers\nWHERE (\n    :value IS NOT NULL AND code = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR name ILIKE :term_like OR code ILIKE :term_like)\n)\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "clients",
+      "default_limit": 100,
+      "description": "Clients by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, name AS label\nFROM wms.clients\nWHERE active = true\nAND (\n    (\n        :value IS NOT NULL \n        AND id::text = CAST(:value AS text)\n    ) OR (\n        :value IS NULL \n        AND (:term = '' OR name ILIKE :term_like)\n    )\n)\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "equipment_types",
+      "default_limit": 100,
+      "description": "Equipment types by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, name AS label\nFROM wms.equipment_types\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR name ILIKE :term_like OR id ILIKE :term_like)\n)\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "location_types",
+      "default_limit": 20,
+      "description": "Location types by ID",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 1,
+      "sql_query": "SELECT id AS value, id AS label\nFROM wms.location_types\nWHERE (\n    :value IS NOT NULL AND id = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR id ILIKE :term_prefix)\n)\nORDER BY id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "locations",
+      "default_limit": 20,
+      "description": "Locations by ID",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 1,
+      "sql_query": "SELECT id AS value, id AS label\nFROM wms.locations\nWHERE (\n    :value IS NOT NULL AND id = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR id ILIKE :term_prefix)\n)\nORDER BY id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "owners_active",
+      "default_limit": 100,
+      "description": "Active owners by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, name AS label\nFROM wms.owners\nWHERE active IS TRUE\n  AND (\n    (:value IS NOT NULL AND id::text = CAST(:value AS text))\n    OR (:value IS NULL AND (:term = '' OR name ILIKE :term_like))\n  )\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "owners_active_for_order",
+      "default_limit": 100,
+      "description": "Active owners filtered by order client",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "\nSELECT o.id AS value, o.name AS label\nFROM wms.owners o\nWHERE o.active IS TRUE\n  AND (\n    :order_id IS NULL\n    OR EXISTS (\n      SELECT 1\n      FROM wms.orders ord\n      WHERE ord.id = CAST(:order_id AS text)\n        AND ord.client_id = o.client_id\n    )\n  )\n  AND (\n    (:value IS NOT NULL AND o.id::text = CAST(:value AS text))\n    OR (:value IS NULL AND (:term = '' OR o.name ILIKE :term_like))\n  )\nORDER BY o.name\n",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "products",
+      "default_limit": 20,
+      "description": "Products by description or ID",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 1,
+      "sql_query": "SELECT id AS value, description AS label\nFROM wms.products\nWHERE (\n    :value IS NOT NULL AND id = CAST(:value AS text)\n) OR (\n    :value IS NULL\n    AND (\n        description ILIKE :term_prefix\n        OR id ILIKE :term_like\n    )\n)\nORDER BY description",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "reason_code_types_active",
+      "default_limit": 100,
+      "description": "Active reason code usage categories",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 0,
+      "sql_query": "SELECT code AS value, description AS label\nFROM wms.reason_code_types\nWHERE active IS TRUE\n  AND (\n    (:value IS NOT NULL AND code = CAST(:value AS text))\n    OR (:value IS NULL AND (:term = '' OR description ILIKE :term_like OR code ILIKE :term_like))\n  )\nORDER BY description",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "reason_codes_active",
+      "default_limit": 100,
+      "description": "Active reason codes by description",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 0,
+      "sql_query": "SELECT code AS value, description AS label\nFROM wms.reason_codes\nWHERE active IS TRUE\n  AND (\n    (:value IS NOT NULL AND code = CAST(:value AS text))\n    OR (:value IS NULL AND (:term = '' OR description ILIKE :term_like OR code ILIKE :term_like))\n  )\nORDER BY description",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "reason_codes_location_lock",
+      "default_limit": 100,
+      "description": "Active reason codes for location locks",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 0,
+      "sql_query": "SELECT rc.code AS value, rc.description AS label\nFROM wms.reason_codes rc\nJOIN wms.reason_code_type_links link\n  ON link.reason_code = rc.code\n AND link.type_code = 'LOCATION_LOCK'\n AND link.active IS TRUE\nWHERE rc.active IS TRUE\n  AND (\n    (:value IS NOT NULL AND rc.code = CAST(:value AS text))\n    OR (:value IS NULL AND (:term = '' OR rc.description ILIKE :term_like OR rc.code ILIKE :term_like))\n  )\nORDER BY rc.description",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "receiving_slots",
+      "default_limit": 100,
+      "description": "Receiving slots by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, name AS label\nFROM wms.receiving_slots\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR name ILIKE :term_like)\n)\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "uoms",
+      "default_limit": 100,
+      "description": "Units of measure by code",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT code AS value, code AS label\nFROM wms.uoms\nWHERE (\n    :value IS NOT NULL AND code = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR code ILIKE :term_like)\n)\nORDER BY code",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "wave_profiles",
+      "default_limit": 100,
+      "description": "Wave profiles by name",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, name AS label\nFROM wms.wave_profiles\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR name ILIKE :term_like)\n)\nORDER BY name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "wave_strategies",
+      "default_limit": 100,
+      "description": "Wave strategies by ID",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, id::text AS label\nFROM wms.wave_strategies\nWHERE (\n    :value IS NOT NULL AND id::text = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR id::text ILIKE :term_prefix)\n)\nORDER BY id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "zones",
+      "default_limit": 20,
+      "description": "Zones by ID",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 1,
+      "sql_query": "SELECT id AS value, id AS label\nFROM wms.zones\nWHERE (\n    :value IS NOT NULL AND id = CAST(:value AS text)\n) OR (\n    :value IS NULL AND (:term = '' OR id ILIKE :term_prefix)\n)\nORDER BY id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "condition_codes_active",
+      "default_limit": 100,
+      "description": "Active stock conditions",
+      "is_active": true,
+      "max_limit": 100,
+      "min_term_length": 0,
+      "sql_query": "SELECT code AS value, code || ' — ' || description AS label FROM wms.condition_codes WHERE active IS TRUE AND ((:value IS NOT NULL AND code=CAST(:value AS text)) OR (:value IS NULL AND (:term='' OR description ILIKE :term_like OR code ILIKE :term_like))) ORDER BY code",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "boms_released",
+      "description": "Released BOMs by code or finished product",
+      "sql_query": "SELECT id AS value, code || ' / revision ' || revision || ' / ' || product_id || ' (' || status || ')' AS label\nFROM wms.boms\nWHERE (:value IS NOT NULL AND id = CAST(:value AS bigint))\n   OR (:value IS NULL AND status = 'RELEASED'\n       AND (:term = '' OR code ILIKE :term_like OR product_id ILIKE :term_like OR id::text = :term))\nORDER BY code, revision DESC, id",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 20,
+      "max_limit": 100,
+      "timeout_ms": 1500
+    },
+    {
+      "code": "owners",
+      "description": "Stock owners by ID or name",
+      "sql_query": "SELECT id AS value, id || ' — ' || name AS label\nFROM wms.owners\nWHERE (:value IS NOT NULL AND id = CAST(:value AS text))\n   OR (:value IS NULL AND (:term = '' OR id ILIKE :term_like OR name ILIKE :term_like))\nORDER BY id",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 20,
+      "max_limit": 100,
+      "timeout_ms": 1500
+    },
+    {
+      "code": "roles_active",
+      "description": "Assignable user groups with readable built-in names",
+      "sql_query": "SELECT r.id AS value,\n  CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser'\n    WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control'\n    ELSE r.name END AS label\nFROM public.role r\nWHERE (:value IS NOT NULL AND r.id::text = CAST(:value AS text))\n   OR (:value IS NULL AND (:term = '' OR r.name ILIKE :term_like\n       OR replace(r.name, '_', ' ') ILIKE :term_like))\nORDER BY label",
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500,
+      "is_active": true
+    },
+    {
+      "code": "journeys",
+      "description": "Journeys",
+      "sql_query": "SELECT id AS value, reference AS label\nFROM wms.journeys\nWHERE (:value IS NOT NULL AND id::text = CAST(:value AS text))\n   OR (:value IS NULL AND (:term = '' OR reference ILIKE :term_like OR id::text ILIKE :term_like))\nORDER BY planned_departure, id",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500
+    },
+    {
+      "code": "inspection_types",
+      "description": "Inspection types",
+      "sql_query": "SELECT id AS value, id AS label\nFROM wms.inspection_types\nWHERE (:value IS NOT NULL AND id::text = CAST(:value AS text))\n   OR (:value IS NULL AND (:term = '' OR id ILIKE :term_like OR id::text ILIKE :term_like))\nORDER BY id",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500
+    },
+    {
+      "code": "inspection_profiles",
+      "description": "Inspection profiles",
+      "sql_query": "SELECT id AS value, id AS label\nFROM wms.inspection_profiles\nWHERE (:value IS NOT NULL AND id::text = CAST(:value AS text))\n   OR (:value IS NULL AND (:term = '' OR id ILIKE :term_like OR id::text ILIKE :term_like))\nORDER BY id",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500
+    },
+    {
+      "code": "users_active",
+      "description": "Active users for administrator-managed group membership",
+      "sql_query": "SELECT id AS value, COALESCE(NULLIF(username, ''), email, id::text) AS label\nFROM public.\"user\"\nWHERE active IS TRUE\n  AND ((:value IS NOT NULL AND id::text = CAST(:value AS text))\n       OR (:value IS NULL AND (:term = '' OR username ILIKE :term_like OR email ILIKE :term_like)))\nORDER BY label, id",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500
+    },
+    {
+      "code": "suppliers_for_owner",
+      "default_limit": 100,
+      "description": "Active suppliers of an owner's client (param: owner_id)",
+      "is_active": true,
+      "max_limit": 1000,
+      "min_term_length": 0,
+      "sql_query": "SELECT s.id AS value, s.name AS label\nFROM wms.suppliers s\nJOIN wms.owners o ON o.client_id = s.client_id\nWHERE o.id = CAST(:owner_id AS text)\n  AND (\n    (:value IS NOT NULL AND s.id = CAST(:value AS text))\n    OR (:value IS NULL AND s.active IS TRUE AND (:term = '' OR s.name ILIKE :term_like OR s.id ILIKE :term_like))\n  )\nORDER BY s.name, s.id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "allocation_search_rules",
+      "default_limit": 100,
+      "description": "Allocation search rules by code (inactive rules marked)",
+      "is_active": true,
+      "max_limit": 500,
+      "min_term_length": 0,
+      "sql_query": "SELECT id AS value, code || CASE WHEN is_active THEN '' ELSE ' (inactive)' END AS label\nFROM engine.allocation_search_rules\nWHERE (:value IS NOT NULL AND id::text = CAST(:value AS text))\n   OR (:value IS NULL AND (:term = '' OR code ILIKE :term_like OR COALESCE(description, '') ILIKE :term_like))\nORDER BY code, id",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "planning_employees",
+      "description": "Planning employees",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT id::text value,coalesce(nullif(username,''),'Employee '||id) label,active,team_id IS NULL no_team FROM public.\"user\") choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY no_team,label"
+    },
+    {
+      "code": "planning_teams",
+      "description": "Planning teams",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT id value,name label,active FROM wms.labour_teams) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_activities",
+      "description": "Planning activities",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT code value,name label,active FROM wms.labour_activities) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_skills",
+      "description": "Planning skills",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT code value,name label,active FROM wms.labour_skills) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_levels",
+      "description": "Planning levels",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT level::text value,level || ' · ' || label label,true active FROM wms.labour_skill_levels) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_order_types",
+      "description": "Planning order types",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT code value,name label,active FROM wms.order_types) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_absence_reasons",
+      "description": "Planning absence reasons",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT r.code value,r.description label,r.active AND l.active active FROM wms.reason_codes r JOIN wms.reason_code_type_links l ON r.code=l.reason_code WHERE l.type_code='LABOUR_ABSENCE') choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_shifts",
+      "description": "Planning shifts",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT s.id::text value,wms.planning_name(s.user_id)||' · '||to_char(s.starts_at,'Dy DD Mon HH24:MI') label,s.status<>'CANCELLED' active,s.starts_at FROM wms.labour_shifts s) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY starts_at DESC,label"
+    },
+    {
+      "code": "planning_recurring_patterns",
+      "description": "Recurring shift patterns",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT code value,name||' · '||to_char(start_time,'HH24:MI')||' to '||to_char(end_time,'HH24:MI') label,(active AND cycle_days IS NOT NULL) active FROM wms.labour_shift_patterns) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "planning_patterns",
+      "description": "Planning shift patterns",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 50,
+      "max_limit": 100,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT value,label FROM (SELECT code value,name||' · '||to_char(start_time,'HH24:MI')||' to '||to_char(end_time,'HH24:MI') label,active FROM wms.labour_shift_patterns) choices WHERE (:value IS NOT NULL AND value=CAST(:value AS text)) OR (:value IS NULL AND active AND (:term='' OR label ILIKE :term_like OR value ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "pages",
+      "default_limit": 50,
+      "description": "Pages in the page menu folders, by alias or name",
+      "is_active": true,
+      "max_limit": 500,
+      "min_term_length": 0,
+      "sql_query": "SELECT p.name AS value, COALESCE(NULLIF(p.alias, ''), p.name) || ' (' || p.name || ')' AS label\nFROM engine.pages p\nWHERE p.folder_id IS NOT NULL AND (\n    (:value IS NOT NULL AND p.name = CAST(:value AS text))\n    OR (:value IS NULL AND (:term = '' OR p.name ILIKE :term_like OR COALESCE(p.alias, '') ILIKE :term_like))\n)\nORDER BY COALESCE(NULLIF(p.alias, ''), p.name), p.name",
+      "timeout_ms": 1500
+    },
+    {
+      "code": "carrier_services_for_client",
+      "description": "Active carrier services of one client (param: client_id)",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT s.id AS value, s.name AS label FROM wms.carrier_services s WHERE (:value IS NOT NULL AND s.id::text = CAST(:value AS text)) OR (:value IS NULL AND s.active IS TRUE AND s.client_id = CAST(:client_id AS text) AND (:term = '' OR s.name ILIKE :term_like)) ORDER BY s.name"
+    },
+    {
+      "code": "task_people",
+      "description": "People work can be given to (needs the Give Work page)",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT u.id AS value, COALESCE(NULLIF(u.username, ''), u.email) AS label FROM public.\"user\" u WHERE (:value IS NOT NULL AND u.id::text = CAST(:value AS text)) OR (:value IS NULL AND u.active IS TRUE AND (:term = '' OR u.username ILIKE :term_like OR u.email ILIKE :term_like)) ORDER BY label"
+    },
+    {
+      "code": "data_import_layouts",
+      "description": "Import layouts in use",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT l.id AS value, l.name AS label FROM engine.data_layouts l WHERE (:value IS NOT NULL AND l.id::text = CAST(:value AS text)) OR (:value IS NULL AND l.direction = 'IMPORT' AND l.active AND (:term = '' OR l.name ILIKE :term_like)) ORDER BY l.is_standard, l.name"
+    },
+    {
+      "code": "data_export_pages",
+      "description": "Table pages an export layout can be made for",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT p.name AS value, COALESCE(NULLIF(p.alias, ''), p.name) || COALESCE(' (' || f.name || ')', '') AS label FROM engine.pages p LEFT JOIN engine.page_folders f ON f.id = p.folder_id WHERE p.type = 'Table' AND ((:value IS NOT NULL AND p.name = CAST(:value AS text)) OR (:value IS NULL AND p.active AND p.visible_on_menu AND p.name NOT LIKE 'admin\\_%' AND (:term = '' OR p.alias ILIKE :term_like OR p.name ILIKE :term_like))) ORDER BY label"
+    },
+    {
+      "code": "data_layout_headings",
+      "description": "Headings in the example file of an import layout (param: layout_id)",
+      "is_active": true,
+      "min_term_length": 0,
+      "default_limit": 100,
+      "max_limit": 1000,
+      "timeout_ms": 1500,
+      "sql_query": "SELECT h.heading AS value, h.heading AS label FROM engine.data_layouts l CROSS JOIN LATERAL jsonb_array_elements_text(l.file_headings) WITH ORDINALITY AS h(heading, n) WHERE l.id::text = CAST(:layout_id AS text) AND h.heading <> '' AND (:value IS NULL OR h.heading = CAST(:value AS text)) AND (:term = '' OR h.heading ILIKE :term_like) ORDER BY h.n"
+    }
+  ],
+  "scheduled_jobs": [
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.allocation_queue_manager_task:allocation_queue_manager",
+      "id": "Allocation Queue Manager",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 60,
+      "settings": {
+        "allocation_template_id": {
+          "default": 0,
+          "description": "Engine allocation template id to stamp onto new queue rows.",
+          "type": "Integer",
+          "value": 1
+        },
+        "allocation_type": {
+          "default": "PICK",
+          "description": "Allocation type to stamp onto new queue rows, for example PICK.",
+          "type": "String",
+          "value": "PICK"
+        },
+        "batch_size": {
+          "default": 500,
+          "description": "Maximum number of orderlines to queue in one run",
+          "type": "Integer",
+          "value": 50000
+        },
+        "order_statuses_to_queue": {
+          "default": "",
+          "description": "Optional comma-separated order statuses to queue directly (e.g., NEW, READY)",
+          "type": "String",
+          "value": "NEW"
+        },
+        "order_types": {
+          "default": "",
+          "description": "Optional comma-separated order types to require (e.g., STORE, WHOLESALE)",
+          "type": "String",
+          "value": ""
+        },
+        "wave_profile_ids": {
+          "default": "",
+          "description": "Optional comma-separated wave profile ids to require on matching waves (e.g., single_line_orders)",
+          "type": "String",
+          "value": "single_line_orders, multi_line_orders"
+        },
+        "wave_statuses_to_queue": {
+          "default": "CREATED",
+          "description": "Comma-separated wave statuses to monitor (e.g., CREATED, RELEASED)",
+          "type": "String",
+          "value": "ALLOCATING"
+        },
+        "wave_strategy_ids": {
+          "default": "",
+          "description": "Optional comma-separated wave strategy ids to require on matching waves (e.g., single_order_picking, wholesale_bulk)",
+          "type": "String",
+          "value": ""
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.allocation_queue_processor_task:allocation_queue_processor",
+      "id": "Allocation Queue Processor",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 60,
+      "settings": {
+        "batch_size": {
+          "default": 100,
+          "description": "Maximum number of queue rows to process in one API batch.",
+          "type": "Integer",
+          "value": 1000
+        },
+        "sweep_max_groups": {
+          "default": 200,
+          "description": "Maximum FAILED product/owner/template groups re-tried per run (1-5000).",
+          "type": "Integer",
+          "value": 200
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.clear_serials_leaving_full_task:clear_serials_leaving_full",
+      "id": "Clear Serials After Leaving FULL",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 30,
+      "settings": {
+        "batch_size": {
+          "default": 250,
+          "description": "Serial lines cleared per transaction (each batch briefly holds the product's serial locks).",
+          "type": "Integer",
+          "value": 250
+        },
+        "merge_locations": {
+          "default": true,
+          "description": "Merge the cleared lines' locations straight away (otherwise they merge at the next merge).",
+          "type": "Boolean",
+          "value": true
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.cluster_wave_by_bulk_container_task:cluster_wave_by_bulk_container",
+      "id": "Cluster Wave by Bulk Container",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 60,
+      "settings": {
+        "allowed_containers": {
+          "default": "",
+          "description": "Optional comma-separated container type IDs (required when split_by_container_capacity is true)",
+          "type": "String",
+          "value": "TOTE"
+        },
+        "batch_size": {
+          "default": 10,
+          "description": "Maximum number of waves to process in one run",
+          "type": "Integer",
+          "value": 1
+        },
+        "created_task_subtype": {
+          "default": "BULK_PICK",
+          "description": "Task subtype to create for clustered bulk tasks (default: BULK_PICK)",
+          "type": "String",
+          "value": "BULK_PICK"
+        },
+        "created_task_type": {
+          "default": "PICK",
+          "description": "Task type to create for clustered bulk tasks (default: PICK)",
+          "type": "String",
+          "value": "PICK"
+        },
+        "split_by_container_capacity": {
+          "default": false,
+          "description": "If true, split bulk pick into multiple containers based on capacity",
+          "type": "Boolean",
+          "value": false
+        },
+        "task_detail_status": {
+          "default": "PLANNED",
+          "description": "Status to set for created task details (e.g., PLANNED, RELEASED)",
+          "type": "String",
+          "value": "PLANNED"
+        },
+        "task_header_status": {
+          "default": "PLANNED",
+          "description": "Status to set for created task headers (e.g., PLANNED, RELEASED)",
+          "type": "String",
+          "value": "PLANNED"
+        },
+        "wave_status_after_clustering": {
+          "default": "READY",
+          "description": "Wave status after successful clustering (e.g., READY)",
+          "type": "String",
+          "value": "READY"
+        },
+        "wave_status_to_cluster": {
+          "default": "CLUSTERING",
+          "description": "Wave status to pick up for clustering (e.g., CLUSTERING)",
+          "type": "String",
+          "value": "CLUSTERING"
+        },
+        "wave_strategy_to_apply": {
+          "default": "",
+          "description": "Optional comma-separated wave strategy IDs to process",
+          "type": "String",
+          "value": "SINGLES_BULK"
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.cluster_wave_by_order_container_task:cluster_wave_by_order_container",
+      "id": "Cluster Wave by Order Container",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 60,
+      "settings": {
+        "allowed_containers": {
+          "default": "",
+          "description": "Comma-separated list of container type IDs to use",
+          "type": "String",
+          "value": "TOTE"
+        },
+        "batch_size": {
+          "default": 10,
+          "description": "Maximum number of waves to process in one run",
+          "type": "Integer",
+          "value": 12
+        },
+        "created_task_type": {
+          "default": "PICK",
+          "description": "Task type to create for clustered containers (use a move-capable type such as PICK unless your execution flow supports another type)",
+          "type": "String",
+          "value": "PICK"
+        },
+        "task_detail_status": {
+          "default": "PLANNED",
+          "description": "Status to set for created task details (e.g., PLANNED, RELEASED)",
+          "type": "String",
+          "value": "PLANNED"
+        },
+        "task_header_status": {
+          "default": "PLANNED",
+          "description": "Status to set for created task headers (e.g., PLANNED, RELEASED)",
+          "type": "String",
+          "value": "PLANNED"
+        },
+        "wave_status_after_clustering": {
+          "default": "READY",
+          "description": "Wave status after successful clustering (e.g., READY)",
+          "type": "String",
+          "value": "READY"
+        },
+        "wave_status_to_cluster": {
+          "default": "RELEASED",
+          "description": "Wave status to pick up for clustering (e.g., RELEASED)",
+          "type": "String",
+          "value": "CLUSTERING"
+        },
+        "wave_strategy_to_apply": {
+          "default": "",
+          "description": "Optional comma-separated wave strategy IDs to process",
+          "type": "String",
+          "value": "MULTI_CONTAINER_PICK"
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.generate_dynamic_replenishments_task:generate_dynamic_replenishments",
+      "id": "Generate Dynamic Replenishments",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 60,
+      "settings": {
+        "allocation_template_id": {
+          "default": 0,
+          "description": "Optional engine allocation template id used to reserve replenishment source stock",
+          "type": "Integer",
+          "value": 0
+        },
+        "area_id": {
+          "default": "",
+          "description": "Optional area id limiting dynamic destination locations. Blank means all pickable locations.",
+          "type": "String",
+          "value": ""
+        },
+        "batch_size": {
+          "default": 500,
+          "description": "Maximum demand groups to process in one run.",
+          "type": "Integer",
+          "value": 500
+        },
+        "destination_strategy": {
+          "default": "TOP_UP_FIRST",
+          "description": "Dynamic destination strategy: top up same SKU first, choose empty first, or use sort sequence only.",
+          "options": [
+            "TOP_UP_FIRST",
+            "EMPTY_FIRST",
+            "SORT_SEQUENCE"
+          ],
+          "type": "String",
+          "value": "TOP_UP_FIRST"
+        },
+        "max_skus_per_location": {
+          "default": 1,
+          "description": "Maximum distinct product ids allowed in a dynamic destination location.",
+          "type": "Integer",
+          "value": 99
+        },
+        "only_consider_orders_in_waves": {
+          "default": true,
+          "description": "Only consider orders that belong to a wave.",
+          "type": "Boolean",
+          "value": true
+        },
+        "order_statuses_to_consider": {
+          "default": "",
+          "description": "Optional comma-separated order statuses to consider. Blank means all order statuses.",
+          "type": "String",
+          "value": ""
+        },
+        "task_detail_status": {
+          "default": "RELEASED",
+          "description": "Status to set for generated replenishment task details (PLANNED or RELEASED)",
+          "type": "String",
+          "value": "RELEASED"
+        },
+        "task_header_status": {
+          "default": "RELEASED",
+          "description": "Status to set for generated replenishment task headers (PLANNED or RELEASED)",
+          "type": "String",
+          "value": "RELEASED"
+        },
+        "wave_statuses_to_consider": {
+          "default": "",
+          "description": "Optional comma-separated wave statuses to consider when waved-only is enabled. Blank means all wave statuses.",
+          "type": "String",
+          "value": ""
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.generate_replenishments_task:generate_replenishments",
+      "id": "Generate Replenishments",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 60,
+      "settings": {
+        "allocation_template_id": {
+          "default": 0,
+          "description": "Optional engine allocation template id used to reserve replenishment source stock",
+          "type": "Integer",
+          "value": 0
+        },
+        "task_detail_status": {
+          "default": "RELEASED",
+          "description": "Status to set for generated replenishment task details (PLANNED or RELEASED)",
+          "type": "String",
+          "value": "RELEASED"
+        },
+        "task_header_status": {
+          "default": "RELEASED",
+          "description": "Status to set for generated replenishment task headers (PLANNED or RELEASED)",
+          "type": "String",
+          "value": "RELEASED"
+        }
+      },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.reprioritize_move_tasks:reprioritize_move_tasks",
+      "id": "Reprioritize Move Tasks",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 600,
+      "settings": {
+        "blocked_allocation_replen_priority": {
+          "default": 70,
+          "description": "Set replenishments to this priority when they are blocking an allocation (default - 70)",
+          "type": "Integer",
+          "value": 70
+        },
+        "enable_detailed_logging": {
+          "default": true,
+          "description": "Enable detailed logging for debugging",
+          "type": "Boolean",
+          "value": true
+        },
+        "max_tasks_to_process": {
+          "default": 1000,
+          "description": "Maximum number of tasks to process in one run",
+          "type": "Integer",
+          "value": 1000
+        }
+      },
+      "trigger": "interval"
+    }
+  ],
+  "sequence_registry": [
+    {
+      "code": "InboundContainerNo",
+      "cycle": false,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_inboundcontainerno",
+      "description": "Inbound licence plates",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 8,
+      "prefix": "LP",
+      "start_value": 1,
+      "suffix": ""
+    },
+    {
+      "code": "InboundShipment",
+      "cycle": false,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_inboundshipment",
+      "description": "Inbound shipment ID numbers",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 0,
+      "prefix": "IS",
+      "start_value": 1,
+      "suffix": ""
+    },
+    {
+      "code": "POHeaderID",
+      "cycle": false,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_poheaderid",
+      "description": "PO Header",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 8,
+      "prefix": "PO",
+      "start_value": 1,
+      "suffix": ""
+    },
+    {
+      "code": "ReturnOrderID",
+      "cycle": false,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_returnorderid",
+      "description": "Customer return authorisation numbers",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 6,
+      "prefix": "RMA",
+      "start_value": 1,
+      "suffix": ""
+    },
+    {
+      "code": "POLineId",
+      "cycle": false,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_polineid",
+      "description": "PO Line ID",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 0,
+      "prefix": "POL",
+      "start_value": 1,
+      "suffix": ""
+    },
+    {
+      "code": "PackageNo",
+      "cycle": false,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_packageno",
+      "description": "Package numbers to be generated by the packing app",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 10,
+      "prefix": "PKG",
+      "start_value": 1,
+      "suffix": ""
+    },
+    {
+      "code": "WaveNumber",
+      "cycle": true,
+      "db_schema": "engine",
+      "db_sequence_name": "seq_wavenumber",
+      "description": "Wave Numbers",
+      "increment_by": 1,
+      "is_active": true,
+      "max_value": null,
+      "min_value": 1,
+      "pad_char": "0",
+      "pad_width": 0,
+      "prefix": "WAVE",
+      "start_value": 1,
+      "suffix": ""
+    }
+  ],
+  "source": "warehouse_together_test_engine_setup"
+}

@@ -1,0 +1,60 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "txt_code",
+      "label": "Condition Code",
+      "name": "txt_code",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "txt_description",
+      "label": "Description",
+      "name": "txt_description",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "chk_active",
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE wms.condition_codes SET description = :txt_description, active = :chk_active WHERE code = :txt_code",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Edit the description or retire a code. Existing stock keeps its condition and restrictions. GOOD must remain active.",
+    "title": "Edit Condition Code"
+  },
+  "load_sql": "SELECT code as txt_code, description as txt_description, active as chk_active FROM wms.condition_codes WHERE code = :condition_code",
+  "parameters": {
+    "condition_code": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .dialog-panel {
+    position: relative;
+    max-width: 100%;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Improve copy/paste behavior for table cells */
+.copy-friendly-cell {
+  cursor: text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+
+/* When selecting text in tables, reduce padding impact */
+.copy-friendly-cell::selection {
+  background-color: #3b82f6;
+  color: white;
+}
+
+/* Better copy behavior - isolate the text content */
+.copy-friendly-cell:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: -2px;
+}
+
+[data-overlay-mode='modal'] .dynamic-form-shell {
+  max-width: none;
+}
+
+[data-overlay-mode='modal'] .dynamic-form-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Timeline drag: one cursor everywhere and no text selection until the drop. */
+.timeline-dragging,
+.timeline-dragging * {
+  cursor: inherit !important;
+  user-select: none !important;
+}
+.timeline-dragging {
+  cursor: var(--timeline-drag-cursor, grabbing) !important;
+}
+
+/* Printing a timeline: only the grid, on as many sheets as it needs. Its
+   containers stop clipping and everything beside them is left out. */
+@media print {
+  :has([data-print-timeline]) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    background: none !important;
+  }
+  :has([data-print-timeline]) > :not(:has([data-print-timeline]), [data-print-timeline]) {
+    display: none !important;
+  }
+  [data-print-timeline] {
+    padding: 0 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

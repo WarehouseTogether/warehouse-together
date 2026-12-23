@@ -1,0 +1,231 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Print Job"
+  },
+  "parameters": {
+    "job_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "load_sql": "WITH job AS (\n  SELECT j.*, encode(j.raw_content, 'hex') ~ '^(0[1-9a-f]|[1-7][0-9a-f]|(c[2-9a-f]|d[0-9a-f])[89ab][0-9a-f]|e0[ab][0-9a-f][89ab][0-9a-f]|(e[1-9a-c]|e[ef])[89ab][0-9a-f][89ab][0-9a-f]|ed[89][0-9a-f][89ab][0-9a-f]|f0[9ab][0-9a-f][89ab][0-9a-f][89ab][0-9a-f]|f[1-3][89ab][0-9a-f][89ab][0-9a-f][89ab][0-9a-f]|f48[0-9a-f][89ab][0-9a-f][89ab][0-9a-f])*$' AS is_text\n  FROM engine.print_job j\n  WHERE j.id = :job_id\n)\nSELECT\n  j.id::text AS job_id,\n  initcap(j.status) AS status,\n  COALESCE(p.name, '-') AS printer_name,\n  COALESCE(j.requested_by, '-') AS requested_by,\n  COALESCE(j.content_type, '-') AS content_type,\n  j.copies::text AS copies,\n  j.priority::text AS priority,\n  COALESCE(pg_size_pretty(j.raw_content_size::bigint), '-') AS content_size,\n  COALESCE(to_char(j.created_at, 'YYYY-MM-DD HH24:MI:SS'), '-') AS created_at,\n  COALESCE(to_char(j.started_at, 'YYYY-MM-DD HH24:MI:SS'), '-') AS started_at,\n  COALESCE(to_char(j.completed_at, 'YYYY-MM-DD HH24:MI:SS'), '-') AS completed_at,\n  COALESCE(j.job_metadata->>'page_name', '') AS label_page,\n  CASE WHEN json_typeof(j.job_metadata->'parameters') = 'object' AND (j.job_metadata->'parameters')::text <> '{}'\n    THEN jsonb_pretty((j.job_metadata->'parameters')::jsonb) ELSE '' END AS print_parameters,\n  CASE WHEN (j.job_metadata->'media'->>'width_mm') IS NOT NULL AND (j.job_metadata->'media'->>'height_mm') IS NOT NULL\n    THEN (jsonb_build_object('dpi', p.dpi) || (j.job_metadata->'media')::jsonb)::text\n    ELSE json_build_object('width_mm', p.media_width_mm, 'height_mm', p.media_height_mm, 'dpi', p.dpi,\n      'orientation', COALESCE(p.settings->>'orientation', p.settings->>'label_orientation'))::text END AS label_media,\n  COALESCE(j.error_message, '') AS error_message,\n  CASE\n    WHEN j.raw_content IS NULL THEN ''\n    WHEN j.is_text THEN convert_from(j.raw_content, 'UTF8')\n    ELSE replace(encode(j.raw_content, 'base64'), E'\\n', '')\n  END AS print_content,\n  CASE WHEN j.raw_content IS NULL THEN 'none' WHEN j.is_text THEN 'utf-8' ELSE 'base64' END AS content_encoding\nFROM job j\nLEFT JOIN engine.printer p ON p.id = j.printer_id",
+  "form_structure": [
+    {
+      "name": "content_encoding",
+      "label": "Content encoding",
+      "type": "hidden",
+      "autoPopulateColumn": "content_encoding"
+    },
+    {
+      "name": "error_message",
+      "label": "Error",
+      "type": "textarea",
+      "readOnly": true,
+      "autoPopulateColumn": "error_message",
+      "visible_when": {
+        "source": "form",
+        "field": "error_message",
+        "op": "not_empty"
+      },
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "type": "hidden",
+      "name": "label_media",
+      "autoPopulateColumn": "label_media"
+    },
+    {
+      "type": "label_preview",
+      "label": "Label",
+      "source_field": "print_content",
+      "media_field": "label_media",
+      "visible_when": {
+        "source": "form",
+        "field": "content_encoding",
+        "op": "eq",
+        "value": "utf-8"
+      }
+    },
+    {
+      "name": "job_id",
+      "label": "Job",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "job_id"
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "status"
+    },
+    {
+      "name": "printer_name",
+      "label": "Printer",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "printer_name"
+    },
+    {
+      "name": "requested_by",
+      "label": "Requested By",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "requested_by"
+    },
+    {
+      "name": "content_type",
+      "label": "Content Type",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "content_type"
+    },
+    {
+      "name": "copies",
+      "label": "Copies",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "copies"
+    },
+    {
+      "name": "priority",
+      "label": "Priority",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "priority"
+    },
+    {
+      "name": "content_size",
+      "label": "Content Size",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "content_size"
+    },
+    {
+      "name": "created_at",
+      "label": "Created",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "created_at"
+    },
+    {
+      "name": "started_at",
+      "label": "Started",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "started_at"
+    },
+    {
+      "name": "completed_at",
+      "label": "Completed",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "completed_at"
+    },
+    {
+      "name": "label_page",
+      "label": "Label Page",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "label_page",
+      "visible_when": {
+        "source": "form",
+        "field": "label_page",
+        "op": "not_empty"
+      }
+    },
+    {
+      "name": "print_parameters",
+      "label": "Print Parameters",
+      "type": "textarea",
+      "readOnly": true,
+      "autoPopulateColumn": "print_parameters",
+      "visible_when": {
+        "source": "form",
+        "field": "print_parameters",
+        "op": "not_empty"
+      },
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "name": "print_content",
+      "label": "Print Content",
+      "type": "textarea",
+      "readOnly": true,
+      "autoPopulateColumn": "print_content",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "name": "no_content_note",
+      "type": "alert",
+      "alertType": "info",
+      "text": "No print content is stored for this job.",
+      "visible_when": {
+        "source": "form",
+        "field": "content_encoding",
+        "op": "eq",
+        "value": "none"
+      },
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "name": "base64_note",
+      "type": "alert",
+      "alertType": "info",
+      "text": "Content is base64-encoded because it is not valid UTF-8 text.",
+      "visible_when": {
+        "source": "form",
+        "field": "content_encoding",
+        "op": "eq",
+        "value": "base64"
+      },
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  }
+}

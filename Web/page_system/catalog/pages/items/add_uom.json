@@ -1,0 +1,59 @@
+{
+  "form_structure": [
+    {
+      "id": "5cfd82a8-fbae-4216-8875-a554b651a1ef",
+      "label": "UOM Code",
+      "name": "code",
+      "placeholder": "Enter UOM code (e.g., EA, CS, PLT)",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "id": "17badf49-2eb4-4b78-9648-8c07e5ddb078",
+      "label": "UOM Name",
+      "name": "name",
+      "placeholder": "Enter UOM name (e.g., Each, Case, Pallet)",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "id": "627ba87e-45b6-4cf4-a1b1-d0a0757dddd9",
+      "label": "Active",
+      "name": "active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "button_label": "Add UOM",
+      "id": "059a4f81-084b-4a03-baba-805e7fb2c21c",
+      "label": "Add UOM",
+      "name": "submit_btn",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO uoms (code, name, active) VALUES (:code, :name, :active)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add UOM"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

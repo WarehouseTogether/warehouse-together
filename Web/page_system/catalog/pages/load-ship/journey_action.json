@@ -1,0 +1,145 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "reference",
+      "label": "Journey",
+      "name": "reference",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "status",
+      "label": "Current Status",
+      "name": "status",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "dock_location_id",
+      "label": "Dock",
+      "name": "dock_location_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "missing_container_count",
+      "label": "Containers Left to Load",
+      "name": "missing_container_count",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "label": "Action",
+      "name": "action",
+      "options": [
+        {
+          "label": "Release",
+          "value": "RELEASE"
+        },
+        {
+          "label": "Start Loading",
+          "value": "START_LOADING"
+        },
+        {
+          "label": "Close Loading",
+          "value": "CLOSE_LOADING"
+        },
+        {
+          "label": "Reopen Loading",
+          "value": "REOPEN_LOADING"
+        },
+        {
+          "label": "Dispatch",
+          "value": "DISPATCH"
+        },
+        {
+          "label": "Cancel",
+          "value": "CANCEL"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "defaultValue": false,
+      "label": "Allow planned containers to be left off when closing",
+      "name": "allow_left_offs",
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "version",
+      "label": "Plan Version",
+      "name": "expected_version",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Apply Action",
+      "id": "btn_transition_journey",
+      "name": "btn_transition_journey",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "action": {
+              "type": "form_field",
+              "value": "action"
+            },
+            "allow_left_offs": {
+              "type": "form_field",
+              "value": "allow_left_offs"
+            },
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            }
+          },
+          "method": "POST",
+          "path_mapping": {
+            "journey_id": {
+              "type": "url_param",
+              "value": "journey_id"
+            }
+          },
+          "url": "/api/journeys/{journey_id}/transitions"
+        },
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Apply this journey status change? Validation will stop incomplete or out-of-sequence work."
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Journey updated"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Close Loading checks every planned container. Select the left-off option only when missing containers should be detached for replanning.",
+    "title": "Journey Action"
+  },
+  "load_sql": "WITH planned AS (SELECT COUNT(c.id) AS planned_count FROM outbound_shipments s JOIN containers c ON c.planned_outbound_shipment_id = s.id AND c.parent_container_id IS NULL WHERE s.journey_id = :journey_id), loaded AS (SELECT COUNT(DISTINCT COALESCE(l.root_container_id_snapshot, l.source_container_id_snapshot)) AS loaded_count FROM outbound_shipments s JOIN outbound_shipment_lines l ON l.outbound_shipment_id = s.id AND l.status = 'OPEN' WHERE s.journey_id = :journey_id) SELECT j.reference, j.status, COALESCE(j.dock_location_id, '') AS dock_location_id, GREATEST(COALESCE(p.planned_count, 0) - COALESCE(l.loaded_count, 0), 0) AS missing_container_count, j.version FROM journeys j CROSS JOIN planned p CROSS JOIN loaded l WHERE j.id = :journey_id",
+  "parameters": {
+    "journey_id": {
+      "description": "Journey ID",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "ui": {
+    "modal_min_width": 640
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

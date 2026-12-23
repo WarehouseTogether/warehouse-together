@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <!-- Required meta tags and other head content -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>{% block title %}WarehouseTogether{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme/vendors/mdi/css/materialdesignicons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme/css/style.css') }}">
+  <link rel="shortcut icon" href="{{ url_for('static', filename='theme/images/favicon.png') }}"/>
+  {# Add Font Awesome globally - Using CDN for reliable icon loading #}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  {# Add Bootstrap Icons #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-icons/bootstrap-icons.css') }}">
+  {% block extra_css %}{% endblock %}
+  <!-- Custom form-check alignment overrides -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom-overrides.css') }}">
+
+  <!-- Scripts -->
+  <script src="{{ url_for('static', filename='frameworks/jquery.js') }}"></script>
+  <script src="{{ url_for('static', filename='frameworks/bootstrap.js') }}"></script>
+
+  {% block extra_js %}{% endblock %}
+  
+  {% block extra_head %}{% endblock %}
+
+  <!-- Styles -->
+  <style>
+    .content-wrapper {
+      margin: 0;
+      padding: 0;
+    }
+
+    .flashed-messages {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 9999;
+      pointer-events: none; /* So clicks pass through unless over the actual alert */
+    }
+
+    .flashed-messages .alert {
+      margin: 10px auto;
+      width: 50%; /* Centered, adjust as needed */
+      pointer-events: auto; /* So we can click the close button */
+      opacity: 0;
+      transform: translateY(-100%);
+      transition: transform 0.5s ease-out, opacity 0.5s ease-out;
+    }
+
+    .flashed-messages .alert.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .flashed-messages .alert.hide {
+      opacity: 0;
+      transform: translateY(-100%);
+      transition: transform 0.5s ease-in, opacity 0.5s ease-in;
+    }
+
+    /* ---- Global overrides to make main content full-height and borderless ---- */
+    .container-fluid .grid-margin.stretch-card,
+    .container-fluid .grid-margin.stretch-card > .card,
+    .container-fluid .grid-margin.stretch-card > .card > .card-body {
+      /* Don't force a specific height that might cause overflow */
+      min-height: 20px; /* Minimal height to ensure visibility */
+    }
+
+    /* Remove thin grey border & shadow around every card */
+    .card {
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+
+    /* Sidebar removed: make main content full width */
+    .main-panel { width: 100% !important; margin-left: 0 !important; }
+    .page-body-wrapper { width: 100% !important; }
+  </style>
+
+  {% if enable_scroll %}
+  <!-- 
+    Enable proper scrolling for templates that need it
+    Usage: Add {% set enable_scroll = true %} at the top of your template
+    This overrides the default height constraints and allows natural page scrolling
+  -->
+  <style>
+    /* Override the main panel to allow scrolling while keeping sidebar fixed */
+    .main-panel {
+      height: 100vh !important;
+      overflow-y: auto !important;
+    }
+    
+    .content-wrapper {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    
+    /* Ensure the layout doesn't break */
+    .container-scroller {
+      overflow: hidden;
+    }
+    
+    .page-body-wrapper {
+      min-height: 100vh;
+    }
+  </style>
+  {% endif %}
+
+</head>
+
+<body>
+
+  <!-- Flashed Messages -->
+  <div class="flashed-messages">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      {% if not category or category == 'message' %}
+        {% set category = 'info' %}
+      {% endif %}
+      <div class="alert alert-{{ category }} alert-dismissible">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  <!-- End flashed messages -->
+
+  <div class="container-scroller">
+    <!-- Removed the top navigation bar -->
+    <div class="container-fluid page-body-wrapper">
+      {# Sidebar removed for legacy minimalist layout #}
+
+      <!-- Main Content -->
+      <div class="main-panel" style="height: 100vh">
+        <div class="content-wrapper">
+
+          <div class="col-md-12 grid-margin stretch-card" style="padding-right: 0px; padding-left: 0px;">
+            <div class="card">
+              <div class="card-body dashboard-tabs p-0" style="background-color: #F3F3F3;">
+
+                {# Title header removed for minimalist legacy layout #}
+
+                {% block content %}{% endblock %}
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <!-- main-panel ends -->
+    </div>
+    <!-- page-body-wrapper ends -->
+  </div>
+  <!-- container-scroller -->
+
+  <!-- JavaScript for Flash Messages -->
+  <script>
+    $(document).ready(function() {
+      // Automatically show the alert with fly-in effect
+      $('.flashed-messages .alert').addClass('show');
+
+      // Automatically close the alert after 5 seconds
+      window.setTimeout(function() {
+        $('.flashed-messages .alert').removeClass('show').addClass('hide');
+      }, 5000);
+
+      // Handle close button click
+      $(document).on('click', '.flashed-messages .alert .close', function() {
+        var alert = $(this).closest('.alert');
+        alert.removeClass('show').addClass('hide');
+      });
+
+      // Remove the alert from DOM after the transition ends
+      $(document).on('transitionend', '.flashed-messages .alert', function(event) {
+        if ($(this).hasClass('hide')) {
+          $(this).remove();
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>

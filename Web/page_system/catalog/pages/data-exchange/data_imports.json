@@ -1,0 +1,157 @@
+{
+  "type": "Table",
+  "name": "data_imports",
+  "header": {
+    "title": "Imports"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "columns": {
+        "file_name": {
+          "title": "File",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "what": {
+          "title": "What",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "status": {
+          "title": "Status",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "CHECKED": {
+              "label": "Checked, not loaded",
+              "severity": "info"
+            },
+            "LOADED": {
+              "label": "Loaded",
+              "severity": "success"
+            },
+            "PART_LOADED": {
+              "label": "Part loaded",
+              "severity": "warning"
+            },
+            "DISCARDED": {
+              "label": "Discarded",
+              "severity": "neutral"
+            }
+          }
+        },
+        "loaded_count": {
+          "title": "Loaded",
+          "type": "integer",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "ready_count": {
+          "title": "Ready",
+          "type": "integer",
+          "sort_order": 5,
+          "visible": true,
+          "link": ""
+        },
+        "skipped_count": {
+          "title": "Left Alone",
+          "type": "integer",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "problem_count": {
+          "title": "Problems",
+          "type": "integer",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "layout_name": {
+          "title": "Layout",
+          "type": "text",
+          "sort_order": 8,
+          "visible": true,
+          "link": ""
+        },
+        "created_by": {
+          "title": "Checked By",
+          "type": "text",
+          "sort_order": 9,
+          "visible": true,
+          "link": ""
+        },
+        "created_at": {
+          "title": "Checked",
+          "type": "timestamp",
+          "sort_order": 10,
+          "visible": true,
+          "link": ""
+        },
+        "loaded_by": {
+          "title": "Loaded By",
+          "type": "text",
+          "sort_order": 11,
+          "visible": false,
+          "link": ""
+        },
+        "loaded_at": {
+          "title": "Loaded On",
+          "type": "timestamp",
+          "sort_order": 12,
+          "visible": false,
+          "link": ""
+        },
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "sort_order": 13,
+          "visible": false,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "import_file": {
+          "title": "Import a File",
+          "sort_order": 1,
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "data_import_new",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "open": {
+          "title": "Open",
+          "sort_order": 2,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "data_import",
+            "open_mode": "direct",
+            "parameters": {
+              "run_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "file_name",
+        "what",
+        "layout_name"
+      ],
+      "sql": "SELECT id, file_name, CASE source WHEN 'products' THEN 'Items' WHEN 'product_barcodes' THEN 'Item barcodes' WHEN 'product_pack_sizes' THEN 'Item pack sizes' WHEN 'locations' THEN 'Locations' WHEN 'suppliers' THEN 'Suppliers' WHEN 'orders' THEN 'Orders' WHEN 'inbound_orders' THEN 'Purchase orders' WHEN 'stock' THEN 'Stock to add' ELSE source END AS what, status, loaded_count, ready_count, skipped_count, problem_count, layout_name, created_by, created_at, loaded_by, loaded_at FROM engine.data_runs ORDER BY id DESC"
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "dashboard-data": {
+    "id": 1234
+  },
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "allocated_quantity": {
+          "sort_order": 12,
+          "title": "Allocated Quantity",
+          "visible": true
+        },
+        "allocated_stock_id": {
+          "sort_order": 10,
+          "title": "Allocation ID (Allocations)",
+          "type": "int8",
+          "visible": false
+        },
+        "allocation_id": {
+          "sort_order": 19,
+          "title": "Allocation ID (TaskDetail)",
+          "visible": false
+        },
+        "completed_quantity": {
+          "sort_order": 15,
+          "title": "Completed Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "customer": {
+          "sort_order": 3,
+          "title": "Customer",
+          "visible": true
+        },
+        "description": {
+          "sort_order": 7,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "sort_order": 4,
+          "title": "Task ID",
+          "type": "int8",
+          "visible": false
+        },
+        "last_updated": {
+          "sort_order": 16,
+          "title": "Last Updated",
+          "type": "timestamp",
+          "visible": true
+        },
+        "move_from_location_id": {
+          "sort_order": 8,
+          "title": "From Location",
+          "type": "text",
+          "visible": true
+        },
+        "move_quantity": {
+          "sort_order": 14,
+          "title": "Planned Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "move_to_container": {
+          "sort_order": 9,
+          "title": "To Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "move_to_location_id": {
+          "sort_order": 13,
+          "title": "To Location",
+          "type": "text",
+          "visible": false
+        },
+        "order_id": {
+          "sort_order": 1,
+          "title": "Order",
+          "visible": true
+        },
+        "orderline_id": {
+          "sort_order": 11,
+          "title": "Order Line ID",
+          "visible": false
+        },
+        "priority": {
+          "link": {
+            "link_page": "change_priority",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "task_header_id"
+              }
+            }
+          },
+          "sort_order": 17,
+          "title": "Priority",
+          "type": "int2",
+          "visible": true
+        },
+        "product_id": {
+          "sort_order": 5,
+          "title": "SKU",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "sort_order": 18,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "task_header_id": {
+          "sort_order": 2,
+          "title": "Task Header ID",
+          "type": "int8",
+          "visible": true
+        },
+        "type": {
+          "sort_order": 6,
+          "title": "Task Type",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    th.id,\n    th.task_type AS type,\n    th.priority,\n    th.status,\n    th.notes,\n    td.id AS task_detail_id,\n    td.task_header_id,\n    td.sequence,\n    td.product_id,\n    CAST(td.planned_quantity AS INTEGER) AS move_quantity,\n    td.actual_quantity AS completed_quantity,\n    td.from_location_id AS move_from_location_id,\n    td.to_location_id AS move_to_location_id,\n    td.from_container_id AS move_from_container,\n    td.to_container_id AS move_to_container,\n    td.orderline_id,\n    td.allocation_id,\n    o.id AS order_id,\n    o.customer,\n    p.description,\n    a.last_updated,\n    a.id AS allocated_stock_id,\n    a.quantity AS allocated_quantity\nFROM task_header th\nLEFT JOIN task_detail td ON th.id = td.task_header_id\nLEFT JOIN orderlines ol ON td.orderline_id = ol.id\nLEFT JOIN orders o ON ol.order_id = o.id\nLEFT JOIN products p ON td.product_id = p.id\nLEFT JOIN allocations a ON td.allocation_id = a.id\nWHERE th.task_type = 'PICK'\nORDER BY th.priority DESC, th.id, td.sequence"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Picking Tasks"
+  },
+  "parameters": {},
+  "type": "dashboard"
+}

@@ -1,0 +1,69 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "defaultValue": "",
+      "label": "Order ID",
+      "name": "txt_order_id",
+      "placeholder": "Enter New Text Field",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "button_label": "Queue For Allocation",
+      "defaultValue": "",
+      "id": "action_1746479842760",
+      "label": "",
+      "name": "button_1746479842760",
+      "placeholder": "",
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT json_build_array(:txt_order_id) AS order_ids",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none"
+        },
+        "request": {
+          "url": "/api/allocations/requests",
+          "method": "POST",
+          "json_mapping": {
+            "order_ids": {
+              "type": "action_result",
+              "value": "order_ids"
+            },
+            "retry_failed": {
+              "type": "literal",
+              "value": true
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "",
+    "title": "Queue Order For Allocation"
+  },
+  "load_sql": "SELECT * FROM orders WHERE id = :order_id_to_allocate",
+  "parameters": {
+    "order_id_to_allocate": {
+      "default": "",
+      "description": "",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Search Source"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Search source code"
+    }
+  },
+  "load_sql": "SELECT s.code, COALESCE(s.description, '') AS description, s.result_type, s.sql_query, s.target_page,\n  jsonb_pretty(COALESCE(s.param_mapping, '{}'::jsonb)) AS param_mapping, s.is_active,\n  s.min_term_length, s.max_results, s.timeout_ms\nFROM engine.search_sources s\nWHERE s.code = :code",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "maxlength": 200,
+      "autoPopulateColumn": "code",
+      "readOnly": true
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "result_type",
+      "label": "Result Type",
+      "type": "text",
+      "required": true,
+      "maxlength": 100,
+      "placeholder": "Item, Shipment, Order",
+      "autoPopulateColumn": "result_type"
+    },
+    {
+      "name": "target_page",
+      "label": "Target Page",
+      "type": "model_select",
+      "lookup_source": "pages",
+      "required": true,
+      "placeholder": "Select a page...",
+      "autoPopulateColumn": "target_page"
+    },
+    {
+      "name": "min_term_length",
+      "label": "Min Chars",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 100,
+      "autoPopulateColumn": "min_term_length"
+    },
+    {
+      "name": "max_results",
+      "label": "Max Results",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 20,
+      "autoPopulateColumn": "max_results"
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout ms",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "autoPopulateColumn": "timeout_ms"
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "autoPopulateColumn": "is_active"
+    },
+    {
+      "name": "param_mapping",
+      "label": "Parameter Mapping JSON",
+      "type": "code",
+      "language": "json",
+      "rows": 6,
+      "placeholder": "{\"item_id\": \"product_id\"}",
+      "autoPopulateColumn": "param_mapping",
+      "help": "Map target page parameters to SQL result columns, for example {\"item_id\": \"product_id\"}."
+    },
+    {
+      "name": "sql_query",
+      "label": "SQL Query",
+      "type": "code",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "autoPopulateColumn": "sql_query",
+      "help": "Use :term, :term_prefix, and :term_like. Return title, optional subtitle/badge, and mapped parameter columns."
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "operation",
+        "operation": "sources.search_update",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "page",
+          "message": "Search source saved"
+        }
+      }
+    },
+    {
+      "type": "header",
+      "name": "preview_header",
+      "label": "Preview"
+    },
+    {
+      "name": "preview_term",
+      "label": "Term",
+      "type": "text"
+    },
+    {
+      "type": "button",
+      "name": "btn_preview",
+      "id": "btn_preview",
+      "variant": "secondary",
+      "button_label": "Run Preview",
+      "disabled_when": {
+        "source": "form",
+        "field": "preview_term",
+        "op": "empty"
+      },
+      "disabled_reason": "Enter a term to preview.",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_search_source_preview",
+            "open_mode": "modal",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              },
+              "term": {
+                "type": "form_field",
+                "value": "preview_term"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

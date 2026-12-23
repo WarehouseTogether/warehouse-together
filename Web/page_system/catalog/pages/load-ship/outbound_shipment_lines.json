@@ -1,0 +1,121 @@
+{
+  "elements": {
+    "table": {
+      "columns": {
+        "created_at": {
+          "sort_order": 14,
+          "title": "Added",
+          "type": "datetime",
+          "visible": true
+        },
+        "expiry_date": {
+          "sort_order": 13,
+          "title": "Expiry",
+          "type": "date",
+          "visible": false
+        },
+        "id": {
+          "sort_order": 0,
+          "title": "Line ID",
+          "type": "text",
+          "visible": false
+        },
+        "lot_code": {
+          "sort_order": 12,
+          "title": "Lot",
+          "type": "text",
+          "visible": false
+        },
+        "order_id": {
+          "sort_order": 3,
+          "title": "Order",
+          "type": "text",
+          "visible": true
+        },
+        "orderline_id": {
+          "sort_order": 4,
+          "title": "Orderline",
+          "type": "text",
+          "visible": false
+        },
+        "outbound_shipment_id": {
+          "sort_order": 0,
+          "title": "Shipment ID",
+          "type": "text",
+          "visible": false
+        },
+        "owner_id": {
+          "sort_order": 6,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "sort_order": 5,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "quantity": {
+          "sort_order": 7,
+          "title": "Qty",
+          "type": "int4",
+          "visible": true
+        },
+        "receipt_id": {
+          "sort_order": 11,
+          "title": "Receipt",
+          "type": "text",
+          "visible": false
+        },
+        "root_container": {
+          "sort_order": 10,
+          "title": "Container",
+          "type": "text",
+          "visible": true
+        },
+        "shipment_reference": {
+          "sort_order": 1,
+          "title": "Shipment",
+          "type": "text",
+          "visible": false
+        },
+        "shipped_at": {
+          "sort_order": 15,
+          "title": "Shipped",
+          "type": "datetime",
+          "visible": true
+        },
+        "source_container": {
+          "sort_order": 9,
+          "title": "Source Container",
+          "type": "text",
+          "visible": false
+        },
+        "source_location": {
+          "sort_order": 8,
+          "title": "From Location",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "sort_order": 2,
+          "title": "Status",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    l.id,\n    l.outbound_shipment_id,\n    s.reference AS shipment_reference,\n    l.status,\n    l.order_id_snapshot AS order_id,\n    l.orderline_id,\n    l.product_id_snapshot AS product_id,\n    l.owner_id_snapshot AS owner_id,\n    l.quantity,\n    l.source_location_id_snapshot AS source_location,\n    l.source_container_id_snapshot AS source_container,\n    l.root_container_id_snapshot AS root_container,\n    l.receipt_id_snapshot AS receipt_id,\n    l.lot_code_snapshot AS lot_code,\n    l.expiry_date_snapshot AS expiry_date,\n    l.created_at,\n    l.shipped_at\nFROM outbound_shipment_lines l\nJOIN outbound_shipments s ON s.id = l.outbound_shipment_id\nWHERE l.outbound_shipment_id = :shipment_id\nORDER BY l.created_at, l.id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "title": "Shipment Lines"
+  },
+  "parameters": {
+    "shipment_id": {
+      "required": true,
+      "type": "string"
+    }
+  }
+}

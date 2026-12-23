@@ -1,0 +1,75 @@
+{
+  "form_structure": [
+    {
+      "label": "Profile ID",
+      "name": "id",
+      "required": true,
+      "type": "autogen_id"
+    },
+    {
+      "label": "Profile Name",
+      "name": "txt_name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Description",
+      "name": "txt_description",
+      "placeholder": "Optional description of this wave profile's purpose",
+      "required": false,
+      "type": "textarea"
+    },
+    {
+      "label": "Wave Strategy",
+      "lookup_source": "wave_strategies",
+      "name": "wave_strategy_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "label": "Selection SQL",
+      "name": "txt_filter_sql",
+      "placeholder": "SELECT orderline_id FROM wave_candidates WHERE customer LIKE '%ACME%'",
+      "required": false,
+      "type": "textarea"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "button_label": "Submit",
+      "id": "action_1760829147656",
+      "label": "Create Wave Profile",
+      "name": "button_1760829147656",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO wave_profiles (id, name, description, wave_strategy_id, filter_sql, active) VALUES (:id, :txt_name, :txt_description, :wave_strategy_id, :txt_filter_sql, :chk_active)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Create Wave Profile",
+    "header_text": "Selection SQL returns orderline_id and optionally quantity. Without quantity, the full available balance is assigned. Leave blank to select all available lines."
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

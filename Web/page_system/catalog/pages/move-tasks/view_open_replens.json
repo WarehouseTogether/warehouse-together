@@ -1,0 +1,144 @@
+{
+  "dashboard-data": {
+    "id": 1234
+  },
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1760908218590": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "change_priority",
+            "open_mode": "side",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "task_header_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Change Replenishment Priority"
+        }
+      },
+      "columns": {
+        "allocated_stock_id": {
+          "sort_order": 2,
+          "title": "Allocated Stock ID",
+          "type": "int8",
+          "visible": false
+        },
+        "completed_quantity": {
+          "sort_order": 9,
+          "title": "Completed Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "description": {
+          "sort_order": 5,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "sort_order": 1,
+          "title": "Detail ID",
+          "type": "int8",
+          "visible": false
+        },
+        "last_updated": {
+          "sort_order": 10,
+          "title": "Last Updated",
+          "type": "timestamp",
+          "visible": true
+        },
+        "move_from_location_id": {
+          "sort_order": 6,
+          "title": "From Location",
+          "type": "text",
+          "visible": true
+        },
+        "move_quantity": {
+          "sort_order": 8,
+          "title": "Planned Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "move_to_container": {
+          "sort_order": 11,
+          "title": "To Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "move_to_location_id": {
+          "sort_order": 7,
+          "title": "To Location",
+          "type": "text",
+          "visible": true
+        },
+        "priority": {
+          "link": {
+            "link_page": "change_priority",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "task_header_id"
+              }
+            }
+          },
+          "sort_order": 12,
+          "title": "Priority",
+          "type": "int2",
+          "visible": true
+        },
+        "product_id": {
+          "sort_order": 3,
+          "title": "SKU",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "sort_order": 13,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "task_header_id": {
+          "sort_order": 14,
+          "title": "Task Header ID",
+          "type": "int8",
+          "visible": true
+        },
+        "type": {
+          "sort_order": 4,
+          "title": "Task Type",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT th.id                  AS task_header_id,\n       td.allocation_id       AS allocated_stock_id,\n       td.actual_quantity     AS completed_quantity,\n       td.id                  AS id,\n       th.creation_date       AS last_updated,\n       td.from_location_id    AS move_from_location_id,\n       td.planned_quantity    AS move_quantity,\n       td.to_container_id        AS move_to_container,\n       td.to_location_id      AS move_to_location_id,\n       th.priority            AS priority,\n       td.product_id          AS product_id,\n       p.description          AS description,\n       td.status              AS status,\n       th.task_type           AS type\nFROM task_detail td\nJOIN task_header th ON td.task_header_id = th.id\nJOIN products p     ON p.id = td.product_id\nWHERE th.task_type = 'REPLENISHMENT'\n  AND td.to_location_id LIKE :ToLocation\n  AND td.product_id LIKE :Product\n  AND UPPER(COALESCE(td.status, '')) NOT IN ('COMPLETE', 'CANCELLED', 'SHORT')\nORDER BY th.priority ASC, th.creation_date DESC"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Open Replenishment Tasks"
+  },
+  "parameters": {
+    "Product": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "TaskType": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "ToLocation": {
+      "default": "%",
+      "description": "test",
+      "type": "string"
+    }
+  },
+  "type": "dashboard"
+}

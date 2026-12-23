@@ -1,0 +1,18 @@
+{
+  "header": {
+    "title": "Units by condition"
+  },
+  "parameters": {
+    "owner_id": {
+      "default": "",
+      "description": "Owner ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "donut",
+    "refresh": 60,
+    "sql": "SELECT condition_code AS label,sum(quantity) AS value FROM wms.inventory WHERE quantity > 0 AND (:owner_id = '' OR owner_id = :owner_id) GROUP BY condition_code ORDER BY value DESC, label"
+  }
+}

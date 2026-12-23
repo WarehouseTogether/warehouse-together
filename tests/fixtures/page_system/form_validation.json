@@ -1,0 +1,495 @@
+[
+  {
+    "name": "required whitespace",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "values": {
+      "value": "  "
+    },
+    "errors": {
+      "value": "Value is required."
+    }
+  },
+  {
+    "name": "required null",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "values": {
+      "value": null
+    },
+    "errors": {
+      "value": "Value is required."
+    }
+  },
+  {
+    "name": "optional whitespace",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": "  "
+    },
+    "errors": {}
+  },
+  {
+    "name": "zero is present",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number",
+        "required": true
+      }
+    ],
+    "values": {
+      "value": 0
+    },
+    "errors": {}
+  },
+  {
+    "name": "false is present",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "checkbox",
+        "required": true
+      }
+    ],
+    "values": {
+      "value": false
+    },
+    "errors": {}
+  },
+  {
+    "name": "minimum number",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number",
+        "min": 1
+      }
+    ],
+    "values": {
+      "value": 0
+    },
+    "errors": {
+      "value": "Value must be at least 1."
+    }
+  },
+  {
+    "name": "maximum number",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number",
+        "max": 10
+      }
+    ],
+    "values": {
+      "value": 11
+    },
+    "errors": {
+      "value": "Value must be no more than 10."
+    }
+  },
+  {
+    "name": "decimal boundary",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number",
+        "min": 0.1,
+        "max": 0.2
+      }
+    ],
+    "values": {
+      "value": "0.1"
+    },
+    "errors": {}
+  },
+  {
+    "name": "invalid number NaN",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": "NaN"
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "invalid number Infinity",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": "Infinity"
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "invalid number 0x10",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": "0x10"
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "invalid number True",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": true
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "invalid number []",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": []
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "invalid number {}",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": {}
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "invalid number 1e999",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "number"
+      }
+    ],
+    "values": {
+      "value": "1e999"
+    },
+    "errors": {
+      "value": "Value must be a valid number."
+    }
+  },
+  {
+    "name": "regex search semantics",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "text",
+        "pattern": "[A-Z]"
+      }
+    ],
+    "values": {
+      "value": "1A"
+    },
+    "errors": {}
+  },
+  {
+    "name": "length first error",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "text",
+        "minlength": 3,
+        "pattern": "^[A-Z]+$"
+      }
+    ],
+    "values": {
+      "value": "a"
+    },
+    "errors": {
+      "value": "Value must be at least 3 characters long."
+    }
+  },
+  {
+    "name": "max length",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "text",
+        "maxlength": 2
+      }
+    ],
+    "values": {
+      "value": "abc"
+    },
+    "errors": {
+      "value": "Value must be no more than 2 characters long."
+    }
+  },
+  {
+    "name": "date min",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date",
+        "min": "2026-09-06"
+      }
+    ],
+    "values": {
+      "value": "2026-09-05"
+    },
+    "errors": {
+      "value": "Value must be on or after 2026-09-06."
+    }
+  },
+  {
+    "name": "date max",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date",
+        "max": "2026-09-06"
+      }
+    ],
+    "values": {
+      "value": "2026-09-07"
+    },
+    "errors": {
+      "value": "Value must be on or before 2026-09-06."
+    }
+  },
+  {
+    "name": "today min",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date",
+        "min": "today"
+      }
+    ],
+    "values": {
+      "value": "2026-09-05"
+    },
+    "errors": {
+      "value": "Value cannot be before today."
+    }
+  },
+  {
+    "name": "today max",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date",
+        "max": "today"
+      }
+    ],
+    "values": {
+      "value": "2026-09-07"
+    },
+    "errors": {
+      "value": "Value cannot be after today."
+    }
+  },
+  {
+    "name": "today accepted",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date",
+        "min": "today",
+        "max": "today"
+      }
+    ],
+    "values": {
+      "value": "2026-09-06"
+    },
+    "errors": {}
+  },
+  {
+    "name": "impossible date",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date"
+      }
+    ],
+    "values": {
+      "value": "2026-02-30"
+    },
+    "errors": {
+      "value": "Value must be a valid date."
+    }
+  },
+  {
+    "name": "invalid date syntax",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date"
+      }
+    ],
+    "values": {
+      "value": "06/09/2026"
+    },
+    "errors": {
+      "value": "Value must be a valid date."
+    }
+  },
+  {
+    "name": "leap year",
+    "structure": [
+      {
+        "name": "value",
+        "label": "Value",
+        "type": "date"
+      }
+    ],
+    "values": {
+      "value": "2024-02-29"
+    },
+    "errors": {}
+  },
+  {
+    "name": "Unicode length uses characters",
+    "structure": [
+      {
+        "type": "text",
+        "name": "value",
+        "label": "Value",
+        "maxlength": 1
+      }
+    ],
+    "values": {
+      "value": "📦"
+    },
+    "errors": {}
+  },
+  {
+    "name": "multi-select required empty list",
+    "structure": [
+      {
+        "name": "roles",
+        "label": "Roles",
+        "type": "model_select",
+        "lookup_source": "roles",
+        "multiple": true,
+        "required": true
+      }
+    ],
+    "values": {
+      "roles": []
+    },
+    "errors": {
+      "roles": "Roles is required."
+    }
+  },
+  {
+    "name": "multi-select list ignores text rules",
+    "structure": [
+      {
+        "name": "roles",
+        "label": "Roles",
+        "type": "model_select",
+        "lookup_source": "roles",
+        "multiple": true,
+        "minlength": 50,
+        "pattern": "^x$"
+      }
+    ],
+    "values": {
+      "roles": [
+        "admin",
+        "picker"
+      ]
+    },
+    "errors": {}
+  },
+  {
+    "name": "multi-select rejects a single value",
+    "structure": [
+      {
+        "name": "roles",
+        "label": "Roles",
+        "type": "model_select",
+        "lookup_source": "roles",
+        "multiple": true
+      }
+    ],
+    "values": {
+      "roles": "admin"
+    },
+    "errors": {
+      "roles": "Roles must be a list of values."
+    }
+  }
+]

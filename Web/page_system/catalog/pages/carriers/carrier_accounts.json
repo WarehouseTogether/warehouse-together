@@ -1,0 +1,133 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_account": {
+          "color": "primary",
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_carrier_account",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Account"
+        },
+        "btn_delete_account": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 4,
+          "title": "Delete",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.carrier_services WHERE carrier_account_id = :id) THEN RAISE EXCEPTION 'Carrier account % has services and cannot be deleted.', :id; END IF; DELETE FROM wms.carrier_accounts WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this carrier account? This is only allowed when it has no services.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "btn_edit_account": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_carrier_account",
+            "open_mode": "modal",
+            "parameters": {
+              "account_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        },
+        "btn_services": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-truck-delivery",
+          "link": {
+            "link_page": "carrier_services",
+            "open_mode": "direct",
+            "parameters": {
+              "carrier_account_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Services"
+        }
+      },
+      "columns": {
+        "account_name": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Account",
+          "type": "text",
+          "visible": true
+        },
+        "active": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "carrier_code": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Carrier Code",
+          "type": "text",
+          "visible": false
+        },
+        "carrier_name": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Carrier",
+          "type": "text",
+          "visible": true
+        },
+        "client_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Client ID",
+          "type": "text",
+          "visible": false
+        },
+        "client_name": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "config": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Config",
+          "type": "text",
+          "visible": false
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "ID",
+          "type": "number",
+          "visible": false
+        }
+      },
+      "sql": "SELECT ca.id, ca.client_id, cl.name AS client_name, ca.carrier_code, c.name AS carrier_name, ca.name AS account_name, ca.active, ca.config::text AS config FROM wms.carrier_accounts ca JOIN wms.clients cl ON cl.id = ca.client_id JOIN wms.carriers c ON c.code = ca.carrier_code ORDER BY cl.name, c.name, ca.name"
+    }
+  },
+  "header": {
+    "title": "Carrier Accounts"
+  },
+  "parameters": {},
+  "type": "Table"
+}

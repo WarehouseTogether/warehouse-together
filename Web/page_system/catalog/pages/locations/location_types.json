@@ -1,0 +1,106 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1774981336370": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_location_type",
+            "parameters": {
+              "location_type_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Edit Location Type Attributes"
+        },
+        "create": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_location_type",
+            "parameters": {}
+          },
+          "title": "Add Location Type"
+        },
+        "delete_location_type": {
+          "colour": "#FF0000",
+          "display_mode": "LINE_SELECTED",
+          "action_type": "sql",
+          "sort_order": 0,
+          "title": "Delete Location Type",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM locations WHERE location_type_id = :id) THEN RAISE EXCEPTION 'Location type % is still used by locations. Reassign those locations first.', :id; END IF; DELETE FROM location_types WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this location type? It must not be used by any locations.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        }
+      },
+      "columns": {
+        "explode_container": {
+          "sort_order": 3,
+          "title": "Explode Container",
+          "type": "bool",
+          "visible": true
+        },
+        "id": {
+          "link": {
+            "link_page": "edit_location_type",
+            "parameters": {
+              "location_type_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Type ID",
+          "type": "text",
+          "visible": true
+        },
+        "merge_inventory_entries": {
+          "sort_order": 4,
+          "title": "Merge Inventory",
+          "type": "bool",
+          "visible": true
+        },
+        "name": {
+          "sort_order": 2,
+          "title": "Name",
+          "type": "varchar",
+          "visible": true
+        },
+        "pick_from": {
+          "sort_order": 5,
+          "title": "Pick From",
+          "type": "bool",
+          "visible": true
+        },
+        "replenish_from": {
+          "sort_order": 6,
+          "title": "Replenish From",
+          "type": "bool",
+          "visible": true
+        },
+        "ship_from": {
+          "sort_order": 6,
+          "title": "Ship From",
+          "visible": true
+        }
+      },
+      "sql": "SELECT id,name,explode_container,pick_from,replenish_from,merge_inventory_entries,ship_from FROM location_types ORDER BY id"
+    }
+  },
+  "folder_id": 15,
+  "header": {
+    "header_text": "List of all location types",
+    "title": "Location Types"
+  },
+  "name": "location_types"
+}

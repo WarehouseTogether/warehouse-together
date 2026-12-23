@@ -1,0 +1,73 @@
+{
+  "type": "Form",
+  "parameters": {
+    "employee": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT CASE WHEN :employee<>'' THEN jsonb_build_array(CAST(:employee AS text))::text END employees",
+  "form_structure": [
+    {
+      "name": "employees",
+      "label": "Employees",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "employees",
+      "multiple": true,
+      "help": "Choose everyone who works this pattern."
+    },
+    {
+      "name": "pattern_code",
+      "label": "Shift pattern",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_recurring_patterns",
+      "help": "Choose a pattern with a repeating cycle."
+    },
+    {
+      "name": "effective_from",
+      "label": "From",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "effective_until",
+      "label": "Through (inclusive)",
+      "type": "date",
+      "required": false,
+      "defaultValue": "",
+      "help": "Leave blank to carry on until you end it."
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "WITH added AS (INSERT INTO wms.user_shift_patterns(user_id,pattern_code,effective_from,effective_until)\n SELECT DISTINCT unnest(CAST(:employees AS integer[])),:pattern_code,CAST(:effective_from AS date),CAST(NULLIF(CAST(:effective_until AS text),'') AS date) RETURNING id)\nSELECT CASE count(*) WHEN 1 THEN 'Saved' ELSE 'Saved for '||count(*)||' people' END||'. Use Generate shifts on the rota to add their shifts.' outcome FROM added",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Assign shift pattern"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

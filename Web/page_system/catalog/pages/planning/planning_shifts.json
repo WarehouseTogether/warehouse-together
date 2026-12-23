@@ -1,0 +1,88 @@
+{
+  "type": "Table",
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT s.id,wms.planning_name(s.user_id) employee,s.starts_at,s.ends_at,s.status FROM wms.labour_shifts s ORDER BY s.starts_at DESC,employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 2
+        },
+        "starts_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Starts",
+          "display_type": "datetime",
+          "sort_order": 3
+        },
+        "ends_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Ends",
+          "display_type": "datetime",
+          "sort_order": 4
+        },
+        "status": {
+          "type": "text",
+          "visible": true,
+          "title": "Status",
+          "display_type": "status",
+          "status_values": {
+            "PLANNED": {
+              "label": "Planned",
+              "severity": "info"
+            },
+            "CONFIRMED": {
+              "label": "Confirmed",
+              "severity": "success"
+            },
+            "CANCELLED": {
+              "label": "Cancelled",
+              "severity": "neutral"
+            }
+          },
+          "sort_order": 5
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_shifts_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add shift",
+          "link": {
+            "link_page": "planning_shifts_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Shifts"
+  }
+}

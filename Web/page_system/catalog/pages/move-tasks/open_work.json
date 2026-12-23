@@ -1,0 +1,217 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Open Work",
+    "header_text": "Every open task and who has it. Give tasks to one person, or return them to the queue for anyone."
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "refresh": 30,
+      "search_columns": [
+        "person",
+        "reference",
+        "orders",
+        "locations"
+      ],
+      "sql": "SELECT th.id,\n    CASE th.task_type WHEN 'PICK' THEN 'Pick' WHEN 'MULTI_PICK' THEN 'Pick (many orders)' WHEN 'REPLENISHMENT' THEN 'Replenish' WHEN 'COUNT' THEN 'Count' WHEN 'MOVE' THEN 'Move' ELSE initcap(th.task_type) END AS work,\n    REPLACE(th.status, ' ', '_') AS status,\n    COALESCE(NULLIF(u.username, ''), u.email) AS person,\n    th.priority,\n    th.reference,\n    d.orders,\n    d.locations,\n    d.done || ' of ' || d.lines AS progress,\n    th.creation_date AS created,\n    th.assigned_at AS started,\n    CASE WHEN th.assigned_at IS NULL OR REPLACE(th.status, ' ', '_') <> 'IN_PROGRESS' THEN NULL\n        WHEN now() - th.assigned_at >= interval '1 day' THEN extract(day FROM now() - th.assigned_at)::int || ' days'\n        ELSE to_char(now() - th.assigned_at, 'FMHH24\"h\" MI\"m\"') END AS going_for,\n    w.name AS wave,\n    th.equipment_id AS equipment\nFROM wms.task_header th\nLEFT JOIN public.\"user\" u ON u.id = th.user_id\nLEFT JOIN wms.waves w ON w.id = th.wave_id\nCROSS JOIN LATERAL (\n    SELECT COUNT(*) AS lines,\n        COUNT(*) FILTER (WHERE td.status IN ('COMPLETE', 'SHORT', 'CANCELLED')) AS done,\n        STRING_AGG(DISTINCT ol.order_id, ', ') AS orders,\n        CASE WHEN COUNT(DISTINCT td.from_location_id) > 3 THEN COUNT(DISTINCT td.from_location_id) || ' locations' ELSE STRING_AGG(DISTINCT td.from_location_id, ', ') END AS locations\n    FROM wms.task_detail td LEFT JOIN wms.orderlines ol ON ol.id = td.orderline_id\n    WHERE td.task_header_id = th.id\n) d\nWHERE th.status NOT IN ('COMPLETE', 'CANCELLED')\nORDER BY th.priority DESC, th.creation_date, th.id",
+      "columns": {
+        "id": {
+          "title": "Task",
+          "type": "int8",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "work": {
+          "title": "Work",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "status": {
+          "title": "Status",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "PLANNED": {
+              "label": "Not released",
+              "severity": "neutral"
+            },
+            "RELEASED": {
+              "label": "Waiting",
+              "severity": "info"
+            },
+            "ASSIGNED": {
+              "label": "On a trolley",
+              "severity": "info"
+            },
+            "IN_PROGRESS": {
+              "label": "In progress",
+              "severity": "success"
+            }
+          }
+        },
+        "person": {
+          "title": "With",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "int2",
+          "sort_order": 5,
+          "visible": true,
+          "link": {
+            "link_page": "change_priority",
+            "open_mode": "modal",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "progress": {
+          "title": "Lines done",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        },
+        "going_for": {
+          "title": "Going for",
+          "type": "text",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "orders": {
+          "title": "Orders",
+          "type": "text",
+          "sort_order": 8,
+          "visible": true,
+          "link": ""
+        },
+        "locations": {
+          "title": "From",
+          "type": "text",
+          "sort_order": 9,
+          "visible": true,
+          "link": ""
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "text",
+          "sort_order": 10,
+          "visible": false,
+          "link": ""
+        },
+        "wave": {
+          "title": "Wave",
+          "type": "text",
+          "sort_order": 11,
+          "visible": false,
+          "link": ""
+        },
+        "equipment": {
+          "title": "Trolley",
+          "type": "text",
+          "sort_order": 12,
+          "visible": true,
+          "link": ""
+        },
+        "created": {
+          "title": "Created",
+          "type": "timestamptz",
+          "sort_order": 13,
+          "visible": true,
+          "link": "",
+          "display_type": "datetime"
+        },
+        "started": {
+          "title": "Started",
+          "type": "timestamptz",
+          "sort_order": 14,
+          "visible": false,
+          "link": "",
+          "display_type": "datetime"
+        }
+      },
+      "buttons": {
+        "assign": {
+          "title": "Give To Someone",
+          "sort_order": 1,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "task_assign",
+            "open_mode": "modal",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "status",
+            "op": "eq",
+            "value": "PLANNED"
+          },
+          "disabled_reason": "This work is not released yet, or its order is on hold."
+        },
+        "release": {
+          "title": "Return To Queue",
+          "sort_order": 2,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "request",
+            "selection": "multiple",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/api/tasks/assign",
+              "json_mapping": {
+                "task_ids": {
+                  "type": "selected_rows",
+                  "value": "id"
+                }
+              },
+              "path_mapping": {}
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.data.message}"
+            },
+            "confirm": "Return the selected work to the queue for anyone to do? Anyone doing it now will be taken off it."
+          },
+          "selection": "multiple"
+        },
+        "priority": {
+          "title": "Change Priority",
+          "sort_order": 3,
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "change_priority",
+            "open_mode": "modal",
+            "parameters": {
+              "task_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_code": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT code, name, active FROM wms.labour_skills WHERE code=CAST(:p_code AS text)",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "name"
+    },
+    {
+      "name": "active",
+      "label": "Active",
+      "type": "checkbox",
+      "required": true,
+      "defaultValue": true,
+      "autoPopulateColumn": "active"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.labour_skills SET name=:name, active=:active WHERE code=CAST(:p_code AS text)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit skill"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

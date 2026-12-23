@@ -1,0 +1,13 @@
+{
+  "header": {
+    "title": "Open work by task type"
+  },
+  "parameters": {},
+  "type": "widget",
+  "widget": {
+    "color": "#0d9488",
+    "kind": "bar",
+    "refresh": 60,
+    "sql": "SELECT task_type AS label, count(*) AS value FROM wms.task_header WHERE status NOT IN ('COMPLETE', 'CANCELLED') GROUP BY task_type ORDER BY value DESC, task_type"
+  }
+}

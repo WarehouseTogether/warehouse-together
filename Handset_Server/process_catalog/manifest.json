@@ -1,0 +1,19 @@
+{
+  "catalog_schema": 1,
+  "catalog_version": "2026.10.04",
+  "default_roles": [
+    "admin",
+    "operative",
+    "shift_manager",
+    "stock_control",
+    "superuser"
+  ],
+  "exclude": [
+    "Archive/**",
+    "Forks/**",
+    "**/test_*.py",
+    "Login.py",
+    "Picking/order_pick_to_container.py"
+  ],
+  "source": "handset_process_files"
+}

@@ -1,0 +1,160 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "New Sequence"
+  },
+  "parameters": {},
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "placeholder": "PackageNumbers",
+      "maxlength": 100
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "placeholder": "Carton/package IDs"
+    },
+    {
+      "name": "start_value",
+      "label": "Start Value",
+      "type": "number",
+      "required": true,
+      "defaultValue": 1,
+      "min": 1
+    },
+    {
+      "name": "increment_by",
+      "label": "Increment By",
+      "type": "number",
+      "required": true,
+      "defaultValue": 1
+    },
+    {
+      "name": "min_value",
+      "label": "Min Value",
+      "type": "number",
+      "defaultValue": 1,
+      "placeholder": "No minimum"
+    },
+    {
+      "name": "max_value",
+      "label": "Max Value",
+      "type": "number",
+      "placeholder": "No maximum"
+    },
+    {
+      "name": "prefix",
+      "label": "Prefix",
+      "type": "text",
+      "placeholder": "PKG-"
+    },
+    {
+      "name": "suffix",
+      "label": "Suffix",
+      "type": "text"
+    },
+    {
+      "name": "pad_width",
+      "label": "Pad Width",
+      "type": "number",
+      "required": true,
+      "defaultValue": 0,
+      "min": 0
+    },
+    {
+      "name": "pad_char",
+      "label": "Pad Character",
+      "type": "text",
+      "required": true,
+      "defaultValue": "0",
+      "minlength": 1,
+      "maxlength": 1
+    },
+    {
+      "name": "cycle",
+      "label": "Cycle (wrap around at max value)",
+      "type": "checkbox",
+      "defaultValue": false
+    },
+    {
+      "type": "button",
+      "name": "btn_create",
+      "id": "btn_create",
+      "variant": "primary",
+      "button_label": "Create",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/sequences",
+          "json_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "start_value": {
+              "type": "form_field",
+              "value": "start_value"
+            },
+            "increment_by": {
+              "type": "form_field",
+              "value": "increment_by"
+            },
+            "min_value": {
+              "type": "form_field",
+              "value": "min_value"
+            },
+            "max_value": {
+              "type": "form_field",
+              "value": "max_value"
+            },
+            "cycle": {
+              "type": "form_field",
+              "value": "cycle"
+            },
+            "prefix": {
+              "type": "form_field",
+              "value": "prefix"
+            },
+            "suffix": {
+              "type": "form_field",
+              "value": "suffix"
+            },
+            "pad_width": {
+              "type": "form_field",
+              "value": "pad_width"
+            },
+            "pad_char": {
+              "type": "form_field",
+              "value": "pad_char"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Sequence created"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

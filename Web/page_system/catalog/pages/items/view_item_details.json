@@ -1,0 +1,316 @@
+{
+  "form_structure": [
+    {
+      "label": "Item Information",
+      "name": "header_item_info",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "id",
+      "label": "Item ID",
+      "name": "txt_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "description",
+      "label": "Description",
+      "name": "txt_description",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "client_id",
+      "label": "Client",
+      "name": "txt_client_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "length",
+      "label": "Length (mm)",
+      "name": "num_length",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "width",
+      "label": "Width (mm)",
+      "name": "num_width",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "height",
+      "label": "Height (mm)",
+      "name": "num_height",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "weight",
+      "label": "Weight (g)",
+      "name": "num_weight",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "active",
+      "label": "Active",
+      "name": "chk_active",
+      "readOnly": true,
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "serial_capture_label",
+      "label": "Serial Numbers",
+      "name": "txt_serial_capture",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "label": "Stock & Demand",
+      "name": "header_stock_demand",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "total_units_in_stock",
+      "label": "Total Units In Stock",
+      "name": "num_total_stock",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "total_pickfaces",
+      "label": "Total Pickfaces",
+      "name": "num_total_pickfaces",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "unallocated_inventory",
+      "label": "Unallocated Inventory",
+      "name": "num_unallocated_inventory",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "held_inventory",
+      "label": "Held Inventory (pending count)",
+      "name": "num_held_inventory",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "unfulfilled_order_quantity",
+      "label": "Unfulfilled Order Quantity",
+      "name": "num_unfulfilled_qty",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "open_order_lines",
+      "label": "Open Order Lines",
+      "name": "num_open_order_lines",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "quantity_on_order",
+      "label": "Quantity On Order (POs)",
+      "name": "num_on_order",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "open_purchase_orders",
+      "label": "Open Purchase Orders",
+      "name": "num_open_pos",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "label": "Actions",
+      "name": "header_actions",
+      "type": "header"
+    },
+    {
+      "button_label": "Edit Item Details",
+      "id": "btn_edit_item",
+      "name": "btn_edit_item",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "edit_item",
+            "params": {
+              "item_id": {
+                "type": "form_field",
+                "value": "txt_id"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "button_label": "View Barcodes",
+      "id": "btn_view_barcodes",
+      "name": "btn_view_barcodes",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "item_barcodes",
+            "params": {
+              "product_id": {
+                "type": "form_field",
+                "value": "txt_id"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "button_label": "View Stock By Location",
+      "id": "btn_view_stock",
+      "name": "btn_view_stock",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inventory_by_location",
+            "params": {
+              "Item_ID": {
+                "type": "form_field",
+                "value": "txt_id"
+              },
+              "Location_ID": {
+                "type": "literal",
+                "value": "%"
+              },
+              "container": {
+                "type": "literal",
+                "value": "%"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "button_label": "View UOMs",
+      "id": "btn_view_uoms",
+      "name": "btn_view_uoms",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "item_uom",
+            "params": {
+              "product_id": {
+                "type": "form_field",
+                "value": "txt_id"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "button_label": "View Purchase Orders",
+      "id": "btn_view_pos",
+      "name": "btn_view_pos",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "purchase_orders",
+            "params": {},
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "button_label": "Archive Item",
+      "id": "btn_archive_item",
+      "name": "btn_archive_item",
+      "type": "button",
+      "variant": "danger",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT 1",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "archive_item",
+            "params": {
+              "item_id": {
+                "type": "form_field",
+                "value": "txt_id"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Summary view of item master data, stock position, and demand.",
+    "title": "View Item Details"
+  },
+  "load_sql": "SELECT\n  p.id,\n  p.description,\n  p.client_id,\n  p.length,\n  p.width,\n  p.height,\n  p.weight,\n  COALESCE(p.active, true) AS active,\n  p.serial_capture,\n  CASE p.serial_capture WHEN 'IN' THEN 'Capture on receipt' WHEN 'OUT' THEN 'Capture on packing' WHEN 'IN_OUT' THEN 'Capture on receipt and packing' WHEN 'FULL' THEN 'Track every unit in stock' ELSE 'Don''t record' END AS serial_capture_label,\n  COALESCE(stock.total_units_in_stock, 0) AS total_units_in_stock,\n  COALESCE(stock.total_pickfaces, 0) AS total_pickfaces,\n  COALESCE(stock.unallocated_inventory, 0) AS unallocated_inventory,\n  COALESCE(stock.held_inventory, 0) AS held_inventory,\n  COALESCE(demand.unfulfilled_order_quantity, 0) AS unfulfilled_order_quantity,\n  COALESCE(demand.open_order_lines, 0) AS open_order_lines,\n  COALESCE(po_stats.quantity_on_order, 0) AS quantity_on_order,\n  COALESCE(po_stats.open_purchase_orders, 0) AS open_purchase_orders\nFROM products p\nLEFT JOIN LATERAL (\n  SELECT\n    COALESCE(SUM(i.quantity), 0) AS total_units_in_stock,\n    COUNT(DISTINCT CASE\n      WHEN lt.pick_from = true AND i.quantity > 0 THEN i.location_id\n    END) AS total_pickfaces,\n    COALESCE(SUM(i.quantity), 0) - COALESCE(SUM(a.allocated_quantity), 0) - COALESCE(SUM(a.held_quantity), 0) AS unallocated_inventory,\n    COALESCE(SUM(a.held_quantity), 0) AS held_inventory\n  FROM inventory i\n  LEFT JOIN locations l ON l.id = i.location_id\n  LEFT JOIN location_types lt ON lt.id = l.location_type_id\n  LEFT JOIN (\n    SELECT inventory_id,\n      SUM(quantity) FILTER (WHERE allocation_type IS DISTINCT FROM 'SHORT_HOLD') AS allocated_quantity,\n      SUM(quantity) FILTER (WHERE allocation_type = 'SHORT_HOLD') AS held_quantity\n    FROM allocations\n    WHERE status IN ('ALLOCATED', 'COMMITTED')\n    GROUP BY inventory_id\n  ) a ON a.inventory_id = i.id\n  WHERE i.product_id = p.id\n) stock ON true\nLEFT JOIN LATERAL (\n  SELECT\n    COALESCE(SUM(CASE\n      WHEN o.status NOT IN ('ALLOCATED', 'PICKING', 'PICKED', 'PACKING', 'PACKED', 'SHIPPED', 'CANCELLED')\n      THEN ol.fulfilment_quantity\n      ELSE 0\n    END), 0) AS unfulfilled_order_quantity,\n    COUNT(*) FILTER (\n      WHERE o.status NOT IN ('ALLOCATED', 'PICKING', 'PICKED', 'PACKING', 'PACKED', 'SHIPPED', 'CANCELLED')\n    ) AS open_order_lines\n  FROM orderlines ol\n  JOIN orders o ON o.id = ol.order_id\n  WHERE ol.product_id = p.id\n) demand ON true\nLEFT JOIN LATERAL (\n  SELECT\n    COALESCE(SUM(GREATEST(pol.expected_quantity - COALESCE(rcv.received_qty, 0), 0)), 0) AS quantity_on_order,\n    COUNT(DISTINCT po.id) FILTER (\n      WHERE po.status NOT IN ('CLOSED', 'CANCELLED')\n    ) AS open_purchase_orders\n  FROM inbound_orderlines pol\n  JOIN inbound_orders po ON po.id = pol.inbound_order_id\n  LEFT JOIN (\n    SELECT inbound_order_line_id, SUM(quantity) AS received_qty\n    FROM inbound_receipts\n    GROUP BY inbound_order_line_id\n  ) rcv ON rcv.inbound_order_line_id = pol.id\n  WHERE pol.product_id = p.id\n    AND po.type = 'PURCHASE_ORDER'\n    AND po.status NOT IN ('CLOSED', 'CANCELLED')\n    AND pol.status NOT IN ('CLOSED', 'CANCELLED')\n) po_stats ON true\nWHERE p.id = :item_id",
+  "parameters": {
+    "item_id": {
+      "description": "Product / item ID to view",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

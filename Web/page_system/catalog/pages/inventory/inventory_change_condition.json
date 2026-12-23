@@ -1,0 +1,128 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Change Stock Condition",
+    "header_text": "Change the whole line or an unallocated quantity. The physical quantity and traceability stay the same. Whole-line blocking also stops existing fulfilment work."
+  },
+  "parameters": {
+    "inventory_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "load_sql": "SELECT id AS inventory_id, product_id, owner_id, location_id, quantity AS current_quantity, quantity, condition_code AS expected_condition_code, gen_random_uuid()::text AS request_id FROM wms.inventory WHERE id=CAST(:inventory_id AS bigint) AND quantity>0",
+  "form_structure": [
+    {
+      "name": "inventory_id",
+      "label": "Stock line",
+      "type": "number",
+      "autoPopulateColumn": "inventory_id",
+      "readOnly": true
+    },
+    {
+      "name": "product_id",
+      "label": "Product",
+      "type": "text",
+      "autoPopulateColumn": "product_id",
+      "readOnly": true
+    },
+    {
+      "name": "owner_id",
+      "label": "Owner",
+      "type": "text",
+      "autoPopulateColumn": "owner_id",
+      "readOnly": true
+    },
+    {
+      "name": "location_id",
+      "label": "Location",
+      "type": "text",
+      "autoPopulateColumn": "location_id",
+      "readOnly": true
+    },
+    {
+      "name": "current_quantity",
+      "label": "Stock quantity",
+      "type": "number",
+      "autoPopulateColumn": "current_quantity",
+      "readOnly": true
+    },
+    {
+      "name": "expected_condition_code",
+      "label": "Current condition",
+      "type": "text",
+      "autoPopulateColumn": "expected_condition_code",
+      "readOnly": true
+    },
+    {
+      "name": "quantity",
+      "label": "Quantity to change",
+      "type": "number",
+      "autoPopulateColumn": "quantity",
+      "required": true
+    },
+    {
+      "name": "condition_code",
+      "label": "New condition",
+      "type": "model_select",
+      "autoPopulateColumn": "condition_code",
+      "lookup_source": "condition_codes_active",
+      "required": true
+    },
+    {
+      "name": "reason_code",
+      "label": "Reason",
+      "type": "model_select",
+      "autoPopulateColumn": "reason_code",
+      "lookup_source": "reason_codes_active",
+      "required": true
+    },
+    {
+      "name": "request_id",
+      "label": "Request",
+      "type": "hidden",
+      "autoPopulateColumn": "request_id",
+      "required": true
+    },
+    {
+      "type": "button",
+      "name": "save_condition",
+      "id": "save_condition",
+      "button_label": "Change Condition",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT CAST(:inventory_id AS bigint) AS inventory_id, jsonb_build_object('condition_code',:condition_code,'quantity',CAST(:quantity AS numeric),'expected_condition_code',:expected_condition_code,'reason_code',:reason_code,'request_id',:request_id) AS condition_change",
+        "request": {
+          "method": "PATCH",
+          "url": "/api/inventory/{inventory_id}",
+          "path_mapping": {
+            "inventory_id": {
+              "type": "action_result",
+              "value": "inventory_id"
+            }
+          },
+          "json_mapping": {
+            "condition_change": {
+              "type": "action_result",
+              "value": "condition_change"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ]
+}

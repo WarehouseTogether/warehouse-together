@@ -1,0 +1,82 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_to_cat": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "associate_reason_code",
+            "parameters": {
+              "type_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "title": "Add Reason"
+        },
+        "btn_create_type": {
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "create_reason_code_type",
+            "parameters": {}
+          },
+          "title": "Create Type"
+        },
+        "btn_edit_type": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_reason_code_type",
+            "parameters": {
+              "type_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "title": "Edit Type"
+        }
+      },
+      "columns": {
+        "active": {
+          "sort_order": 3,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "code": {
+          "sort_order": 1,
+          "title": "Usage Category",
+          "type": "varchar",
+          "visible": true
+        },
+        "description": {
+          "sort_order": 2,
+          "title": "Description",
+          "type": "varchar",
+          "visible": true
+        },
+        "reason_code_count": {
+          "link": {
+            "link_page": "reason_code_usage_detail",
+            "open_mode": "modal",
+            "parameters": {
+              "type_code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "sort_order": 4,
+          "title": "Reason Codes",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT rct.code, rct.description, rct.active, COUNT(rctl.reason_code) as reason_code_count FROM wms.reason_code_types rct LEFT JOIN wms.reason_code_type_links rctl ON rct.code = rctl.type_code AND rctl.active = true GROUP BY rct.code, rct.description, rct.active ORDER BY rct.sort_order, rct.code"
+    }
+  },
+  "header": {
+    "title": "Reason Code Usage"
+  }
+}

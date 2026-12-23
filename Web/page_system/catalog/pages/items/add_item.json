@@ -1,0 +1,137 @@
+{
+  "form_structure": [
+    {
+      "label": "SKU",
+      "name": "txt_id",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Description",
+      "name": "txt_description",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Client",
+      "lookup_source": "clients",
+      "name": "client_id",
+      "readOnly": false,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Length",
+      "min": 0,
+      "name": "num_length",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Width",
+      "min": 0,
+      "name": "num_width",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Height",
+      "min": 0,
+      "name": "num_height",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Weight",
+      "min": 0,
+      "name": "num_weight",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "defaultValue": "NONE",
+      "label": "Serial Numbers",
+      "name": "sel_serial_capture",
+      "options": [
+        {
+          "label": "Don't record",
+          "value": "NONE"
+        },
+        {
+          "label": "Capture on receipt",
+          "value": "IN"
+        },
+        {
+          "label": "Capture on packing",
+          "value": "OUT"
+        },
+        {
+          "label": "Capture on receipt and packing",
+          "value": "IN_OUT"
+        },
+        {
+          "label": "Track every unit in stock",
+          "value": "FULL"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "button_label": "Create",
+      "defaultValue": "",
+      "id": "save",
+      "label": "Length",
+      "name": "save",
+      "placeholder": "",
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nBEGIN\n    IF NOT EXISTS (\n        SELECT 1\n        FROM wms.clients\n        WHERE id = :client_id\n          AND active IS TRUE\n    ) THEN\n        RAISE EXCEPTION 'Client % was not found or is inactive.', :client_id;\n    END IF;\n\n    INSERT INTO products (\n        id,\n        description,\n        client_id,\n        length,\n        width,\n        height,\n        weight,\n        base_uom_code,\n        default_uom,\n        default_inbound_uom,\n        default_pick_uom,\n        receipt_tracked,\n        serial_capture\n    ) VALUES (\n        :txt_id,\n        :txt_description,\n        :client_id,\n        :num_length,\n        :num_width,\n        :num_height,\n        :num_weight,\n        'EA',\n        'EA',\n        'EA',\n        'EA',\n        false,\n        COALESCE(NULLIF(:sel_serial_capture, ''), 'NONE')\n    );\n\n    INSERT INTO product_uoms (product_id, uom_code, conversion_factor)\n    VALUES (:txt_id, 'EA', 1)\n    ON CONFLICT (product_id, uom_code) DO NOTHING;\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "items",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Create a new item",
+    "title": "Add Item"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

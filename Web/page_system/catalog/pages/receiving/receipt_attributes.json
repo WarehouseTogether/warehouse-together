@@ -1,0 +1,40 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "attribute": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Attribute",
+          "type": "text",
+          "visible": true
+        },
+        "value": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Value",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "WITH RECURSIVE receipt AS (\n    SELECT ir.id,\n           jsonb_strip_nulls(jsonb_build_object(\n               'purchase_order_id', CASE WHEN po.type = 'PURCHASE_ORDER' THEN po.id END,\n               'purchase_order_line_id', CASE WHEN po.type = 'PURCHASE_ORDER' THEN ir.inbound_order_line_id END\n           )) || COALESCE(ir.received_attributes, '{}'::jsonb) AS attributes\n    FROM inbound_receipts ir\n    LEFT JOIN inbound_orderlines pol ON pol.id = ir.inbound_order_line_id\n    LEFT JOIN inbound_orders po ON po.id = pol.inbound_order_id\n    WHERE ir.id = :receipt_id\n), attribute_rows(path, value) AS (\n    SELECT ARRAY[]::text[], attributes FROM receipt\n    UNION ALL\n    SELECT r.path || child.key, child.value\n    FROM attribute_rows r\n    CROSS JOIN LATERAL (\n        SELECT key, value FROM jsonb_each(\n            CASE WHEN jsonb_typeof(r.value) = 'object' THEN r.value ELSE '{}'::jsonb END\n        )\n        UNION ALL\n        SELECT ordinality::text, value FROM jsonb_array_elements(\n            CASE WHEN jsonb_typeof(r.value) = 'array' THEN r.value ELSE '[]'::jsonb END\n        ) WITH ORDINALITY\n    ) child\n)\nSELECT CASE array_to_string(path, '.')\n           WHEN 'purchase_order_id' THEN 'PO Number'\n           WHEN 'purchase_order_line_id' THEN 'PO Line'\n           ELSE initcap(replace(array_to_string(path, ' / '), '_', ' '))\n       END AS attribute,\n       COALESCE(value #>> '{}', 'Not recorded') AS value\nFROM attribute_rows\nWHERE cardinality(path) > 0 AND jsonb_typeof(value) NOT IN ('object', 'array')\nORDER BY attribute",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Attributes recorded for this receipt",
+    "title": "Receipt Attributes"
+  },
+  "parameters": {
+    "receipt_id": {
+      "default": "",
+      "description": "Receipt ID",
+      "type": "string"
+    }
+  },
+  "type": "Table",
+  "ui": {
+    "modal_min_width": 600
+  }
+}

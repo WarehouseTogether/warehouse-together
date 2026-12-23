@@ -1,0 +1,19 @@
+{
+  "header": {
+    "title": "Expired units"
+  },
+  "parameters": {
+    "owner_id": {
+      "default": "",
+      "description": "Owner ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "kpi",
+    "refresh": 60,
+    "sql": "SELECT coalesce(sum(quantity),0) AS value FROM wms.inventory WHERE quantity > 0 AND (:owner_id = '' OR owner_id = :owner_id) AND expiry_date < current_date",
+    "warning": 1
+  }
+}

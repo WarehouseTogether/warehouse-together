@@ -1,0 +1,67 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Add inspection profile",
+    "header_text": "New profiles start inactive. Add steps from the profile list, including an outcome action, before activation."
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "instructions",
+      "text": "New profiles start inactive. Add steps from the profile list, including an outcome action, before activation.",
+      "alertType": "info"
+    },
+    {
+      "name": "id",
+      "label": "Profile code",
+      "type": "text",
+      "autoPopulateColumn": "id",
+      "required": true
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "autoPopulateColumn": "name",
+      "required": true
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Create draft",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ BEGIN IF :id !~ '^[A-Za-z0-9_-]{1,100}$' THEN RAISE EXCEPTION 'Use 1\u2013100 letters, numbers, underscores or hyphens for the profile code.'; END IF; IF length(trim(:name)) NOT BETWEEN 1 AND 255 THEN RAISE EXCEPTION 'Enter a profile name (maximum 255 characters).'; END IF; INSERT INTO wms.inspection_profiles(id,name,description,active) VALUES(:id,trim(:name),:description,false); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "inspection_configuration",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "",
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

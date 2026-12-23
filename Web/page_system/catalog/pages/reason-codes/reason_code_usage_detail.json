@@ -1,0 +1,95 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_reason_code": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "associate_reason_code",
+            "open_mode": "modal",
+            "parameters": {
+              "type_code": {
+                "type": "url_param",
+                "value": "type_code"
+              }
+            }
+          },
+          "title": "Add Reason Code"
+        },
+        "btn_remove_reason_code": {
+          "action": {
+            "confirm": {
+              "message": "Remove the selected reason code from this usage category?"
+            },
+            "input": {
+              "reason_code": {
+                "type": "selected_row",
+                "value": "reason_code"
+              },
+              "type_code": {
+                "type": "url_param",
+                "value": "type_code"
+              }
+            },
+            "on_success": {
+              "message": "Reason code removed.",
+              "refresh": "table"
+            },
+            "selection": "single",
+            "sql": "UPDATE wms.reason_code_type_links SET active = false, updated_at = NOW() WHERE type_code = :type_code AND reason_code = :reason_code",
+            "type": "sql"
+          },
+          "display_mode": "LINE_SELECTED",
+          "title": "Remove"
+        }
+      },
+      "columns": {
+        "active": {
+          "sort_order": 3,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "description": {
+          "sort_order": 2,
+          "title": "Description",
+          "type": "varchar",
+          "visible": true
+        },
+        "reason_code": {
+          "link": {
+            "link_page": "edit_reason_code",
+            "open_mode": "modal",
+            "parameters": {
+              "reason_code": {
+                "type": "table_column",
+                "value": "reason_code"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Code",
+          "type": "varchar",
+          "visible": true
+        },
+        "updated_at": {
+          "sort_order": 4,
+          "title": "Updated At",
+          "type": "timestamptz",
+          "visible": true
+        }
+      },
+      "sql": "SELECT rctl.reason_code, rc.description, rc.active, rctl.updated_at FROM wms.reason_code_type_links rctl JOIN wms.reason_codes rc ON rc.code = rctl.reason_code WHERE rctl.type_code = :type_code AND rctl.active = true ORDER BY rc.code"
+    }
+  },
+  "header": {
+    "title": "Reason Codes"
+  },
+  "parameters": {
+    "type_code": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

@@ -1,0 +1,88 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Cancel Order"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT id, customer, status, NULL::text AS reason FROM wms.orders WHERE id = :order_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "about",
+      "alertType": "warning",
+      "text": "This cannot be undone. Reserved stock goes back on sale and picking that has not started is cancelled. If stock has been picked, put it back with Unpick Stock first."
+    },
+    {
+      "type": "text",
+      "name": "id",
+      "label": "Order",
+      "readOnly": true,
+      "autoPopulateColumn": "id"
+    },
+    {
+      "type": "text",
+      "name": "customer",
+      "label": "Customer",
+      "readOnly": true,
+      "autoPopulateColumn": "customer"
+    },
+    {
+      "type": "text",
+      "name": "status",
+      "label": "Status",
+      "readOnly": true,
+      "autoPopulateColumn": "status"
+    },
+    {
+      "type": "textarea",
+      "name": "reason",
+      "label": "Why is it cancelled?",
+      "required": true,
+      "autoPopulateColumn": "reason"
+    },
+    {
+      "type": "button",
+      "id": "save",
+      "button_label": "Cancel Order",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/orders/{order_id}/cancel",
+          "json_mapping": {
+            "reason": {
+              "type": "form_field",
+              "value": "reason"
+            }
+          },
+          "path_mapping": {
+            "order_id": {
+              "type": "url_param",
+              "value": "order_id"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Order {params.order_id} cancelled"
+        }
+      }
+    }
+  ]
+}

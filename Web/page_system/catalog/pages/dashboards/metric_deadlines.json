@@ -1,0 +1,21 @@
+{
+  "header": {
+    "title": "Next dispatch deadlines"
+  },
+  "parameters": {
+    "client_id": {
+      "default": "",
+      "description": "Client ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "table",
+    "link": "view_order_header",
+    "linkField": "order_id",
+    "linkParam": "order_id",
+    "refresh": 60,
+    "sql": "SELECT id AS order_id, client_id, status, to_char(ship_by_date, 'Dy DD Mon HH24:MI') AS due FROM wms.orders WHERE (:client_id = '' OR client_id = :client_id) AND status NOT IN ('SHIPPED', 'SHIPPED_WITH_SHORTS', 'SHORTED', 'CANCELLED') AND cancelled_at IS NULL AND ship_by_date IS NOT NULL ORDER BY ship_by_date, id"
+  }
+}

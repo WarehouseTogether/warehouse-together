@@ -1,0 +1,83 @@
+{
+  "form_structure": [
+    {
+      "label": "Account ID",
+      "name": "account_id",
+      "readOnly": true,
+      "type": "text",
+      "autoPopulateColumn": "account_id"
+    },
+    {
+      "label": "Client",
+      "lookup_source": "clients",
+      "name": "client_id",
+      "required": true,
+      "type": "model_select",
+      "autoPopulateColumn": "client_id"
+    },
+    {
+      "label": "Carrier",
+      "lookup_source": "carriers",
+      "name": "carrier_code",
+      "required": true,
+      "type": "model_select",
+      "autoPopulateColumn": "carrier_code"
+    },
+    {
+      "label": "Account Name",
+      "name": "txt_name",
+      "required": true,
+      "type": "text",
+      "autoPopulateColumn": "txt_name"
+    },
+    {
+      "label": "Config JSON",
+      "name": "txt_config",
+      "placeholder": "{}",
+      "type": "textarea",
+      "autoPopulateColumn": "txt_config"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "autoPopulateColumn": "chk_active"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ DECLARE parsed_config jsonb; BEGIN parsed_config := COALESCE(NULLIF(:txt_config, ''), '{}')::jsonb; IF EXISTS (  SELECT 1 FROM wms.carrier_services   WHERE carrier_account_id = :account_id AND client_id <> :client_id) THEN RAISE EXCEPTION 'Cannot move account % to a different client while it has services.', :account_id; END IF; IF EXISTS (  SELECT 1 FROM wms.carrier_accounts   WHERE client_id = :client_id AND name = :txt_name AND id <> :account_id) THEN RAISE EXCEPTION 'Carrier account % already exists for client %.', :txt_name, :client_id; END IF; UPDATE wms.carrier_accounts SET client_id = :client_id, carrier_code = :carrier_code, name = :txt_name,     config = parsed_config, active = :chk_active WHERE id = :account_id; END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Carrier Account"
+  },
+  "load_sql": "SELECT id AS account_id, client_id, carrier_code, name AS txt_name, COALESCE(config::text, '{}') AS txt_config, active AS chk_active FROM wms.carrier_accounts WHERE id = :account_id",
+  "parameters": {
+    "account_id": {
+      "required": true,
+      "type": "integer"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

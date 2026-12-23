@@ -1,0 +1,73 @@
+{
+  "type": "timeline",
+  "header": {
+    "title": "Inbound Schedule"
+  },
+  "parameters": {
+    "date": {
+      "type": "string",
+      "default": "",
+      "description": "Day to open, YYYY-MM-DD"
+    }
+  },
+  "timeline": {
+    "lanes_sql": "SELECT id, name AS title FROM wms.receiving_slots WHERE active ORDER BY sort_order, name",
+    "items_sql": "SELECT s.id, s.receiving_slot_id AS lane_id, s.planned_start_at AS start_at, COALESCE(s.planned_end_at, s.planned_start_at + interval '1 hour') AS end_at, COALESCE(s.reference, s.id) AS title, concat_ws(' · ', COALESCE(c.name, s.client_id), s.indicative_quantity || ' plt') AS subtitle, UPPER(COALESCE(s.status, 'OPEN')) AS status FROM wms.inbound_shipments s LEFT JOIN wms.clients c ON c.id = s.client_id WHERE s.planned_start_at IS NOT NULL AND s.planned_start_at < :range_end AND COALESCE(s.planned_end_at, s.planned_start_at + interval '1 hour') > :range_start",
+    "lane_heading": "Slot",
+    "day_start": "06:00",
+    "day_end": "18:00",
+    "status_values": {
+      "OPEN": {"label": "Open", "severity": "neutral"},
+      "IN_PROGRESS": {"label": "In progress", "severity": "warning"},
+      "ARRIVED": {"label": "Arrived", "severity": "info"},
+      "RECEIVING": {"label": "Receiving", "severity": "info"},
+      "ON_HOLD": {"label": "On hold", "severity": "danger"},
+      "CLOSED": {"label": "Closed", "severity": "success"},
+      "CANCELLED": {"label": "Cancelled", "severity": "neutral"}
+    },
+    "item_link": {
+      "link_page": "edit_inbound_shipment",
+      "open_mode": "modal",
+      "parameters": {
+        "shipment_id": {"type": "table_column", "value": "id"}
+      }
+    },
+    "move_action": {
+      "type": "operation",
+      "operation": "receiving.reschedule_inbound_shipment",
+      "on_success": {"message": "Shipment rescheduled"}
+    },
+    "buttons": {
+      "btn_new_shipment": {
+        "title": "New shipment",
+        "display_mode": "LINE_SELECTED",
+        "sort_order": 1,
+        "link": {
+          "link_page": "add_scheduled_inbound_shipment",
+          "open_mode": "modal",
+          "parameters": {
+            "receiving_slot_id": {"type": "table_column", "value": "lane_id"},
+            "planned_start_at": {"type": "table_column", "value": "start_local"},
+            "planned_end_at": {"type": "table_column", "value": "end_local"},
+            "schedule_date": {"type": "table_column", "value": "date"}
+          }
+        }
+      },
+      "btn_link_existing": {
+        "title": "Link existing shipment",
+        "display_mode": "LINE_SELECTED",
+        "sort_order": 2,
+        "link": {
+          "link_page": "schedule_existing_inbound_shipment",
+          "open_mode": "modal",
+          "parameters": {
+            "receiving_slot_id": {"type": "table_column", "value": "lane_id"},
+            "planned_start_at": {"type": "table_column", "value": "start_local"},
+            "planned_end_at": {"type": "table_column", "value": "end_local"},
+            "schedule_date": {"type": "table_column", "value": "date"}
+          }
+        }
+      }
+    }
+  }
+}

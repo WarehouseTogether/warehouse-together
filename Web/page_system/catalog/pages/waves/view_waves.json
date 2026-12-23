@@ -1,0 +1,148 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1755683482279": {
+          "colour": "#ffffff",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "frm_create_wave",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 1,
+          "title": "Create Wave"
+        },
+        "btn_1755809537538": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "wave_orders",
+            "open_mode": "modal",
+            "parameters": {
+              "wave_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "View Orders"
+        },
+        "btn_1760823607456": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "wave_order_selection",
+            "parameters": {
+              "wave_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Manage Wave"
+        },
+        "btn_remove_empty_wave": {
+          "action_type": "sql",
+          "colour": "#dc2626",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 4,
+          "title": "Remove Wave",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$\nDECLARE\n    v_wave_name text;\nBEGIN\n    SELECT name\n    INTO v_wave_name\n    FROM wms.waves\n    WHERE id = :id\n    FOR UPDATE;\n\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'Wave was not found.';\n    END IF;\n\n    IF EXISTS (\n        SELECT 1\n        FROM wms.wave_orderlines\n        WHERE wave_id = :id\n    ) THEN\n        RAISE EXCEPTION 'Wave % has assignments and cannot be removed.', v_wave_name;\n    END IF;\n\n    DELETE FROM wms.waves\n    WHERE id = :id;\nEND $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Remove this empty wave? Waves with orders cannot be removed.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        }
+      },
+      "columns": {
+        "allocation_percentage": {
+          "display_type": "percentage",
+          "link": "",
+          "show_progress_bar": true,
+          "sort_order": 8,
+          "title": "Allocation %",
+          "type": "numeric",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 9,
+          "title": "created_at",
+          "type": "timestamp",
+          "visible": false
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Wave ID",
+          "type": "int8",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Name",
+          "type": "text",
+          "visible": true
+        },
+        "number_of_orders": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Number Of Orders",
+          "type": "int8",
+          "visible": true
+        },
+        "priority": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Priority",
+          "type": "int4",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 7,
+          "title": "status",
+          "type": "varchar",
+          "visible": true
+        },
+        "updated_at": {
+          "date_style": "medium",
+          "display_type": "datetime",
+          "link": "",
+          "sort_order": 10,
+          "time_style": "medium",
+          "title": "updated_at",
+          "type": "timestamp",
+          "visible": true
+        },
+        "wave_profile_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Wave Profile ID",
+          "type": "varchar",
+          "visible": false
+        },
+        "wave_profile_name": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Wave Profile",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT w.id, w.name, w.status, w.priority, w.created_at, w.updated_at,\n    wp.id AS wave_profile_id, wp.name AS wave_profile_name,\n    COUNT(DISTINCT ol.order_id) AS number_of_orders,\n    CASE WHEN COALESCE(SUM(d.supply_quantity), 0) = 0 THEN 100.0 ELSE\n        ROUND(100.0 * SUM(d.allocated_quantity + d.shipped_quantity) / SUM(d.supply_quantity), 2)\n    END AS allocation_percentage\nFROM waves w LEFT JOIN wave_profiles wp ON wp.id = w.wave_profile_id\nLEFT JOIN wms.wave_assignment_demand d ON d.wave_id = w.id\nLEFT JOIN orderlines ol ON ol.id = d.orderline_id\nGROUP BY w.id, wp.id ORDER BY w.created_at DESC"
+    }
+  },
+  "header": {
+    "title": "Waves"
+  },
+  "parameters": {},
+  "type": "Table"
+}

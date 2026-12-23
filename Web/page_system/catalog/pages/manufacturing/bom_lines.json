@@ -1,0 +1,116 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "BOM Components"
+  },
+  "parameters": {
+    "bom_id": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT l.bom_id,l.product_id,p.description,l.quantity,l.base_uom_code,b.status FROM wms.bom_lines l JOIN wms.products p ON p.id=l.product_id JOIN wms.boms b ON b.id=l.bom_id WHERE l.bom_id=:bom_id ORDER BY l.product_id",
+      "columns": {
+        "bom_id": {
+          "title": "Bom Id",
+          "link": "",
+          "visible": false,
+          "type": "int8",
+          "sort_order": 0
+        },
+        "product_id": {
+          "title": "Product",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "description": {
+          "title": "Description",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 2
+        },
+        "quantity": {
+          "title": "Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 3
+        },
+        "base_uom_code": {
+          "title": "Base Unit",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 4
+        },
+        "status": {
+          "title": "Status",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 5,
+          "display_type": "text"
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add Component",
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "bom_line_add",
+            "open_mode": "direct",
+            "parameters": {
+              "bom_id": {
+                "type": "url_param",
+                "value": "bom_id"
+              }
+            }
+          }
+        },
+        "edit": {
+          "title": "Edit Component",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "bom_line_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "bom_id": {
+                "type": "table_column",
+                "value": "bom_id"
+              },
+              "product_id": {
+                "type": "table_column",
+                "value": "product_id"
+              }
+            }
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "status",
+            "op": "eq",
+            "value": "DRAFT"
+          }
+        },
+        "bom": {
+          "title": "BOM Details",
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "bom_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "bom_id": {
+                "type": "url_param",
+                "value": "bom_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

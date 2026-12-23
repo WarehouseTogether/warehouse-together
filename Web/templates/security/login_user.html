@@ -1,0 +1,107 @@
+{% extends "security/base.html" %}
+{% from "security/_macros.html" import prop_next %}
+
+{% block title %}Sign In - Warehouse Together{% endblock %}
+{% block header %}Sign in to your account{% endblock %}
+
+{% block content %}
+  <form action="{{ url_for_security('login') }}{{ prop_next() }}" method="post" name="login_user_form" class="space-y-6">
+    {{ login_user_form.hidden_tag() }}
+    
+    {% if login_user_form.errors %}
+      <div class="rounded-md bg-red-50 p-4 mb-4">
+        <div class="flex">
+          <div class="ml-3">
+            <h3 class="text-sm font-medium text-red-800">
+              There were errors with your submission
+            </h3>
+            <div class="mt-2 text-sm text-red-700">
+              <ul class="list-disc pl-5 space-y-1">
+                {% for field, errors in login_user_form.errors.items() %}
+                  {% for error in errors %}
+                    <li>{{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div>
+      <label for="email" class="block text-sm font-medium text-slate-700">
+        Email address
+      </label>
+      <div class="mt-1">
+        <input id="email" name="email" type="email" autocomplete="email" required 
+          class="appearance-none block w-full px-3 py-2 border border-slate-300 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+          value="{{ login_user_form.email.data or '' }}">
+      </div>
+    </div>
+
+    <div>
+      <label for="password" class="block text-sm font-medium text-slate-700">
+        Password
+      </label>
+      <div class="mt-1">
+        <input id="password" name="password" type="password" autocomplete="current-password" required 
+          class="appearance-none block w-full px-3 py-2 border border-slate-300 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between">
+      <div class="flex items-center">
+        <input id="remember" name="remember" type="checkbox" 
+          class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded">
+        <label for="remember" class="ml-2 block text-sm text-slate-900">
+          Remember me
+        </label>
+      </div>
+
+      {% if security.recoverable %}
+        <div class="text-sm">
+          <a href="{{ url_for_security('forgot_password') }}" class="font-medium text-indigo-600 hover:text-indigo-500">
+            Forgot your password?
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <button type="submit" 
+        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+        Sign in
+      </button>
+    </div>
+  </form>
+
+  {% if security.webauthn or security.oauthglue %}
+    <div class="mt-6">
+      <div class="relative">
+        <div class="absolute inset-0 flex items-center">
+          <div class="w-full border-t border-slate-300"></div>
+        </div>
+        <div class="relative flex justify-center text-sm">
+          <span class="px-2 bg-white text-slate-500">
+            Or continue with
+          </span>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-1 gap-3">
+        {% if security.webauthn %}
+          <div>
+            <form method="get" id="wan_signin_form" name="wan_signin_form">
+              <button type="submit" formaction="{{ url_for_security('wan_signin') }}{{ prop_next() }}"
+                class="w-full inline-flex justify-center py-2 px-4 border border-slate-300 rounded-xl shadow-sm bg-white text-sm font-medium text-slate-500 hover:bg-slate-50">
+                <span class="sr-only">Sign in with WebAuthn</span>
+                Sign in with WebAuthn
+              </button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

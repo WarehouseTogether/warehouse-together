@@ -1,0 +1,116 @@
+{
+  "type": "Form",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "default": "monday"
+    },
+    "team": {
+      "type": "string",
+      "default": ""
+    },
+    "employee": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT nullif(:team,'') team_id,nullif(:employee,'') user_id,CASE WHEN current_date BETWEEN d AND d+6 THEN current_date ELSE d END first_day,d+6 last_day\n FROM (SELECT date_trunc('week',coalesce(CAST(:day AS date),current_date)::timestamp)::date d) week",
+  "form_structure": [
+    {
+      "name": "team_id",
+      "label": "Team",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_teams",
+      "autoPopulateColumn": "team_id",
+      "defaultValue": "",
+      "layout": {
+        "md": {
+          "span": 2
+        },
+        "xl": {
+          "span": 2
+        }
+      },
+      "help": "Leave both team and employee blank to generate for all assigned employees."
+    },
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_employees",
+      "help": "Optionally narrow the selection to one employee.",
+      "autoPopulateColumn": "user_id",
+      "defaultValue": "",
+      "layout": {
+        "md": {
+          "span": 2
+        },
+        "xl": {
+          "span": 2
+        }
+      }
+    },
+    {
+      "name": "first_day",
+      "label": "First day",
+      "type": "date",
+      "required": true,
+      "autoPopulateColumn": "first_day",
+      "layout": {
+        "md": {
+          "span": 2
+        },
+        "xl": {
+          "span": 2
+        }
+      }
+    },
+    {
+      "name": "last_day",
+      "label": "Last day",
+      "type": "date",
+      "required": true,
+      "autoPopulateColumn": "last_day",
+      "layout": {
+        "md": {
+          "span": 2
+        },
+        "xl": {
+          "span": 2
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Generate shifts",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT wms.planning_generate_shifts(CAST(:first_day AS date),CAST(:last_day AS date),CAST(NULLIF(CAST(:user_id AS text),'') AS integer),NULLIF(CAST(:team_id AS text),'')) outcome",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}",
+          "message_mode": "dialog"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Generate shifts"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 4,
+      "xl": 4
+    },
+    "gap": "normal",
+    "label_position": "top"
+  }
+}

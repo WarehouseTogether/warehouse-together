@@ -1,0 +1,123 @@
+{
+  "dashboard-data": {
+    "id": 1234
+  },
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "allocated_stock_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Allocated Stock ID",
+          "type": "unknown",
+          "visible": false
+        },
+        "completed_quantity": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Completed Quantity",
+          "type": "unknown",
+          "visible": false
+        },
+        "description": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Description",
+          "type": "unknown",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Detail ID",
+          "type": "unknown",
+          "visible": false
+        },
+        "last_updated": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Last Updated",
+          "type": "unknown",
+          "visible": true
+        },
+        "move_from_location_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "From Location",
+          "type": "unknown",
+          "visible": true
+        },
+        "move_quantity": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Planned Quantity",
+          "type": "unknown",
+          "visible": true
+        },
+        "move_to_container": {
+          "link": "",
+          "sort_order": 11,
+          "title": "To Container",
+          "type": "unknown",
+          "visible": false
+        },
+        "move_to_location_id": {
+          "link": "",
+          "sort_order": 7,
+          "title": "To Location",
+          "type": "unknown",
+          "visible": true
+        },
+        "priority": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Priority",
+          "type": "unknown",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "SKU",
+          "type": "unknown",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Status",
+          "type": "unknown",
+          "visible": true
+        },
+        "task_header_id": {
+          "link": "",
+          "sort_order": 14,
+          "title": "task_header_id",
+          "type": "unknown",
+          "visible": false
+        },
+        "type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Task Type",
+          "type": "unknown",
+          "visible": false
+        },
+        "user_id": {
+          "link": "",
+          "sort_order": 15,
+          "title": "user_id",
+          "type": "unknown",
+          "visible": false
+        }
+      },
+      "sql": "SELECT \n    td.id,\n    td.status,\n    td.task_header_id,\n    td.product_id,\n    p.description,\n    td.planned_quantity AS move_quantity,\n    td.actual_quantity AS completed_quantity,\n    td.from_location_id AS move_from_location_id,\n    td.to_location_id AS move_to_location_id,\n    td.to_container_id AS move_to_container,\n    td.allocation_id AS allocated_stock_id,\n    th.task_type AS type,\n    th.priority,\n    th.creation_date AS last_updated,\n    th.user_id,\n    COALESCE(u.username, u.email) AS assigned_user\nFROM task_detail td\nJOIN task_header th ON td.task_header_id = th.id\nJOIN products p ON td.product_id = p.id\nLEFT JOIN \"user\" u ON th.user_id = u.id\nWHERE th.task_type = 'REPLENISHMENT'\nORDER BY th.priority DESC, th.creation_date ASC"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Replenishment Queue"
+  },
+  "type": "dashboard"
+}

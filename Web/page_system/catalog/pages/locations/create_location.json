@@ -1,0 +1,87 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "headerText": "Add Locations",
+      "label": "",
+      "name": "header_1745169638142",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "header"
+    },
+    {
+      "alertType": "secondary",
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "",
+      "name": "alert_1745169607691",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "Do you want to add a single location, or many locations?",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "",
+      "button_label": "Create One Location",
+      "defaultValue": "",
+      "id": "action_1745169423475",
+      "label": "Create One Location",
+      "name": "button_1745169423475",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "navigate",
+        "on_success": {
+          "navigate": {
+            "page": "create_location_single",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    },
+    {
+      "autoPopulateColumn": "",
+      "button_label": "Bulk Creation Utility",
+      "defaultValue": "",
+      "id": "action_1745169390010",
+      "label": "",
+      "name": "button_1745169390010",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "navigate",
+        "on_success": {
+          "navigate": {
+            "page": "create_location_bulk",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Create Location Menu"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

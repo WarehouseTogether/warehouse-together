@@ -1,0 +1,60 @@
+{
+  "form_structure": [
+    {
+      "label": "Client ID",
+      "name": "txt_client_id",
+      "readOnly": true,
+      "type": "text",
+      "autoPopulateColumn": "txt_client_id"
+    },
+    {
+      "label": "Client Name",
+      "name": "txt_name",
+      "required": true,
+      "type": "text",
+      "autoPopulateColumn": "txt_name"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "autoPopulateColumn": "chk_active"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE wms.clients SET name = :txt_name, active = :chk_active WHERE id = :txt_client_id",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Client"
+  },
+  "load_sql": "SELECT id AS txt_client_id, name AS txt_name, active AS chk_active FROM wms.clients WHERE id = :client_id",
+  "parameters": {
+    "client_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

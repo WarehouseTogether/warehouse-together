@@ -1,0 +1,88 @@
+{% if request.args.get('embed') %}
+{% extends "base_embed.html" %}
+{% else %}
+{% extends "base.html" %}
+{% endif %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Create New API Key</h2>
+                <a href="{{ url_for('api_keys.list_keys') }}" class="btn btn-secondary">
+                    <i class="mdi mdi-arrow-left"></i> Back to API Keys
+                </a>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="alert alert-info" role="alert">
+                                <i class="mdi mdi-information"></i>
+                                <strong>Important:</strong> The API key will be shown only once after creation.
+                                Make sure to copy and store it securely.
+                            </div>
+
+                            <form method="POST">
+                                {{ form.hidden_tag() }}
+
+                                <div class="form-group">
+                                    {{ form.name.label(class="form-label") }}
+                                    {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                                    {% if form.name.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.name.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <small class="form-text text-muted">
+                                        Give this API key a memorable name to identify its purpose.
+                                    </small>
+                                </div>
+
+                                <div class="form-group">
+                                    {{ form.description.label(class="form-label") }}
+                                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else "")) }}
+                                    {% if form.description.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.description.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <small class="form-text text-muted">
+                                        Optional: Describe what this API key will be used for.
+                                    </small>
+                                </div>
+
+                                {% for field in [form.scopes, form.client_ids, form.owner_ids, form.expires_at] %}
+                                <div class="form-group">
+                                    {{ field.label(class="form-label") }}
+                                    {{ field(class="form-control") }}
+                                </div>
+                                {% endfor %}
+                                <div class="form-group mt-4">
+                                    {{ form.submit(class="btn btn-primary btn-lg btn-block") }}
+                                </div>
+                            </form>
+
+                            <div class="mt-4">
+                                <h6>What happens next?</h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="mdi mdi-check text-success"></i> A secure, random API key will be generated</li>
+                                    <li><i class="mdi mdi-check text-success"></i> The key will be stored securely (hashed) in the database</li>
+                                    <li><i class="mdi mdi-check text-success"></i> You'll see the raw key once - copy it immediately!</li>
+                                    <li><i class="mdi mdi-check text-success"></i> Use the key in the <code>X-API-Key</code> header for API requests</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

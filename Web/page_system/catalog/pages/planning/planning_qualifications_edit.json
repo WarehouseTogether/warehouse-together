@@ -1,0 +1,79 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_user_id": {
+      "type": "string",
+      "default": ""
+    },
+    "p_skill_code": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT user_id, skill_code, level, valid_until FROM wms.user_labour_skills WHERE user_id=CAST(:p_user_id AS bigint) AND skill_code=CAST(:p_skill_code AS text)",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "readOnly": true,
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "name": "skill_code",
+      "label": "Skill",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_skills",
+      "readOnly": true,
+      "autoPopulateColumn": "skill_code"
+    },
+    {
+      "name": "level",
+      "label": "Level",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_levels",
+      "autoPopulateColumn": "level"
+    },
+    {
+      "name": "valid_until",
+      "label": "Valid until",
+      "type": "date",
+      "required": false,
+      "autoPopulateColumn": "valid_until",
+      "defaultValue": "",
+      "help": "Leave blank if it does not expire."
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.user_labour_skills SET level=CAST(:level AS bigint), valid_until=CAST(NULLIF(CAST(:valid_until AS text),'') AS date) WHERE user_id=CAST(:p_user_id AS bigint) AND skill_code=CAST(:p_skill_code AS text)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit qualification"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

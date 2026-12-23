@@ -1,0 +1,230 @@
+{
+  "form_layout": {
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top",
+    "mode": "grid"
+  },
+  "form_structure": [
+    {
+      "autoPopulateColumn": "inventory_id",
+      "defaultValue": "",
+      "label": "Stock Layer",
+      "name": "inventory_id",
+      "readOnly": true,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "name": "condition_code",
+      "label": "Condition",
+      "type": "text",
+      "autoPopulateColumn": "condition_code",
+      "readOnly": true
+    },
+    {
+      "autoPopulateColumn": "suspense_location_id",
+      "defaultValue": "",
+      "label": "Suspense Location",
+      "name": "suspense_location_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "product_id",
+      "defaultValue": "",
+      "label": "Product",
+      "name": "product_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "defaultValue": "",
+      "label": "Owner",
+      "name": "owner_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "container_id",
+      "defaultValue": "",
+      "label": "Container",
+      "name": "container_id",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "lot_code",
+      "defaultValue": "",
+      "label": "Lot",
+      "name": "lot_code",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "receipt_id",
+      "defaultValue": "",
+      "label": "Receipt",
+      "name": "receipt_id",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "expiry_date",
+      "defaultValue": "",
+      "label": "Expiry",
+      "name": "expiry_date",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "current_quantity",
+      "defaultValue": "",
+      "label": "Current Suspense Quantity",
+      "name": "current_quantity",
+      "readOnly": true,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "adjustment_quantity",
+      "defaultValue": "",
+      "label": "Adjustment to Post",
+      "name": "adjustment_quantity",
+      "readOnly": true,
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "direction",
+      "defaultValue": "",
+      "label": "Disposition",
+      "name": "direction",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "defaultValue": "",
+      "label": "Adjustment Reason",
+      "lookup_source": "reason_codes_active",
+      "name": "reason_code",
+      "placeholder": "Choose the approved reason",
+      "readOnly": false,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "button_label": "Post Inventory Adjustment",
+      "id": "action_resolve_suspense",
+      "name": "button_resolve_suspense",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT\n    CAST(:inventory_id AS BIGINT) AS inventory_id,\n    :product_id AS product_id,\n    :condition_code AS condition_code,\n    :suspense_location_id AS location_id,\n    :owner_id AS owner_id,\n    -CAST(:current_quantity AS BIGINT) AS quantity_change,\n    CAST(:current_quantity AS BIGINT) AS expected_quantity,\n    :reason_code AS reason_code,\n    CASE\n        WHEN CAST(:current_quantity AS BIGINT) > 0 THEN 'ADJUSTMENT_NEGATIVE'\n        ELSE 'ADJUSTMENT_POSITIVE'\n    END AS reason_code_type,\n    NULLIF(:container_id, '') AS container_id,\n    NULLIF(:receipt_id, '') AS receipt_id,\n    NULLIF(:lot_code, '') AS lot_code,\n    NULLIF(:expiry_date, '') AS expiry_date",
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Post the displayed adjustment and clear this exact suspense stock layer? Use a committing count instead if the physical stock needs correcting."
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "suspense_workbench",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "json_mapping": {
+            "container_id": {
+              "type": "action_result",
+              "value": "container_id"
+            },
+            "expected_quantity": {
+              "type": "action_result",
+              "value": "expected_quantity"
+            },
+            "expiry_date": {
+              "type": "action_result",
+              "value": "expiry_date"
+            },
+            "inventory_id": {
+              "type": "action_result",
+              "value": "inventory_id"
+            },
+            "location_id": {
+              "type": "action_result",
+              "value": "location_id"
+            },
+            "lot_code": {
+              "type": "action_result",
+              "value": "lot_code"
+            },
+            "owner_id": {
+              "type": "action_result",
+              "value": "owner_id"
+            },
+            "product_id": {
+              "type": "action_result",
+              "value": "product_id"
+            },
+            "quantity_change": {
+              "type": "action_result",
+              "value": "quantity_change"
+            },
+            "reason_code": {
+              "type": "action_result",
+              "value": "reason_code"
+            },
+            "reason_code_type": {
+              "type": "action_result",
+              "value": "reason_code_type"
+            },
+            "receipt_id": {
+              "type": "action_result",
+              "value": "receipt_id"
+            },
+            "reconciliation_mode": {
+              "type": "literal",
+              "value": "DIRECT"
+            },
+            "selection_mode": {
+              "type": "literal",
+              "value": "STRICT"
+            },
+            "condition_code": {
+              "type": "action_result",
+              "value": "condition_code"
+            }
+          },
+          "method": "POST",
+          "url": "/api/inventory/adjust"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Clear this exact suspense stock layer with the standard inventory adjustment process. If stock is physically present or missing elsewhere, correct it through a committing count instead.",
+    "title": "Resolve Suspense Balance"
+  },
+  "load_sql": "WITH suspense_setting AS (\n    SELECT value AS suspense_location_id\n    FROM engine.global_settings\n    WHERE key = 'inventory_adjustment_suspense_location_id'\n    LIMIT 1\n)\nSELECT\n    i.id AS inventory_id,\n    i.condition_code,\n    ss.suspense_location_id,\n    i.product_id,\n    i.owner_id,\n    COALESCE(i.container_id, '') AS container_id,\n    COALESCE(l.lot_code, '') AS lot_code,\n    COALESCE(i.receipt_id, '') AS receipt_id,\n    COALESCE(i.expiry_date::text, '') AS expiry_date,\n    i.quantity AS current_quantity,\n    -i.quantity AS adjustment_quantity,\n    CASE\n        WHEN i.quantity > 0 THEN 'CONFIRMED LOSS'\n        ELSE 'CONFIRMED GAIN'\n    END AS direction\nFROM inventory i\nJOIN suspense_setting ss ON i.location_id = ss.suspense_location_id\nLEFT JOIN inventory_lots l ON l.id = i.lot_id\nWHERE i.id = CAST(:inventory_id AS BIGINT)\n  AND i.quantity <> 0",
+  "parameters": {
+    "inventory_id": {
+      "description": "Exact suspense inventory row to resolve",
+      "type": "integer"
+    }
+  },
+  "type": "Form"
+}

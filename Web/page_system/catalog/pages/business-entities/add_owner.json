@@ -1,0 +1,62 @@
+{
+  "form_structure": [
+    {
+      "label": "Owner ID",
+      "name": "txt_owner_id",
+      "placeholder": "OWNER-1",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Client",
+      "name": "client_id",
+      "required": true,
+      "type": "model_select",
+      "lookup_source": "clients"
+    },
+    {
+      "label": "Owner Name",
+      "name": "txt_name",
+      "placeholder": "Owner name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "button_label": "Add Owner",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.owners WHERE id = upper(:txt_owner_id)) THEN RAISE EXCEPTION 'Owner % already exists.', upper(:txt_owner_id); END IF; INSERT INTO wms.owners (id, client_id, name, active) VALUES (upper(:txt_owner_id), :client_id, :txt_name, :chk_active); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Owner"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

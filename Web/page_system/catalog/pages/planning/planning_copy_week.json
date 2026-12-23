@@ -1,0 +1,82 @@
+{
+  "type": "Form",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "default": "monday"
+    },
+    "team": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT d from_day,d+7 to_day,nullif(:team,'') team_id FROM (SELECT date_trunc('week',coalesce(CAST(:day AS date),current_date)::timestamp)::date d) week",
+  "form_structure": [
+    {
+      "name": "from_day",
+      "label": "Week to copy",
+      "type": "date",
+      "required": true,
+      "help": "Any day in the week.",
+      "autoPopulateColumn": "from_day"
+    },
+    {
+      "name": "to_day",
+      "label": "First week to fill",
+      "type": "date",
+      "required": true,
+      "help": "Any day in the week.",
+      "autoPopulateColumn": "to_day"
+    },
+    {
+      "name": "weeks",
+      "label": "Number of weeks to fill",
+      "type": "number",
+      "required": true,
+      "defaultValue": 1,
+      "min": 1,
+      "max": 13,
+      "step": 1
+    },
+    {
+      "name": "team_id",
+      "label": "Team",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_teams",
+      "help": "Leave blank for everyone.",
+      "autoPopulateColumn": "team_id",
+      "defaultValue": ""
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Copy shifts",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT created||CASE created WHEN 1 THEN ' shift added.' ELSE ' shifts added.' END||CASE WHEN skipped>0 THEN ' '||skipped||' skipped.' ELSE '' END||CASE WHEN notes<>'' THEN ' '||notes ELSE '' END outcome\n FROM wms.planning_copy_week(CAST(:from_day AS date),CAST(:to_day AS date),CAST(:weeks AS integer),NULLIF(CAST(:team_id AS text),''))",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}",
+          "message_mode": "dialog"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Copy week"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

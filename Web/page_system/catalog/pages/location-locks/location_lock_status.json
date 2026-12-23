@@ -1,0 +1,106 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_lock_location": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "lock_location",
+            "open_mode": "modal",
+            "parameters": {
+              "location_id": {
+                "type": "table_column",
+                "value": "location_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Lock Location"
+        }
+      },
+      "columns": {
+        "in_lock": {
+          "display_type": "status",
+          "sort_order": 3,
+          "status_values": {
+            "false": {
+              "label": "Unlocked",
+              "severity": "neutral"
+            },
+            "true": {
+              "label": "Locked",
+              "severity": "danger"
+            }
+          },
+          "title": "IN Movements",
+          "visible": true
+        },
+        "location_id": {
+          "sort_order": 1,
+          "title": "Location",
+          "visible": true
+        },
+        "location_lock_comment": {
+          "sort_order": 5,
+          "title": "Comment",
+          "visible": true
+        },
+        "location_lock_created_at": {
+          "sort_order": 6,
+          "title": "Locked Since",
+          "visible": true
+        },
+        "location_lock_status": {
+          "display_type": "status",
+          "sort_order": 2,
+          "status_values": {
+            "AVAILABLE": {
+              "label": "Available",
+              "severity": "success"
+            },
+            "LOCKED": {
+              "label": "Locked",
+              "severity": "warning"
+            }
+          },
+          "title": "Status",
+          "visible": true
+        },
+        "out_lock": {
+          "display_type": "status",
+          "sort_order": 4,
+          "status_values": {
+            "false": {
+              "label": "Unlocked",
+              "severity": "neutral"
+            },
+            "true": {
+              "label": "Locked",
+              "severity": "danger"
+            }
+          },
+          "title": "OUT Movements",
+          "visible": true
+        },
+        "reason_code": {
+          "sort_order": 5,
+          "title": "Reason",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    l.id AS location_id,\n    l.zone_id,\n    l.location_type_id,\n    l.location_lock_id,\n    CASE WHEN l.location_lock_id IS NOT NULL THEN 'LOCKED' ELSE 'AVAILABLE' END AS location_lock_status,\n    COALESCE(lk.in_lock, false) AS in_lock,\n    COALESCE(lk.out_lock, false) AS out_lock,\n    lk.reason_code,\n    lk.comment AS location_lock_comment,\n    lk.created_at AS location_lock_created_at\nFROM locations l\nLEFT JOIN location_locks lk ON lk.id = l.location_lock_id\nWHERE l.id LIKE :location_id\nORDER BY l.id"
+    }
+  },
+  "header": {
+    "header_text": "All locations and their current location-lock state. Select a location and use Lock Location to apply an IN lock, OUT lock, or both.",
+    "title": "Location Lock Status"
+  },
+  "parameters": {
+    "location_id": {
+      "default": "%",
+      "description": "Filter by location ID",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

@@ -1,0 +1,14 @@
+{
+  "header": {
+    "title": "Open inspections"
+  },
+  "parameters": {},
+  "type": "widget",
+  "widget": {
+    "color": "#7c3aed",
+    "kind": "kpi",
+    "link": "qc_queue",
+    "refresh": 60,
+    "sql": "SELECT count(*) AS value FROM wms.inspections WHERE status IN ('PENDING','IN_PROGRESS')"
+  }
+}

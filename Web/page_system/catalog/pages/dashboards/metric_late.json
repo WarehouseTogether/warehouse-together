@@ -1,0 +1,21 @@
+{
+  "header": {
+    "title": "Past ship-by"
+  },
+  "parameters": {
+    "client_id": {
+      "default": "",
+      "description": "Client ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "color": "#0d9488",
+    "critical": 1,
+    "kind": "kpi",
+    "link": "order_headers",
+    "refresh": 60,
+    "sql": "SELECT count(*) AS value FROM wms.orders WHERE (:client_id = '' OR client_id = :client_id) AND status NOT IN ('SHIPPED', 'SHIPPED_WITH_SHORTS', 'SHORTED', 'CANCELLED') AND cancelled_at IS NULL AND ship_by_date < now()"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Give Work To Someone"
+  },
+  "parameters": {
+    "task_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "load_sql": "SELECT th.id AS task_id, th.task_type || ' · ' || COALESCE(th.reference, '') AS work, COALESCE(NULLIF(u.username, ''), u.email) AS with_now, th.status FROM wms.task_header th LEFT JOIN public.\"user\" u ON u.id = th.user_id WHERE th.id = :task_id",
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "about",
+      "alertType": "info",
+      "text": "It becomes the first thing they are offered. If someone is part way through, tell them: what they have picked stays where it is and the next person carries on."
+    },
+    {
+      "type": "text",
+      "name": "task_id",
+      "label": "Task",
+      "readOnly": true,
+      "autoPopulateColumn": "task_id"
+    },
+    {
+      "type": "text",
+      "name": "work",
+      "label": "Work",
+      "readOnly": true,
+      "autoPopulateColumn": "work"
+    },
+    {
+      "type": "text",
+      "name": "with_now",
+      "label": "With now",
+      "readOnly": true,
+      "autoPopulateColumn": "with_now"
+    },
+    {
+      "type": "model_select",
+      "name": "user_id",
+      "label": "Give to",
+      "required": true,
+      "lookup_source": "task_people",
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "type": "button",
+      "id": "save",
+      "button_label": "Give Work",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/tasks/assign",
+          "json_mapping": {
+            "task_ids": {
+              "type": "form_field",
+              "value": "task_id"
+            },
+            "user_id": {
+              "type": "form_field",
+              "value": "user_id"
+            }
+          },
+          "path_mapping": {}
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.data.message}"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "API Schema (WMS)"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "api_schema"
+  }
+}

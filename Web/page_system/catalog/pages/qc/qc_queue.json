@@ -1,0 +1,94 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "QC stock queue",
+    "header_text": "Select a stock row to start or resume inspection. Change the location filter to view another QC bench."
+  },
+  "parameters": {
+    "location_id": {
+      "type": "string",
+      "default": "QC01"
+    },
+    "product_id": {
+      "type": "string",
+      "default": "%"
+    },
+    "container_id": {
+      "type": "string",
+      "default": "%"
+    }
+  },
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "sql": "SELECT i.id AS inventory_id, i.product_id, p.description, i.owner_id, i.location_id, i.container_id, i.quantity, i.receipt_id FROM wms.inventory i JOIN wms.products p ON p.id=i.product_id WHERE i.quantity > 0 AND i.location_id LIKE :location_id AND i.product_id LIKE :product_id AND COALESCE(i.container_id,'') LIKE :container_id ORDER BY i.id",
+      "columns": {
+        "inventory_id": {
+          "title": "Inventory Id",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 1
+        },
+        "product_id": {
+          "title": "Product Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "owner_id": {
+          "title": "Owner Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 4
+        },
+        "location_id": {
+          "title": "Location Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 5
+        },
+        "container_id": {
+          "title": "Container Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 6
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 7
+        },
+        "receipt_id": {
+          "title": "Receipt Id",
+          "type": "text",
+          "visible": true,
+          "sort_order": 8
+        }
+      },
+      "buttons": {
+        "inspect": {
+          "title": "Open inspection",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1,
+          "link": {
+            "link_page": "inspect_stock",
+            "open_mode": "direct",
+            "parameters": {
+              "inventory_id": {
+                "type": "table_column",
+                "value": "inventory_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

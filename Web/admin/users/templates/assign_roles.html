@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{title}}{% endblock %}
+
+{% block content %}
+
+<style>
+    .list-boxes {
+        display: flex; /* Enables Flexbox */
+        align-items: center; /* Align items vertically */
+        justify-content: center; /* Center items horizontally */
+        gap: 20px; /* Space between elements */
+    }
+
+    select {
+        width: 150px; /* Width of the select boxes */
+        height: 150px; /* Height of the select boxes */
+        overflow-y: auto; /* Adds a scrollbar if needed */
+    }
+
+    .buttons {
+        display: flex;
+        flex-direction: column; /* Stack buttons vertically */
+        gap: 10px; /* Space between buttons */
+    }
+
+    button {
+        width: 50px; /* Width of the buttons */
+    }
+
+
+    .list-box-container {
+            text-align: center; /* Center-align the text */
+        }
+
+        .list-boxes {
+            display: flex; /* Enables Flexbox */
+            align-items: center; /* Align items vertically */
+            justify-content: center; /* Center items horizontally */
+            gap: 20px; /* Space between elements */
+        }
+
+        select {
+            width: 150px; /* Width of the select boxes */
+            height: 150px; /* Height of the select boxes */
+            overflow-y: auto; /* Adds a scrollbar if needed */
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column; /* Stack buttons vertically */
+            gap: 10px; /* Space between buttons */
+        }
+
+        button {
+            width: 50px; /* Width of the buttons */
+        }
+</style>
+
+<form id="roleForm" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="list-boxes">
+        <div>
+            <h3>Assigned</h3>
+            <select id="assignedRoles" multiple>
+                <!-- Options will be populated by JavaScript -->
+            </select>
+        </div>
+
+        <div class="buttons">
+            <button type="button" id="btnRemove" onclick="moveSelected('assignedRoles', 'unassignedRoles')">-&gt;</button>
+            <button type="button" id="btnAdd" onclick="moveSelected('unassignedRoles', 'assignedRoles')">&lt;-</button>
+        </div>
+
+        <div>
+            <h3>Unassigned</h3>
+            <select id="unassignedRoles" multiple>
+                <!-- Options will be populated by JavaScript -->
+            </select>
+        </div>
+    </div>
+
+    <input type="hidden" name="assignedRoles" id="hiddenAssignedRoles" value="">
+    <input type="submit" value="Update Groups" onclick="updateHiddenField()">
+</form>
+<script>
+    function moveSelected(fromSelectId, toSelectId) {
+        var fromSelect = document.getElementById(fromSelectId);
+        var toSelect = document.getElementById(toSelectId);
+
+        for (var i = 0; i < fromSelect.options.length; i++) {
+            if (fromSelect.options[i].selected) {
+                var option = fromSelect.options[i];
+                toSelect.appendChild(option.cloneNode(true));
+                fromSelect.remove(i);
+                i--;
+            }
+        }
+    }
+
+    function updateHiddenField() {
+        var assigned = document.getElementById('assignedRoles');
+        var hiddenField = document.getElementById('hiddenAssignedRoles');
+        var assignedIds = [];
+
+        for (var i = 0; i < assigned.options.length; i++) {
+            assignedIds.push(assigned.options[i].value);
+        }
+
+        hiddenField.value = assignedIds.join(',');
+    }
+
+    window.onload = function() {
+        var assignedRoles = document.getElementById('assignedRoles');
+        var unassignedRoles = document.getElementById('unassignedRoles');
+
+        var allRoles = {{ roles|tojson|safe }}; // Replace with your roles data
+        var userRoles = {{ user_roles|tojson|safe }}; // Replace with the roles assigned to the user
+
+        allRoles.forEach(function(role) {
+            var option = document.createElement('option');
+            option.value = role.id;
+            option.text = role.display_name || role.name;
+
+            if (userRoles.includes(role.id)) {
+                assignedRoles.appendChild(option);
+            } else {
+                unassignedRoles.appendChild(option);
+            }
+        });
+    };
+</script>
+
+{% endblock %}

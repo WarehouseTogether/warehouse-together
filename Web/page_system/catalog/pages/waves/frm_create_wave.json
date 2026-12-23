@@ -1,0 +1,48 @@
+{
+  "form_structure": [
+    {
+      "label": "Wave Name",
+      "name": "txt_wave_name",
+      "required": true,
+      "type": "autogen_id"
+    },
+    {
+      "label": "Wave Profile",
+      "lookup_source": "wave_profiles",
+      "name": "txt_wave_profile_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "button_label": "Submit",
+      "id": "action_1760829147656",
+      "label": "Button",
+      "name": "button_1760829147656",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nBEGIN\n    IF EXISTS (\n        SELECT 1\n        FROM wms.waves\n        WHERE lower(btrim(name)) = lower(btrim(:txt_wave_name))\n    ) THEN\n        RAISE EXCEPTION 'A wave with this name already exists.';\n    END IF;\n\n    INSERT INTO wms.waves (name, wave_profile_id, wave_strategy_id, status, priority, created_at)\n    SELECT\n      :txt_wave_name,\n      wp.id,\n      wp.wave_strategy_id,\n      'CREATED',\n      0,\n      NOW()\n    FROM wms.wave_profiles AS wp\n    WHERE wp.id = :txt_wave_profile_id;\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Create Wave (Form)"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

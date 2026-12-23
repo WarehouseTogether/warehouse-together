@@ -1,0 +1,76 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT user_id,pattern_code,effective_from,effective_until FROM wms.user_shift_patterns WHERE id=CAST(:p_id AS bigint)",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "user_id",
+      "readOnly": true
+    },
+    {
+      "name": "pattern_code",
+      "label": "Shift pattern",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_recurring_patterns",
+      "help": "Choose a pattern with a repeating cycle.",
+      "autoPopulateColumn": "pattern_code",
+      "readOnly": true
+    },
+    {
+      "name": "effective_from",
+      "label": "From",
+      "type": "date",
+      "required": true,
+      "autoPopulateColumn": "effective_from",
+      "readOnly": true
+    },
+    {
+      "name": "effective_until",
+      "label": "Through (inclusive)",
+      "type": "date",
+      "required": false,
+      "defaultValue": "",
+      "autoPopulateColumn": "effective_until",
+      "readOnly": false
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.user_shift_patterns SET effective_until=CAST(NULLIF(CAST(:effective_until AS text),'') AS date) WHERE id=CAST(:p_id AS bigint)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "End or extend assignment"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

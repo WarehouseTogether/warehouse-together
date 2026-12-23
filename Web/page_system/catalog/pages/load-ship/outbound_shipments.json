@@ -1,0 +1,294 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_outbound_shipment": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_outbound_shipment",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Create Shipment"
+        },
+        "edit_outbound_shipment": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_outbound_shipment",
+            "open_mode": "modal",
+            "parameters": {
+              "shipment_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 1,
+          "title": "Edit Details"
+        },
+        "plan_outbound_shipment": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "plan_outbound_shipment",
+            "open_mode": "modal",
+            "parameters": {
+              "shipment_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 2,
+          "title": "Assign Work",
+          "disabled_when": {
+            "not": {
+              "all": [
+                {
+                  "source": "row",
+                  "field": "status",
+                  "op": "eq",
+                  "value": "OPEN"
+                }
+              ]
+            }
+          },
+          "disabled_reason": "Work can only be assigned to an open shipment."
+        },
+        "view_lines": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "outbound_shipment_lines",
+            "open_mode": "modal",
+            "parameters": {
+              "shipment_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 3,
+          "title": "View Lines"
+        },
+        "ship_outbound_shipment": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "ship_outbound_shipment",
+            "open_mode": "modal",
+            "parameters": {
+              "shipment_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "selection": "single",
+          "sort_order": 4,
+          "title": "Ship Standalone",
+          "disabled_when": {
+            "not": {
+              "all": [
+                {
+                  "source": "row",
+                  "field": "status",
+                  "op": "eq",
+                  "value": "OPEN"
+                },
+                {
+                  "source": "row",
+                  "field": "journey_reference",
+                  "op": "empty"
+                }
+              ]
+            }
+          },
+          "disabled_reason": "Select an open standalone shipment. Dispatch journey shipments through their journey."
+        },
+        "remove_empty_shipment": {
+          "action_type": "sql",
+          "colour": "#dc2626",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 5,
+          "title": "Remove",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$\nDECLARE v_status text; v_shipped_at timestamptz; v_journey_id text;\nBEGIN\n  SELECT status, shipped_at, journey_id INTO v_status, v_shipped_at, v_journey_id FROM wms.outbound_shipments WHERE id = :id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'Outbound shipment was not found.'; END IF;\n  IF UPPER(v_status) <> 'OPEN' OR v_shipped_at IS NOT NULL THEN RAISE EXCEPTION 'Only open, unshipped outbound shipments can be removed.'; END IF;\n  IF v_journey_id IS NOT NULL THEN RAISE EXCEPTION 'Remove the shipment from its journey before deleting it.'; END IF;\n  IF EXISTS (SELECT 1 FROM wms.outbound_shipment_lines WHERE outbound_shipment_id = :id) THEN RAISE EXCEPTION 'Shipment % has lines and cannot be removed.', :id; END IF;\n  IF EXISTS (SELECT 1 FROM wms.orders WHERE planned_outbound_shipment_id = :id) OR EXISTS (SELECT 1 FROM wms.containers WHERE planned_outbound_shipment_id = :id) THEN RAISE EXCEPTION 'Shipment % still has planned work.', :id; END IF;\n  DELETE FROM wms.outbound_shipments WHERE id = :id;\nEND $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Remove this empty standalone shipment?",
+            "on_success": {
+              "refresh": "none"
+            }
+          },
+          "disabled_when": {
+            "not": {
+              "all": [
+                {
+                  "source": "row",
+                  "field": "status",
+                  "op": "eq",
+                  "value": "OPEN"
+                },
+                {
+                  "source": "row",
+                  "field": "journey_reference",
+                  "op": "empty"
+                },
+                {
+                  "source": "row",
+                  "field": "line_count",
+                  "op": "eq",
+                  "value": 0
+                },
+                {
+                  "source": "row",
+                  "field": "planned_order_count",
+                  "op": "eq",
+                  "value": 0
+                },
+                {
+                  "source": "row",
+                  "field": "planned_container_count",
+                  "op": "eq",
+                  "value": 0
+                }
+              ]
+            }
+          },
+          "disabled_reason": "Only an open standalone shipment with no lines or planned work can be removed."
+        }
+      },
+      "columns": {
+        "id": {
+          "sort_order": 0,
+          "title": "Shipment ID",
+          "type": "text",
+          "visible": false
+        },
+        "reference": {
+          "sort_order": 1,
+          "title": "Reference",
+          "type": "text",
+          "visible": true
+        },
+        "journey_reference": {
+          "sort_order": 2,
+          "title": "Journey",
+          "type": "text",
+          "visible": true
+        },
+        "delivery_sequence": {
+          "sort_order": 3,
+          "title": "Delivery Sequence",
+          "type": "int4",
+          "visible": true
+        },
+        "consignment_reference": {
+          "sort_order": 4,
+          "title": "Consignment",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "sort_order": 5,
+          "title": "Status",
+          "type": "text",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "OPEN": {
+              "label": "Open",
+              "severity": "info"
+            },
+            "SHIPPED": {
+              "label": "Shipped",
+              "severity": "success"
+            },
+            "CANCELLED": {
+              "label": "Cancelled",
+              "severity": "neutral"
+            }
+          }
+        },
+        "type": {
+          "sort_order": 6,
+          "title": "Type",
+          "type": "text",
+          "visible": true
+        },
+        "carrier": {
+          "sort_order": 7,
+          "title": "Carrier",
+          "type": "text",
+          "visible": true
+        },
+        "service_level": {
+          "sort_order": 8,
+          "title": "Service",
+          "type": "text",
+          "visible": true
+        },
+        "planned_order_count": {
+          "sort_order": 9,
+          "title": "Planned Orders",
+          "type": "int8",
+          "visible": true
+        },
+        "planned_container_count": {
+          "sort_order": 10,
+          "title": "Planned Containers",
+          "type": "int8",
+          "visible": true
+        },
+        "loaded_container_count": {
+          "sort_order": 11,
+          "title": "Loaded Containers",
+          "type": "int8",
+          "visible": true
+        },
+        "line_count": {
+          "sort_order": 12,
+          "title": "Lines",
+          "type": "int8",
+          "visible": false
+        },
+        "total_quantity": {
+          "sort_order": 13,
+          "title": "Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "tracking_reference": {
+          "sort_order": 14,
+          "title": "Tracking",
+          "type": "text",
+          "visible": false
+        },
+        "created_at": {
+          "sort_order": 15,
+          "title": "Created",
+          "type": "timestamp",
+          "display_type": "datetime",
+          "visible": true
+        },
+        "shipped_at": {
+          "sort_order": 16,
+          "title": "Shipped",
+          "type": "timestamp",
+          "display_type": "datetime",
+          "visible": true
+        }
+      },
+      "sql": "WITH line_totals AS (SELECT outbound_shipment_id, COUNT(*) AS line_count, COALESCE(SUM(quantity), 0) AS total_quantity, COUNT(DISTINCT COALESCE(root_container_id_snapshot, source_container_id_snapshot)) FILTER (WHERE status IN ('OPEN', 'SHIPPED')) AS loaded_container_count FROM outbound_shipment_lines GROUP BY outbound_shipment_id), order_totals AS (SELECT planned_outbound_shipment_id AS shipment_id, COUNT(*) AS planned_order_count FROM orders WHERE planned_outbound_shipment_id IS NOT NULL GROUP BY planned_outbound_shipment_id), container_totals AS (SELECT planned_outbound_shipment_id AS shipment_id, COUNT(*) AS planned_container_count FROM containers WHERE planned_outbound_shipment_id IS NOT NULL AND parent_container_id IS NULL GROUP BY planned_outbound_shipment_id) SELECT s.id, s.reference, COALESCE(j.reference, '') AS journey_reference, s.delivery_sequence, COALESCE(s.consignment_reference, '') AS consignment_reference, s.status, COALESCE(s.type, '') AS type, COALESCE(s.carrier, '') AS carrier, COALESCE(s.service_level, '') AS service_level, COALESCE(ot.planned_order_count, 0) AS planned_order_count, COALESCE(ct.planned_container_count, 0) AS planned_container_count, COALESCE(lt.loaded_container_count, 0) AS loaded_container_count, COALESCE(lt.line_count, 0) AS line_count, COALESCE(lt.total_quantity, 0) AS total_quantity, COALESCE(s.tracking_reference, '') AS tracking_reference, s.created_at, s.shipped_at FROM outbound_shipments s LEFT JOIN journeys j ON j.id = s.journey_id LEFT JOIN line_totals lt ON lt.outbound_shipment_id = s.id LEFT JOIN order_totals ot ON ot.shipment_id = s.id LEFT JOIN container_totals ct ON ct.shipment_id = s.id ORDER BY s.created_at DESC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "A shipment is a delivery/drop. Journey shipments are loaded and dispatched through their journey.",
+    "title": "Shipments"
+  },
+  "parameters": {}
+}

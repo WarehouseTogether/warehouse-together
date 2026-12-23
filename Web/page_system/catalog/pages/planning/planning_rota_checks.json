@@ -1,0 +1,211 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "From",
+      "default": "monday",
+      "sort_order": 1
+    },
+    "days": {
+      "type": "integer",
+      "label": "Days",
+      "default": 14,
+      "options": [
+        {
+          "value": 7,
+          "label": "1 week"
+        },
+        {
+          "value": 14,
+          "label": "2 weeks"
+        },
+        {
+          "value": 28,
+          "label": "4 weeks"
+        }
+      ],
+      "sort_order": 2
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH dates AS (SELECT coalesce(CAST(:day AS date),current_date) lo)\n SELECT c.user_id||':'||c.day||':'||c.issue||':'||c.detail id,c.severity,to_char(c.day,'Dy DD Mon') day_label,c.employee,c.issue,c.detail,c.day,\n CASE WHEN c.issue='Leave to approve' THEN 'planning_absences_edit' WHEN c.issue NOT IN ('More than 48 hours','Over contracted hours') THEN 'planning_shifts_edit' END fix_page,\n CASE WHEN c.issue='Leave to approve' THEN l.id ELSE s.id END fix_id,s.activity_code,to_char(s.starts_at,'HH24:MI') from_time,to_char(s.ends_at,'HH24:MI') to_time\n FROM dates CROSS JOIN LATERAL wms.planning_rota_checks(lo,lo+coalesce(CAST(nullif(CAST(:days AS text),'') AS integer),14)-1) c\n LEFT JOIN LATERAL (SELECT s.id,s.starts_at,s.ends_at,(SELECT b.activity_code FROM wms.labour_shift_blocks b WHERE b.shift_id=s.id AND b.kind='ACTIVITY' AND (c.issue<>'Not qualified' OR EXISTS(SELECT FROM wms.labour_activities a WHERE a.code=b.activity_code AND c.detail LIKE a.name||'%')) ORDER BY b.starts_at LIMIT 1) activity_code\n  FROM wms.labour_shifts s WHERE s.user_id=c.user_id AND s.status<>'CANCELLED' AND s.starts_at>=c.day::timestamptz AND s.starts_at<(c.day+1)::timestamptz\n  ORDER BY CASE c.issue WHEN 'Rostered while off' THEN EXISTS(SELECT FROM wms.labour_absences x WHERE x.user_id=s.user_id AND x.status='APPROVED' AND x.starts_at<s.ends_at AND x.ends_at>s.starts_at)\n   WHEN 'Less than 11 hours rest' THEN EXISTS(SELECT FROM wms.labour_shifts e WHERE e.user_id=s.user_id AND e.status<>'CANCELLED' AND e.ends_at<s.starts_at-interval '4 hours' AND e.ends_at>s.starts_at-interval '11 hours')\n   WHEN 'Not qualified' THEN EXISTS(SELECT FROM wms.labour_shift_blocks b JOIN wms.labour_activities a ON a.code=b.activity_code WHERE b.shift_id=s.id AND c.detail LIKE a.name||'%')\n   WHEN 'More than 13 hours in a day' THEN c.detail LIKE '%'||to_char(s.ends_at,'HH24:MI')||' over%'\n   ELSE c.detail LIKE to_char(s.starts_at,'HH24:MI')||' to '||to_char(s.ends_at,'HH24:MI')||'%' END DESC,s.starts_at LIMIT 1) s ON true\n LEFT JOIN LATERAL (SELECT x.id FROM wms.labour_absences x WHERE x.user_id=c.user_id AND x.status='REQUESTED' AND x.starts_at<(c.day+1)::timestamptz AND x.ends_at>c.day::timestamptz ORDER BY x.starts_at LIMIT 1) l ON true\n ORDER BY CASE severity WHEN 'danger' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END,c.day,c.employee,c.issue",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "severity": {
+          "type": "text",
+          "visible": true,
+          "title": "Priority",
+          "display_type": "status",
+          "status_values": {
+            "danger": {
+              "label": "Must fix",
+              "severity": "danger"
+            },
+            "warning": {
+              "label": "Check",
+              "severity": "warning"
+            },
+            "info": {
+              "label": "For information",
+              "severity": "info"
+            }
+          },
+          "sort_order": 2
+        },
+        "day_label": {
+          "type": "text",
+          "visible": true,
+          "title": "Day",
+          "sort_order": 3,
+          "sort_by": "day"
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 4
+        },
+        "issue": {
+          "type": "text",
+          "visible": true,
+          "title": "Issue",
+          "sort_order": 5
+        },
+        "detail": {
+          "type": "text",
+          "visible": true,
+          "title": "Detail",
+          "sort_order": 6
+        },
+        "day": {
+          "type": "text",
+          "visible": false,
+          "title": "Day",
+          "sort_order": 7
+        },
+        "fix_page": {
+          "type": "text",
+          "visible": false,
+          "title": "Fix page",
+          "sort_order": 8
+        },
+        "fix_id": {
+          "type": "text",
+          "visible": false,
+          "title": "Fix id",
+          "sort_order": 9
+        },
+        "activity_code": {
+          "type": "text",
+          "visible": false,
+          "title": "Activity code",
+          "sort_order": 10
+        },
+        "from_time": {
+          "type": "text",
+          "visible": false,
+          "title": "From time",
+          "sort_order": 11
+        },
+        "to_time": {
+          "type": "text",
+          "visible": false,
+          "title": "To time",
+          "sort_order": 12
+        }
+      },
+      "buttons": {
+        "fix": {
+          "title": "Open shift or absence",
+          "link": {
+            "link_page": {
+              "type": "table_column",
+              "value": "fix_page"
+            },
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "fix_id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "source": "row",
+            "field": "fix_page",
+            "op": "not_empty"
+          },
+          "sort_order": 1
+        },
+        "cover": {
+          "title": "Find cover",
+          "link": {
+            "link_page": "planning_cover",
+            "open_mode": "direct",
+            "parameters": {
+              "activity": {
+                "type": "table_column",
+                "value": "activity_code"
+              },
+              "day": {
+                "type": "table_column",
+                "value": "day"
+              },
+              "from_time": {
+                "type": "table_column",
+                "value": "from_time"
+              },
+              "to_time": {
+                "type": "table_column",
+                "value": "to_time"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "all": [
+              {
+                "source": "row",
+                "field": "severity",
+                "op": "eq",
+                "value": "danger"
+              },
+              {
+                "source": "row",
+                "field": "activity_code",
+                "op": "not_empty"
+              }
+            ]
+          },
+          "sort_order": 2
+        },
+        "rota": {
+          "title": "Show on rota",
+          "link": {
+            "link_page": "planning_rota",
+            "open_mode": "direct",
+            "parameters": {
+              "date": {
+                "type": "table_column",
+                "value": "day"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Rota checks"
+  }
+}

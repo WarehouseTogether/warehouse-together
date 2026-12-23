@@ -1,0 +1,208 @@
+{
+  "elements": {
+    "newTable": {
+      "columns": {
+        "explode_container": {
+          "link": "{}",
+          "title": "Explode Container",
+          "visible": true
+        },
+        "location_id": {
+          "link": "{}",
+          "title": "Location",
+          "visible": true
+        },
+        "location_type_id": {
+          "link": "{}",
+          "title": "Location Type ID",
+          "visible": false
+        },
+        "location_type_name": {
+          "link": "{}",
+          "title": "Location Type Name",
+          "visible": true
+        },
+        "merge_inventory_entries": {
+          "link": "{}",
+          "title": "Merge Inventory IDs?",
+          "visible": true
+        },
+        "pick_from": {
+          "link": "{}",
+          "title": "Pickable?",
+          "visible": true
+        },
+        "replenish_from": {
+          "link": "{}",
+          "title": "Replenishable?",
+          "visible": true
+        },
+        "sort_sequence": {
+          "link": "{}",
+          "title": "Sort Sequence",
+          "visible": false
+        },
+        "zone_id": {
+          "link": "{}",
+          "title": "zone_id",
+          "visible": true
+        },
+        "zone_name": {
+          "link": "{}",
+          "title": "Zone",
+          "visible": false
+        }
+      },
+      "sql": "SELECT locations.id AS location_id, locations.zone_id, locations.location_type_id, locations.sort_sequence, zones.id AS zone_id, zones.name AS zone_name, location_types.id AS location_type_id, location_types.name AS location_type_name, location_types.explode_container, location_types.pick_from, location_types.replenish_from, location_types.merge_inventory_entries FROM locations LEFT JOIN zones ON locations.zone_id = zones.id LEFT JOIN location_types ON locations.location_type_id = location_types.id",
+      "type": "sql-table"
+    },
+    "table": {
+      "buttons": {
+        "btn_1775235658840": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "edit_location",
+            "open_mode": "modal",
+            "parameters": {
+              "location_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Loction"
+        },
+        "btn_lock_location": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "lock_location",
+            "open_mode": "modal",
+            "parameters": {
+              "location_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Lock Location"
+        },
+        "create_location": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_location_single",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Create Location"
+        },
+        "view_warehouse_3d": {
+          "display_mode": "ALWAYS",
+          "title": "3D Warehouse",
+          "sort_order": 3,
+          "link": {
+            "link_page": "warehouse_3d",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "see_location_in_3d": {
+          "display_mode": "LINE_SELECTED",
+          "title": "See in 3D warehouse",
+          "sort_order": 4,
+          "link": {
+            "link_page": "warehouse_3d",
+            "open_mode": "direct",
+            "parameters": {
+              "location_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "import_file": {
+          "title": "Import",
+          "sort_order": 5,
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "data_import_new",
+            "open_mode": "direct",
+            "parameters": {
+              "source": {
+                "type": "string",
+                "value": "locations"
+              }
+            }
+          }
+        }
+      },
+      "columns": {
+        "id": {
+          "link": {
+            "link_page": "edit_location",
+            "parameters": {
+              "location_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "title": "id",
+          "type": "text",
+          "visible": true
+        },
+        "location_type_id": {
+          "link": "",
+          "title": "location_type_id",
+          "type": "text",
+          "visible": true
+        },
+        "seeinventory": {
+          "link": {
+            "link_page": "inventory_by_location",
+            "parameters": {
+              "Item_ID": {
+                "mapping-type": "default",
+                "value": null
+              },
+              "Location_ID": {
+                "mapping-type": "column",
+                "value": "id"
+              }
+            }
+          },
+          "title": "seeinventory",
+          "type": "text",
+          "visible": true
+        },
+        "sort_sequence": {
+          "link": "",
+          "title": "sort_sequence",
+          "type": "int4",
+          "visible": true
+        },
+        "zone_id": {
+          "link": "",
+          "title": "zone_id",
+          "type": "int4",
+          "visible": true
+        }
+      },
+      "sql": "SELECT *, 'See Inventory' AS SeeInventory FROM locations WHERE id LIKE :location_id"
+    }
+  },
+  "header": {
+    "header_text": "Show all locations within the system",
+    "title": "Location Master"
+  },
+  "parameters": {
+    "location_id": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    }
+  }
+}

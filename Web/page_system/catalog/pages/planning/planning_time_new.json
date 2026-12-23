@@ -1,0 +1,64 @@
+{
+  "type": "Form",
+  "parameters": {},
+  "load_sql": "",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_activities"
+    },
+    {
+      "name": "started_at",
+      "label": "Started",
+      "type": "datetime",
+      "required": true,
+      "defaultValue": "today"
+    },
+    {
+      "name": "stopped_at",
+      "label": "Stopped",
+      "type": "datetime",
+      "required": true,
+      "defaultValue": "today"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT wms.planning_add_time(CAST(:user_id AS integer),:activity_code,CAST(:started_at AS timestamptz),CAST(:stopped_at AS timestamptz),:current_user_id) AS message",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.message}"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add missed time"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

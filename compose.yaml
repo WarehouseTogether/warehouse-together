@@ -1,0 +1,146 @@
+name: warehouse-together
+
+x-runtime: &runtime
+  image: ${WAREHOUSE_TOGETHER_IMAGE:-warehouse-together}:${WT_IMAGE_TAG:-local}
+  build:
+    context: .
+    target: app
+  restart: unless-stopped
+  networks: [warehouse]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  stop_grace_period: 60s
+  volumes:
+    - runtime_state:/var/lib/warehouse-together
+    - service_logs:/app/logs
+
+x-app: &app
+  <<: *runtime
+  env_file:
+    - .env
+  environment:
+    DATABASE_HOST: ${DATABASE_HOST:-db}
+    DATABASE_PORT: ${DATABASE_PORT:-5432}
+    DATABASE_NAME: ${DATABASE_NAME:-warehouse_together}
+    DATABASE_USER: ${DATABASE_USER:-warehouse_together}
+    DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    WT_MAINTENANCE_FILE: /var/lib/warehouse-together/maintenance
+
+services:
+  db:
+    image: postgres:16.15-bookworm
+    profiles: [database]
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-warehouse_together}
+      POSTGRES_USER: ${DATABASE_USER:-warehouse_together}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks:
+      - warehouse
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    <<: *app
+    command: [gunicorn, --chdir, Web, --bind, 0.0.0.0:5002, --workers, "${WT_WEB_WORKERS:-1}", --threads, "4", --timeout, "120", app:app]
+    environment:
+      DATABASE_HOST: ${DATABASE_HOST:-db}
+      DATABASE_PORT: ${DATABASE_PORT:-5432}
+      DATABASE_NAME: ${DATABASE_NAME:-warehouse_together}
+      DATABASE_USER: ${DATABASE_USER:-warehouse_together}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      WT_ADMIN_PASSWORD: ""
+      WT_PAGE_AI_MODEL: ${WT_PAGE_AI_MODEL:-gpt-5.4-mini}
+      WEB_APP_PORT: "5002"
+      WAREHOUSE_BASE_URL: http://web:5002
+      SCHEDULER_DAEMON_URL: http://scheduler:5001/scheduler
+      HANDSET_INTERNAL_URL: http://handset:8081
+      WT_MAINTENANCE_FILE: /var/lib/warehouse-together/maintenance
+    ports:
+      - "127.0.0.1:${WEB_APP_PORT:-5002}:5002"
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:5002/health]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  scheduler:
+    <<: *app
+    command: [python, -m, Scheduler.run_daemon]
+    environment:
+      DATABASE_HOST: ${DATABASE_HOST:-db}
+      DATABASE_PORT: ${DATABASE_PORT:-5432}
+      DATABASE_NAME: ${DATABASE_NAME:-warehouse_together}
+      DATABASE_USER: ${DATABASE_USER:-warehouse_together}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      SCHEDULER_DAEMON_HOST: 0.0.0.0
+      WEB_TRUSTED_HOSTS: scheduler
+      SCHEDULER_DAEMON_PORT: "5001"
+      WT_ADMIN_PASSWORD: ""
+      WEB_APP_PORT: "5002"
+      WEB_BASE_URL: http://web:5002
+      WT_MAINTENANCE_FILE: /var/lib/warehouse-together/maintenance
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:5001/scheduler/health]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  handset:
+    <<: *runtime
+    command: [python, Handset_Server/handset_server.py]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Configure SECRET_KEY}
+      HANDSET_ALLOWED_ORIGINS: ${HANDSET_ALLOWED_ORIGINS:-}
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:5002}
+      HANDSET_DISCONNECT_GRACE_SECONDS: ${HANDSET_DISCONNECT_GRACE_SECONDS:-1800}
+      WT_HANDSET_TRACE_DAYS: ${WT_HANDSET_TRACE_DAYS:-14}
+      WT_HANDSET_TRACE_MAX_EVENTS: ${WT_HANDSET_TRACE_MAX_EVENTS:-100000}
+      HANDSET_SERVER_HOST: 0.0.0.0
+      HANDSET_SERVER_PORT: "8081"
+      WAREHOUSE_BASE_URL: http://web:5002
+      WEB_APP_PORT: "5002"
+      WT_MAINTENANCE_FILE: /var/lib/warehouse-together/maintenance
+    ports:
+      - "127.0.0.1:${HANDSET_SERVER_PORT:-8081}:8081"
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8081/health]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  lifecycle:
+    <<: *app
+    profiles: [tools]
+    user: "${WT_HOST_UID:-1000}:0"
+    restart: "no"
+    entrypoint: [python, -m, warehouse_together]
+    volumes:
+      - runtime_state:/var/lib/warehouse-together
+      - ./backups:/backups
+
+  print-worker:
+    <<: *runtime
+    user: "${WT_HOST_UID:-1000}:0"
+    profiles: [printing]
+    command: [python, print_worker/worker.py, --config, /run/warehouse-together/print-worker.yaml, --api-url, http://web:5002]
+    volumes:
+      - service_logs:/run/warehouse-together/logs
+      - ${PRINT_WORKER_CONFIG:-./print_worker/config.example.yaml}:/run/warehouse-together/print-worker.yaml:ro
+
+networks:
+  warehouse:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  runtime_state:
+  service_logs:

@@ -1,0 +1,67 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "slot_id",
+      "label": "Slot ID",
+      "name": "slot_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "slot_name",
+      "label": "Slot Name",
+      "name": "slot_name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "chk_active",
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "sort_order",
+      "label": "Sort Order",
+      "name": "sort_order",
+      "required": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE wms.receiving_slots SET name = :slot_name, active = :chk_active, sort_order = COALESCE(:sort_order, 0) WHERE id = :slot_id",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Receiving Slot"
+  },
+  "load_sql": "SELECT id AS slot_id, name AS slot_name, active AS chk_active, sort_order FROM wms.receiving_slots WHERE id = :slot_id",
+  "parameters": {
+    "slot_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

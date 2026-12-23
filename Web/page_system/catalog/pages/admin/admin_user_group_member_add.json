@@ -1,0 +1,55 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Add User to Group"
+  },
+  "parameters": {
+    "role_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Permission group"
+    }
+  },
+  "load_sql": "SELECT CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END AS permission_group FROM public.role AS r WHERE r.id = :role_id",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "permission_group",
+      "label": "Group",
+      "autoPopulateColumn": "permission_group",
+      "readOnly": true
+    },
+    {
+      "type": "model_select",
+      "name": "user_id",
+      "label": "User",
+      "lookup_source": "users_active",
+      "required": true
+    },
+    {
+      "button_label": "Add User",
+      "id": "btn_add_member",
+      "name": "btn_add_member",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "operation": "users.add_role",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "User added to group"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

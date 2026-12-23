@@ -1,0 +1,173 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "defaultValue": "",
+      "label": "Location ID",
+      "name": "txt_locid",
+      "placeholder": "Location ID",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "current_lock_scope",
+      "defaultValue": "",
+      "label": "Current Lock Scope",
+      "name": "txt_current_lock_scope",
+      "placeholder": "",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "current_lock_reason",
+      "defaultValue": "",
+      "label": "Current Lock Reason",
+      "name": "txt_current_lock_reason",
+      "placeholder": "",
+      "readOnly": true,
+      "required": false,
+      "type": "text",
+      "visible_when": {
+        "source": "form",
+        "field": "txt_current_lock_reason",
+        "op": "not_empty"
+      }
+    },
+    {
+      "label": "IN lock — blocks movement into location",
+      "name": "in_lock",
+      "type": "checkbox",
+      "defaultValue": false
+    },
+    {
+      "label": "OUT lock — blocks movement out of location and allocation",
+      "name": "out_lock",
+      "type": "checkbox",
+      "defaultValue": false
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Reason Code",
+      "lookup_source": "reason_codes_location_lock",
+      "name": "reason_code",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Reference",
+      "name": "reference",
+      "placeholder": "Optional reference",
+      "readOnly": false,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Comment",
+      "name": "comment",
+      "placeholder": "Why is this location being locked?",
+      "readOnly": false,
+      "required": true,
+      "type": "textarea"
+    },
+    {
+      "button_label": "Apply Location Lock",
+      "id": "action_add_lock",
+      "name": "button_add_lock",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT ARRAY[:txt_locid]::text[] AS location_ids",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "locations",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "json_mapping": {
+            "comment": {
+              "type": "form_field",
+              "value": "comment"
+            },
+            "location_ids": {
+              "type": "action_result",
+              "value": "location_ids"
+            },
+            "in_lock": {
+              "type": "form_field",
+              "value": "in_lock"
+            },
+            "out_lock": {
+              "type": "form_field",
+              "value": "out_lock"
+            },
+            "reason_code": {
+              "type": "form_field",
+              "value": "reason_code"
+            },
+            "reference": {
+              "type": "form_field",
+              "value": "reference"
+            }
+          },
+          "method": "POST",
+          "url": "/api/location-locks"
+        }
+      },
+      "disabled_when": {
+        "not": {
+          "any": [
+            {
+              "source": "form",
+              "field": "in_lock",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "source": "form",
+              "field": "out_lock",
+              "op": "eq",
+              "value": true
+            }
+          ]
+        }
+      },
+      "disabled_reason": "Select an IN lock, an OUT lock, or both."
+    }
+  ],
+  "header": {
+    "header_text": "Apply an IN lock, an OUT lock, or both to the selected location.",
+    "title": "Apply Location Lock"
+  },
+  "load_sql": "SELECT l.id, CASE WHEN lk.id IS NULL THEN 'Not locked' WHEN lk.in_lock AND lk.out_lock THEN 'IN and OUT lock' WHEN lk.in_lock THEN 'IN lock' ELSE 'OUT lock' END AS current_lock_scope, COALESCE(rc.description, '') AS current_lock_reason FROM locations l LEFT JOIN location_locks lk ON lk.id = l.location_lock_id AND lk.status = 'ACTIVE' LEFT JOIN reason_codes rc ON rc.code = lk.reason_code WHERE l.id = :location_id",
+  "parameters": {
+    "location_id": {
+      "default": null,
+      "description": "The ID of the Location to lock.",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

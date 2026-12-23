@@ -1,0 +1,109 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT user_id,to_char(starts_at,'YYYY-MM-DD\"T\"HH24:MI') starts_at,to_char(ends_at,'YYYY-MM-DD\"T\"HH24:MI') ends_at,status,xmin::text version,(SELECT coalesce(md5(string_agg(concat_ws('|',b.starts_at,b.ends_at,b.kind,b.activity_code),',' ORDER BY b.starts_at)),'') FROM wms.labour_shift_blocks b WHERE b.shift_id=labour_shifts.id) assignments FROM wms.labour_shifts WHERE id=CAST(:p_id AS bigint)",
+  "form_structure": [
+    {
+      "name": "version",
+      "label": "Version",
+      "type": "hidden",
+      "required": false,
+      "autoPopulateColumn": "version",
+      "defaultValue": ""
+    },
+    {
+      "name": "assignments",
+      "label": "Assignments",
+      "type": "hidden",
+      "required": false,
+      "autoPopulateColumn": "assignments",
+      "defaultValue": ""
+    },
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "name": "starts_at",
+      "label": "Starts",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "starts_at"
+    },
+    {
+      "name": "ends_at",
+      "label": "Ends",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "ends_at"
+    },
+    {
+      "name": "activity_code",
+      "label": "Change the whole shift to",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_activities",
+      "help": "Leave blank to keep the current assignments.",
+      "defaultValue": ""
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "PLANNED",
+          "label": "Planned"
+        },
+        {
+          "value": "CONFIRMED",
+          "label": "Confirmed"
+        },
+        {
+          "value": "CANCELLED",
+          "label": "Cancelled"
+        }
+      ],
+      "autoPopulateColumn": "status"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT wms.planning_refuse('Someone else has changed the work on this shift. Refresh the page and try again') WHERE coalesce(CAST(:assignments AS text),'')<>(SELECT coalesce(md5(string_agg(concat_ws('|',b.starts_at,b.ends_at,b.kind,b.activity_code),',' ORDER BY b.starts_at)),'') FROM wms.labour_shift_blocks b WHERE b.shift_id=CAST(:p_id AS bigint));\nSELECT wms.planning_change_shift(CAST(:p_id AS bigint),:version,CAST(:user_id AS integer),CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),:status);\nSELECT wms.planning_assign(CAST(:user_id AS integer),CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),'ACTIVITY',:activity_code) WHERE NULLIF(CAST(:activity_code AS text),'') IS NOT NULL AND :status<>'CANCELLED'",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Shift saved"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit shift"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

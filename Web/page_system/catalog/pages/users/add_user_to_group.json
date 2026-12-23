@@ -1,0 +1,54 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "role_id",
+      "label": "Group",
+      "lookup_source": "roles_active",
+      "name": "role_id",
+      "readOnly": true,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "label": "User",
+      "lookup_source": "users_active",
+      "name": "user_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "button_label": "Add User To Group",
+      "id": "btn_add_user",
+      "name": "btn_add_user",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM roles_users WHERE role_id = :role_id AND user_id = :user_id) THEN RAISE EXCEPTION 'User is already in this group.'; END IF; INSERT INTO roles_users (role_id, user_id) VALUES (:role_id, :user_id); END $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add User To Group"
+  },
+  "load_sql": "SELECT :group_id AS role_id",
+  "parameters": {
+    "group_id": {
+      "type": "number"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

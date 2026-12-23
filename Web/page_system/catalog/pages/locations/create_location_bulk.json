@@ -1,0 +1,41 @@
+{
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "bulk_not_configured",
+      "alertType": "info",
+      "text": "Bulk location creation is not configured. Use Create One Location to add a location."
+    },
+    {
+      "type": "button",
+      "id": "create_one_location",
+      "button_label": "Create One Location",
+      "action": {
+        "type": "navigate",
+        "on_success": {
+          "navigate": {
+            "page": "create_location_single",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "",
+    "title": "Form Title"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "label": "Area",
+      "lookup_source": "areas",
+      "name": "txt_area",
+      "readOnly": true,
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "label": "Zone",
+      "lookup_source": "zones",
+      "name": "txt_zone",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "button_label": "Add Zone",
+      "id": "action_1771712103664",
+      "label": "Add Zone to Area",
+      "name": "button_1771712103664",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO area_zones (area_id, zone_id) VALUES (:txt_area, :txt_zone)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Zone To Area"
+  },
+  "load_sql": "SELECT * FROM areas WHERE id = :area_id",
+  "parameters": {
+    "area_id": {
+      "description": "Area ID",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

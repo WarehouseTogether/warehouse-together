@@ -1,0 +1,228 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "New Import Layout"
+  },
+  "parameters": {},
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "name",
+      "label": "Name",
+      "required": true,
+      "placeholder": "Orders from our web shop",
+      "autoPopulateColumn": "name"
+    },
+    {
+      "type": "select",
+      "name": "source",
+      "label": "What is in the file",
+      "options": [
+        {
+          "value": "products",
+          "label": "Items"
+        },
+        {
+          "value": "product_barcodes",
+          "label": "Item barcodes"
+        },
+        {
+          "value": "product_pack_sizes",
+          "label": "Item pack sizes"
+        },
+        {
+          "value": "locations",
+          "label": "Locations"
+        },
+        {
+          "value": "suppliers",
+          "label": "Suppliers"
+        },
+        {
+          "value": "orders",
+          "label": "Orders"
+        },
+        {
+          "value": "inbound_orders",
+          "label": "Purchase orders"
+        },
+        {
+          "value": "stock",
+          "label": "Stock to add"
+        }
+      ],
+      "autoPopulateColumn": "source",
+      "required": true
+    },
+    {
+      "type": "file",
+      "name": "sample",
+      "label": "Example file",
+      "accept": ".xlsx,.csv",
+      "help": "Optional. Its headings are matched to the right columns for you."
+    },
+    {
+      "type": "select",
+      "name": "mode",
+      "label": "When loading",
+      "options": [
+        {
+          "value": "ADD_UPDATE",
+          "label": "Add new and update existing"
+        },
+        {
+          "value": "ADD",
+          "label": "Only add new"
+        },
+        {
+          "value": "UPDATE",
+          "label": "Only update existing"
+        }
+      ],
+      "autoPopulateColumn": "mode",
+      "defaultValue": "ADD_UPDATE",
+      "help": "Existing records are found by their code or number. A blank cell never wipes what is already there."
+    },
+    {
+      "type": "select",
+      "name": "date_order",
+      "label": "Dates are written",
+      "options": [
+        {
+          "value": "DMY",
+          "label": "Day first: 31/12/2026"
+        },
+        {
+          "value": "MDY",
+          "label": "Month first: 12/31/2026"
+        },
+        {
+          "value": "YMD",
+          "label": "Year first: 2026-12-31"
+        }
+      ],
+      "autoPopulateColumn": "date_order",
+      "defaultValue": "DMY"
+    },
+    {
+      "type": "number",
+      "name": "heading_row",
+      "label": "Headings are on row",
+      "defaultValue": 1,
+      "min": 0,
+      "max": 50,
+      "help": "0 if the file has no headings. Its columns are then called A, B, C and so on.",
+      "autoPopulateColumn": "heading_row"
+    },
+    {
+      "type": "select",
+      "name": "file_format",
+      "label": "Blank files are",
+      "options": [
+        {
+          "value": "xlsx",
+          "label": "Excel"
+        },
+        {
+          "value": "csv",
+          "label": "CSV"
+        }
+      ],
+      "autoPopulateColumn": "file_format",
+      "defaultValue": "xlsx",
+      "help": "Either kind can always be imported."
+    },
+    {
+      "type": "checkbox",
+      "name": "all_or_nothing",
+      "label": "Load the whole file or nothing",
+      "help": "If any row has a problem, none are loaded.",
+      "autoPopulateColumn": "all_or_nothing"
+    },
+    {
+      "type": "textarea",
+      "name": "notes",
+      "label": "Notes",
+      "autoPopulateColumn": "notes"
+    },
+    {
+      "type": "button",
+      "id": "create",
+      "button_label": "Create Layout",
+      "action": {
+        "type": "operation",
+        "operation": "data.create_layout",
+        "selection": "none",
+        "input": {
+          "name": {
+            "type": "form_field",
+            "value": "name"
+          },
+          "source": {
+            "type": "form_field",
+            "value": "source"
+          },
+          "mode": {
+            "type": "form_field",
+            "value": "mode"
+          },
+          "date_order": {
+            "type": "form_field",
+            "value": "date_order"
+          },
+          "heading_row": {
+            "type": "form_field",
+            "value": "heading_row"
+          },
+          "file_format": {
+            "type": "form_field",
+            "value": "file_format"
+          },
+          "all_or_nothing": {
+            "type": "form_field",
+            "value": "all_or_nothing"
+          },
+          "notes": {
+            "type": "form_field",
+            "value": "notes"
+          },
+          "direction": {
+            "type": "literal",
+            "value": "IMPORT"
+          },
+          "sample": {
+            "type": "form_field",
+            "value": "sample"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Layout created. Check its columns",
+          "navigate": {
+            "page": "data_layout_columns",
+            "params": {
+              "layout_id": {
+                "type": "action_result",
+                "value": "layout_id"
+              },
+              "direction": {
+                "type": "action_result",
+                "value": "direction"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ]
+}

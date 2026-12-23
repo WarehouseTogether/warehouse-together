@@ -1,0 +1,77 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "Create Zone",
+      "headerText": "Create Zone",
+      "label": "Create Zone",
+      "name": "header_1745172700707",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Zone ID",
+      "name": "txt_id",
+      "placeholder": "Enter New Text Field",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Zone Description",
+      "name": "txt_description",
+      "placeholder": "Enter New Text Field",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "button_label": "Create",
+      "defaultValue": "",
+      "id": "action_1745172755091",
+      "label": "",
+      "name": "button_1745172755091",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO zones (id, description) VALUES (:txt_id, :txt_description)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "Zones",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "",
+    "title": "Form Title"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "form_structure": [
+    {
+      "label": "Retry Line Allocation",
+      "name": "header_retry_line",
+      "type": "header"
+    },
+    {
+      "autoPopulateColumn": "orderline_id",
+      "label": "Order line",
+      "name": "txt_orderline_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "product_id",
+      "label": "Product",
+      "name": "txt_product_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "short_quantity",
+      "label": "Short quantity",
+      "name": "txt_short_quantity",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "failure_reason",
+      "label": "Failure reason",
+      "name": "txt_failure_reason",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "failure_log",
+      "label": "Allocation log",
+      "name": "txt_failure_log",
+      "readOnly": true,
+      "type": "textarea"
+    },
+    {
+      "button_label": "Re-queue line for allocation",
+      "id": "btn_requeue_line",
+      "name": "btn_requeue_line",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT json_build_array(:txt_orderline_id) AS selected_ids",
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Reset the failed queue row and queue outstanding quantity for this line?"
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Line re-queued for allocation"
+        },
+        "request": {
+          "url": "/api/allocations/requests",
+          "method": "POST",
+          "json_mapping": {
+            "orderline_ids": {
+              "type": "action_result",
+              "value": "selected_ids"
+            },
+            "retry_failed": {
+              "type": "literal",
+              "value": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "button_label": "Run allocation now",
+      "id": "btn_run_allocation_line",
+      "name": "btn_run_allocation_line",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "batch_size": {
+              "type": "literal",
+              "value": 20
+            },
+            "max_batches": {
+              "type": "literal",
+              "value": 1
+            },
+            "retry_failed": {
+              "type": "literal",
+              "value": false
+            }
+          },
+          "method": "POST",
+          "url": "/api/allocations/executions"
+        },
+        "selection": "none",
+        "input": {},
+        "confirm": {
+          "message": "Process the allocation queue now?"
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Allocation batch submitted"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Re-queue a single problem line after correcting stock, holds, owner, or allocation rules.",
+    "title": "Retry Problem Line Allocation"
+  },
+  "load_sql": "WITH active_allocations AS (\n    SELECT orderline_id, SUM(quantity) AS allocated_quantity\n    FROM allocations\n    WHERE status IN ('ALLOCATED', 'COMMITTED')\n    GROUP BY orderline_id\n),\nshipped_quantities AS (\n    SELECT orderline_id, SUM(quantity) AS shipped_quantity\n    FROM outbound_shipment_lines\n    WHERE status = 'SHIPPED'\n    GROUP BY orderline_id\n),\nline_coverage AS (\n    SELECT\n        ol.id AS orderline_id,\n        ol.product_id,\n        ol.fulfilment_quantity,\n        LEAST(\n            ol.fulfilment_quantity,\n            COALESCE(aa.allocated_quantity, 0) + COALESCE(sq.shipped_quantity, 0)\n        ) AS covered_quantity\n    FROM orderlines ol\n    LEFT JOIN active_allocations aa ON aa.orderline_id = ol.id\n    LEFT JOIN shipped_quantities sq ON sq.orderline_id = ol.id\n    WHERE ol.id = :orderline_id\n),\nlatest_queue AS (\n    SELECT\n        orderline_id,\n        log,\n        ROW_NUMBER() OVER (PARTITION BY orderline_id ORDER BY created_at DESC, id DESC) AS rn\n    FROM allocation_queue\n)\nSELECT\n    lc.orderline_id,\n    lc.product_id,\n    lc.fulfilment_quantity - lc.covered_quantity AS short_quantity,\n    LEFT(lq.log, 1000) AS failure_log,\n    CASE\n        WHEN lq.log ILIKE '%Not enough stock%' THEN 'No stock'\n        WHEN lq.log ILIKE '%hold%' OR lq.log ILIKE '%lock%' THEN 'Held stock'\n        WHEN lq.log ILIKE '%owner%' THEN 'Wrong owner'\n        WHEN lq.log ILIKE '%template%' OR lq.log ILIKE '%rule%' THEN 'Allocation rule failure'\n        ELSE 'Allocation shortage'\n    END AS failure_reason\nFROM line_coverage lc\nLEFT JOIN latest_queue lq ON lq.orderline_id = lc.orderline_id AND lq.rn = 1;\n",
+  "parameters": {
+    "orderline_id": {
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

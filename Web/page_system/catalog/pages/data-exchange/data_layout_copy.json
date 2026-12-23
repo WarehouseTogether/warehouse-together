@@ -1,0 +1,69 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Copy Layout"
+  },
+  "parameters": {
+    "layout_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT name || ' (copy)' AS name FROM engine.data_layouts WHERE id = :layout_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "name",
+      "label": "Name for the copy",
+      "required": true,
+      "autoPopulateColumn": "name"
+    },
+    {
+      "type": "button",
+      "id": "copy",
+      "button_label": "Copy",
+      "action": {
+        "type": "operation",
+        "operation": "data.copy_layout",
+        "selection": "none",
+        "input": {
+          "layout_id": {
+            "type": "url_param",
+            "value": "layout_id"
+          },
+          "name": {
+            "type": "form_field",
+            "value": "name"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Layout copied",
+          "navigate": {
+            "page": "data_layout_columns",
+            "params": {
+              "layout_id": {
+                "type": "action_result",
+                "value": "layout_id"
+              },
+              "direction": {
+                "type": "action_result",
+                "value": "direction"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ]
+}

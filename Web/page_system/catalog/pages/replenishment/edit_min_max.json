@@ -1,0 +1,99 @@
+{
+  "folder_id": 9,
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "label": "Record ID",
+      "name": "txt_id",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "location_id",
+      "label": "Location ID",
+      "lookup_source": "locations",
+      "name": "txt_location",
+      "placeholder": "Autocomplete...",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "autoPopulateColumn": "item_id",
+      "label": "Item",
+      "lookup_source": "products",
+      "name": "txt_item",
+      "placeholder": "Autocomplete...",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "autoPopulateColumn": "owner_id",
+      "label": "Owner",
+      "lookup_source": "owners_active",
+      "name": "txt_owner",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "min",
+      "label": "Min",
+      "min": 0,
+      "name": "num_min",
+      "required": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "max",
+      "label": "Max",
+      "min": 0,
+      "name": "num_max",
+      "required": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Save",
+      "id": "update",
+      "name": "btn_update",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nDECLARE\n    product_client_id text;\n    owner_client_id text;\nBEGIN\n    SELECT client_id INTO product_client_id\n    FROM products\n    WHERE id = :txt_item;\n\n    SELECT client_id INTO owner_client_id\n    FROM owners\n    WHERE id = :txt_owner\n      AND active = TRUE;\n\n    IF product_client_id IS NULL THEN\n        RAISE EXCEPTION 'Product % was not found.', :txt_item;\n    END IF;\n\n    IF owner_client_id IS NULL THEN\n        RAISE EXCEPTION 'Owner % was not found or is inactive.', :txt_owner;\n    END IF;\n\n    IF product_client_id <> owner_client_id THEN\n        RAISE EXCEPTION 'Owner % does not belong to product % client %.', :txt_owner, :txt_item, product_client_id;\n    END IF;\n\n    IF EXISTS (\n        SELECT 1\n        FROM replenishment_trigger_levels\n        WHERE location_id = :txt_location\n          AND item_id = :txt_item\n          AND owner_id = :txt_owner\n          AND id <> :txt_id\n    ) THEN\n        RAISE EXCEPTION 'A min/max rule already exists for location %, product %, owner %.', :txt_location, :txt_item, :txt_owner;\n    END IF;\n\n    UPDATE replenishment_trigger_levels\n    SET location_id = :txt_location,\n        item_id = :txt_item,\n        owner_id = :txt_owner,\n        min = :num_min,\n        max = :num_max\n    WHERE id = :txt_id;\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "replenishment_rules",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Modify an existing replenishment trigger level",
+    "title": "Edit Min/Max Replenishment Rule"
+  },
+  "load_sql": "SELECT * FROM replenishment_trigger_levels where id = :id",
+  "name": "edit_min_max",
+  "parameters": {
+    "id": {
+      "default": "1",
+      "description": "",
+      "type": "number"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

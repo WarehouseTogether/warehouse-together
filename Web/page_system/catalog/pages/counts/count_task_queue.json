@@ -1,0 +1,201 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "view_results": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "count_history",
+            "open_mode": "modal",
+            "parameters": {
+              "location_id": {
+                "type": "table_column",
+                "value": "location_id"
+              },
+              "submission_id": {
+                "type": "default",
+                "value": "%"
+              },
+              "task_header_id": {
+                "type": "table_column",
+                "value": "task_header_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "View Results"
+        },
+        "request_count": {
+          "title": "Request Count",
+          "sort_order": 0,
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "count_request",
+            "open_mode": "modal",
+            "parameters": {}
+          }
+        },
+        "cancel_count": {
+          "title": "Cancel Count",
+          "sort_order": 3,
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "request",
+            "selection": "multiple",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/api/counts/requests/cancel",
+              "json_mapping": {
+                "task_ids": {
+                  "type": "selected_rows",
+                  "value": "task_header_id"
+                }
+              },
+              "path_mapping": {}
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.data.message}"
+            },
+            "confirm": "Cancel the selected counts?"
+          },
+          "selection": "multiple",
+          "colour": "#dc2626"
+        }
+      },
+      "columns": {
+        "assigned_user": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Assigned User",
+          "type": "varchar",
+          "visible": true
+        },
+        "count_line_count": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Count Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "creation_date": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "detail_count": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Detail Lines",
+          "type": "int8",
+          "visible": true
+        },
+        "last_counted_at": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Last Counted",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Location",
+          "type": "text",
+          "visible": true
+        },
+        "priority": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Priority",
+          "type": "int2",
+          "visible": true
+        },
+        "reference": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Reference",
+          "type": "text",
+          "visible": true
+        },
+        "submission_count": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Submissions",
+          "type": "int8",
+          "visible": true
+        },
+        "task_header_id": {
+          "link": {
+            "link_page": "count_history",
+            "open_mode": "modal",
+            "parameters": {
+              "location_id": {
+                "mapping-type": "column",
+                "value": "location_id"
+              },
+              "submission_id": {
+                "mapping-type": "default",
+                "value": "%"
+              },
+              "task_header_id": {
+                "mapping-type": "column",
+                "value": "task_header_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Task Header",
+          "type": "int8",
+          "visible": true
+        },
+        "task_status": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "task_subtype": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Subtype",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "WITH detail_scope AS (\n    SELECT\n        td.task_header_id,\n        STRING_AGG(\n            DISTINCT COALESCE(td.from_location_id, td.to_location_id),\n            ', ' ORDER BY COALESCE(td.from_location_id, td.to_location_id)\n        ) AS location_id,\n        COUNT(*) AS detail_count\n    FROM task_detail td\n    GROUP BY td.task_header_id\n),\nsubmission_stats AS (\n    SELECT\n        cr.task_header_id,\n        COUNT(DISTINCT cr.submission_id) AS submission_count,\n        COUNT(*) AS count_line_count,\n        MAX(cr.counted_at) AS last_counted_at\n    FROM count_results cr\n    WHERE cr.task_header_id IS NOT NULL\n    GROUP BY cr.task_header_id\n)\nSELECT\n    th.id AS task_header_id,\n    COALESCE(th.reference, '') AS reference,\n    COALESCE(th.task_subtype, '') AS task_subtype,\n    th.status AS task_status,\n    th.priority,\n    COALESCE(ds.location_id, '') AS location_id,\n    COALESCE(ds.detail_count, 0) AS detail_count,\n    COALESCE(u.username, '') AS assigned_user,\n    th.creation_date,\n    COALESCE(ss.submission_count, 0) AS submission_count,\n    COALESCE(ss.count_line_count, 0) AS count_line_count,\n    ss.last_counted_at\nFROM task_header th\nLEFT JOIN detail_scope ds\n    ON ds.task_header_id = th.id\nLEFT JOIN submission_stats ss\n    ON ss.task_header_id = th.id\nLEFT JOIN \"user\" u\n    ON u.id = th.user_id\nWHERE th.task_type = 'COUNT'\n  AND th.id::text LIKE :task_header_id\n  AND COALESCE(ds.location_id, '') LIKE :location_id\n  AND th.status LIKE :task_status\n  AND COALESCE(th.reference, '') LIKE :reference\n  AND th.status NOT IN ('COMPLETE', 'CANCELLED')\nORDER BY th.priority DESC, th.creation_date ASC, th.id ASC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Open and in-progress location count tasks",
+    "title": "Count Task Queue"
+  },
+  "parameters": {
+    "location_id": {
+      "default": "%",
+      "description": "Filter by location",
+      "type": "string"
+    },
+    "reference": {
+      "default": "%",
+      "description": "Filter by reference",
+      "type": "string"
+    },
+    "task_header_id": {
+      "default": "%",
+      "description": "Filter by task header id",
+      "type": "string"
+    },
+    "task_status": {
+      "default": "%",
+      "description": "Filter by task status",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

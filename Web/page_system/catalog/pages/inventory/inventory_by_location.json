@@ -1,0 +1,124 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "conditions": {
+          "title": "Stock Conditions",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "stock_conditions",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        }
+      },
+      "columns": {
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "allocated_quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "container": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "location_id",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "product_description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "product_id",
+          "type": "text",
+          "visible": true
+        },
+        "total_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "total_quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "condition_code": {
+          "title": "Condition",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 4
+        },
+        "serial_count": {
+          "link": {
+            "link_page": "inventory_serials",
+            "parameters": {
+              "product_id": {
+                "mapping-type": "column",
+                "value": "product_id"
+              },
+              "location_id": {
+                "mapping-type": "column",
+                "value": "location_id"
+              },
+              "container": {
+                "mapping-type": "column",
+                "value": "container"
+              }
+            }
+          },
+          "sort_order": 8,
+          "title": "Serials",
+          "type": "int8",
+          "visible": true
+        },
+        "held_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Held (pending count)",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "WITH active_allocations AS (\n    SELECT\n        inventory_id,\n        SUM(quantity) FILTER (WHERE allocation_type IS DISTINCT FROM 'SHORT_HOLD') AS allocated_quantity,\n        SUM(quantity) FILTER (WHERE allocation_type = 'SHORT_HOLD') AS held_quantity\n    FROM allocations\n    WHERE status IN ('ALLOCATED', 'COMMITTED')\n    GROUP BY inventory_id\n)\nSELECT\n    i.product_id, i.condition_code,\n    p.description AS product_description,\n    i.location_id,\n    i.container_id AS container,\n    SUM(i.quantity) AS total_quantity,\n    COUNT(i.serial_number) AS serial_count,\n    COALESCE(SUM(a.allocated_quantity), 0) AS allocated_quantity,\n    COALESCE(SUM(a.held_quantity), 0) AS held_quantity\nFROM inventory i\nLEFT JOIN products p ON i.product_id = p.id\nLEFT JOIN active_allocations a ON i.id = a.inventory_id\nWHERE i.product_id LIKE :Item_ID\n    AND i.location_id LIKE :Location_ID\n    AND COALESCE(i.container_id, '') LIKE :container\n    AND (:receipt_id = '' OR i.receipt_id = :receipt_id)\nGROUP BY i.product_id, i.condition_code, p.description, i.location_id, i.container_id\nORDER BY i.product_id, i.location_id"
+    }
+  },
+  "header": {
+    "header_text": "Inventory by bin location",
+    "title": "Inventory By Location"
+  },
+  "parameters": {
+    "Item_ID": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "Location_ID": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "container": {
+      "default": "%",
+      "description": "",
+      "type": "string"
+    },
+    "receipt_id": {
+      "default": "",
+      "description": "Exact receipt ID; leave blank for all receipts",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Step"
+  },
+  "parameters": {
+    "step_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Template step ID"
+    }
+  },
+  "load_sql": "SELECT s.id AS step_id, t.code, s.sequence, COALESCE(s.step_name, '') AS step_name,\n  s.allocation_search_rule_id, s.progression_mode, s.must_fully_allocate\nFROM engine.allocation_template_sequences s\nJOIN engine.allocation_templates t ON t.id = s.allocation_template_id\nWHERE s.id = :step_id",
+  "form_structure": [
+    {
+      "name": "step_id",
+      "label": "Step",
+      "type": "hidden",
+      "autoPopulateColumn": "step_id"
+    },
+    {
+      "name": "code",
+      "label": "Template",
+      "type": "text",
+      "autoPopulateColumn": "code",
+      "readOnly": true
+    },
+    {
+      "name": "sequence",
+      "label": "Step",
+      "type": "number",
+      "readOnly": true,
+      "autoPopulateColumn": "sequence"
+    },
+    {
+      "name": "step_name",
+      "label": "Step name",
+      "type": "text",
+      "placeholder": "Full pallet allocation",
+      "autoPopulateColumn": "step_name"
+    },
+    {
+      "name": "allocation_search_rule_id",
+      "label": "Allocation search rule",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "allocation_search_rules",
+      "placeholder": "Select a search rule…",
+      "autoPopulateColumn": "allocation_search_rule_id"
+    },
+    {
+      "name": "progression_mode",
+      "label": "Progression mode",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "CONTINUE_IF_REMAINING",
+          "label": "Continue if remaining"
+        },
+        {
+          "value": "CONTINUE_IF_NO_MATCH",
+          "label": "Continue if no match"
+        },
+        {
+          "value": "STOP_ON_MATCH",
+          "label": "Stop on match"
+        }
+      ],
+      "autoPopulateColumn": "progression_mode"
+    },
+    {
+      "name": "must_fully_allocate",
+      "label": "Must fully allocate at this step",
+      "type": "checkbox",
+      "autoPopulateColumn": "must_fully_allocate"
+    },
+    {
+      "type": "button",
+      "name": "btn_save_step",
+      "id": "btn_save_step",
+      "variant": "primary",
+      "button_label": "Save Step",
+      "action": {
+        "type": "operation",
+        "operation": "allocation_templates.update_step",
+        "selection": "none",
+        "input": {
+          "step_id": {
+            "type": "form_field",
+            "value": "step_id"
+          },
+          "step_name": {
+            "type": "form_field",
+            "value": "step_name"
+          },
+          "allocation_search_rule_id": {
+            "type": "form_field",
+            "value": "allocation_search_rule_id"
+          },
+          "progression_mode": {
+            "type": "form_field",
+            "value": "progression_mode"
+          },
+          "must_fully_allocate": {
+            "type": "form_field",
+            "value": "must_fully_allocate"
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Step saved"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

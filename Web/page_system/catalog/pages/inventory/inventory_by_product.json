@@ -1,0 +1,133 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "add_location": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "create_location",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "Add Location"
+        },
+        "conditions": {
+          "title": "Stock Conditions",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "stock_conditions",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        }
+      },
+      "columns": {
+        "attribute_group_id": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Attribute Group",
+          "type": "int4",
+          "visible": true
+        },
+        "cube": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Cube",
+          "type": "int8",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "height": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Height",
+          "type": "int4",
+          "visible": true
+        },
+        "length": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Length",
+          "type": "int4",
+          "visible": true
+        },
+        "product_id": {
+          "link": {
+            "link_page": "items",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "total_inventory_quantity": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Total Quantity",
+          "type": "numeric",
+          "visible": true
+        },
+        "weight": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Weight",
+          "type": "int8",
+          "visible": true
+        },
+        "width": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Width",
+          "type": "int4",
+          "visible": true
+        },
+        "condition_code": {
+          "title": "Condition",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 4
+        },
+        "serial_count": {
+          "link": {
+            "link_page": "inventory_serials",
+            "parameters": {
+              "product_id": {
+                "mapping-type": "column",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 10,
+          "title": "Serials",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n  p.id AS product_id, i.condition_code,\n  p.description, p.length, p.width, p.height, p.cube, p.weight, p.attribute_group_id,\n  SUM(i.quantity) AS total_inventory_quantity,\n  COUNT(i.serial_number) AS serial_count\nFROM inventory AS i\nJOIN products AS p ON i.product_id = p.id\nWHERE p.id::text LIKE COALESCE(:product_id, '%')\nGROUP BY\n  i.condition_code, p.id, p.description, p.length, p.width, p.height, p.cube, p.weight, p.attribute_group_id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "See Inventory For Every Product",
+    "title": "Inventory By Product"
+  },
+  "parameters": {
+    "product_id": {
+      "default": "%",
+      "description": "Filter by a product id",
+      "type": "string"
+    }
+  }
+}

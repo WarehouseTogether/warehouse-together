@@ -1,0 +1,39 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Signals available to rules"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "source": {
+        "type": "operation",
+        "operation": "lifecycle.signals"
+      },
+      "columns": {
+        "position": {
+          "title": "#",
+          "type": "int4",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "kind": {
+          "title": "Applies to",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "signal": {
+          "title": "Signal",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {}
+    }
+  }
+}

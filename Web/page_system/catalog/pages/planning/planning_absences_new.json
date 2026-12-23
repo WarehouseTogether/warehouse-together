@@ -1,0 +1,100 @@
+{
+  "type": "Form",
+  "parameters": {
+    "employee": {
+      "type": "string",
+      "default": ""
+    },
+    "start": {
+      "type": "string",
+      "default": ""
+    },
+    "end": {
+      "type": "string",
+      "default": ""
+    },
+    "day": {
+      "type": "date",
+      "default": "today"
+    }
+  },
+  "load_sql": "SELECT nullif(:employee,'') user_id,coalesce(nullif(:start,''),to_char(coalesce(CAST(:day AS date),current_date),'YYYY-MM-DD\"T\"HH24:MI')) starts_at,coalesce(nullif(:end,''),to_char(coalesce(CAST(:day AS date),current_date)+1,'YYYY-MM-DD\"T\"HH24:MI')) ends_at",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "name": "starts_at",
+      "label": "Starts",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "starts_at"
+    },
+    {
+      "name": "ends_at",
+      "label": "Ends",
+      "type": "datetime",
+      "required": true,
+      "autoPopulateColumn": "ends_at",
+      "help": "For whole days, end at 00:00 on the day they are back."
+    },
+    {
+      "name": "reason_code",
+      "label": "Reason",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_absence_reasons"
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "APPROVED",
+          "label": "Approved"
+        },
+        {
+          "value": "REQUESTED",
+          "label": "Requested"
+        }
+      ],
+      "defaultValue": "APPROVED"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "WITH saved AS (INSERT INTO wms.labour_absences(user_id,starts_at,ends_at,reason_code,status) VALUES(CAST(:user_id AS integer),CAST(:starts_at AS timestamptz),CAST(:ends_at AS timestamptz),:reason_code,:status) RETURNING user_id,starts_at,ends_at,status)\nSELECT 'Absence saved.'||CASE WHEN saved.status='APPROVED' AND n>0 THEN ' '||wms.planning_name(user_id)||' has '||n||CASE n WHEN 1 THEN ' shift' ELSE ' shifts' END||' in this time. Use Rota checks to find cover.' ELSE '' END outcome\nFROM saved CROSS JOIN LATERAL (SELECT count(*) n FROM wms.labour_shifts s WHERE s.user_id=saved.user_id AND s.status<>'CANCELLED' AND s.starts_at<saved.ends_at AND s.ends_at>saved.starts_at) shifts",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.outcome}"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add absence"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

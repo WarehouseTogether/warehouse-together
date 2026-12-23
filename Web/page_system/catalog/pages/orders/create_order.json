@@ -1,0 +1,287 @@
+{
+  "form_structure": [
+    {
+      "alertType": "info",
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "",
+      "name": "alert_1745164859563",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "text": "Manual order entry is intended for exceptions. Use an integration for routine or high-volume order creation.",
+      "type": "alert"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Order Number",
+      "maxlength": 50,
+      "minlength": 3,
+      "name": "txt_orderid",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{2,49}$",
+      "placeholder": "e.g. ORD-100245",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Owning Client",
+      "lookup_source": "clients",
+      "name": "client_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Customer / Recipient",
+      "maxlength": 120,
+      "minlength": 2,
+      "name": "txt_customername",
+      "pattern": ".*\\S.*",
+      "placeholder": "Who is this order for?",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Ship By",
+      "min": "today",
+      "name": "txt_ship_by_date",
+      "placeholder": "",
+      "readOnly": false,
+      "required": true,
+      "type": "date"
+    },
+    {
+      "type": "text",
+      "name": "customer_reference",
+      "label": "Customer's reference",
+      "help": "Such as their purchase order number. It prints on the delivery note.",
+      "autoPopulateColumn": "customer_reference"
+    },
+    {
+      "type": "model_select",
+      "name": "order_type",
+      "label": "Order type",
+      "lookup_source": "planning_order_types",
+      "autoPopulateColumn": "order_type"
+    },
+    {
+      "type": "header",
+      "name": "hdr_delivery",
+      "label": "Delivery"
+    },
+    {
+      "type": "text",
+      "name": "delivery_name",
+      "label": "Deliver to",
+      "help": "Leave blank to use the customer name.",
+      "autoPopulateColumn": "delivery_name"
+    },
+    {
+      "type": "text",
+      "name": "delivery_phone",
+      "label": "Phone",
+      "autoPopulateColumn": "delivery_phone"
+    },
+    {
+      "type": "text",
+      "name": "delivery_address_1",
+      "label": "Address line 1",
+      "autoPopulateColumn": "delivery_address_1"
+    },
+    {
+      "type": "text",
+      "name": "delivery_address_2",
+      "label": "Address line 2",
+      "autoPopulateColumn": "delivery_address_2"
+    },
+    {
+      "type": "text",
+      "name": "delivery_city",
+      "label": "Town or city",
+      "autoPopulateColumn": "delivery_city"
+    },
+    {
+      "type": "text",
+      "name": "delivery_region",
+      "label": "County or region",
+      "autoPopulateColumn": "delivery_region"
+    },
+    {
+      "type": "text",
+      "name": "delivery_postcode",
+      "label": "Postcode",
+      "autoPopulateColumn": "delivery_postcode"
+    },
+    {
+      "type": "text",
+      "name": "delivery_country",
+      "label": "Country code",
+      "pattern": "^[A-Za-z]{2}$",
+      "defaultValue": "GB",
+      "help": "Two letters, such as GB, IE or FR.",
+      "autoPopulateColumn": "delivery_country"
+    },
+    {
+      "type": "text",
+      "name": "delivery_email",
+      "label": "Email",
+      "autoPopulateColumn": "delivery_email"
+    },
+    {
+      "type": "model_select",
+      "name": "carrier_service_id",
+      "label": "Carrier service",
+      "lookup_source": "carrier_services_for_client",
+      "lookup_params": {
+        "client_id": "client_id"
+      },
+      "autoPopulateColumn": "carrier_service_id"
+    },
+    {
+      "type": "textarea",
+      "name": "delivery_instructions",
+      "label": "Delivery instructions",
+      "autoPopulateColumn": "delivery_instructions",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "autoPopulateColumn": "",
+      "button_label": "Create Order",
+      "defaultValue": "",
+      "id": "action_1745164953627",
+      "label": "",
+      "name": "button_1745164953627",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "confirm": "Create this order and continue to its lines?",
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "order_lines_workbench",
+            "params": {
+              "order_id": {
+                "type": "form_field",
+                "value": "txt_orderid"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/orders",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_orderid"
+            },
+            "alias": {
+              "type": "form_field",
+              "value": "txt_orderid"
+            },
+            "client_id": {
+              "type": "form_field",
+              "value": "client_id"
+            },
+            "customer": {
+              "type": "form_field",
+              "value": "txt_customername"
+            },
+            "ship_by_date": {
+              "type": "form_field",
+              "value": "txt_ship_by_date"
+            },
+            "delivery_name": {
+              "type": "form_field",
+              "value": "delivery_name"
+            },
+            "delivery_phone": {
+              "type": "form_field",
+              "value": "delivery_phone"
+            },
+            "delivery_address_1": {
+              "type": "form_field",
+              "value": "delivery_address_1"
+            },
+            "delivery_address_2": {
+              "type": "form_field",
+              "value": "delivery_address_2"
+            },
+            "delivery_city": {
+              "type": "form_field",
+              "value": "delivery_city"
+            },
+            "delivery_region": {
+              "type": "form_field",
+              "value": "delivery_region"
+            },
+            "delivery_postcode": {
+              "type": "form_field",
+              "value": "delivery_postcode"
+            },
+            "delivery_country": {
+              "type": "form_field",
+              "value": "delivery_country"
+            },
+            "delivery_email": {
+              "type": "form_field",
+              "value": "delivery_email"
+            },
+            "carrier_service_id": {
+              "type": "form_field",
+              "value": "carrier_service_id"
+            },
+            "delivery_instructions": {
+              "type": "form_field",
+              "value": "delivery_instructions"
+            },
+            "customer_reference": {
+              "type": "form_field",
+              "value": "customer_reference"
+            },
+            "order_type": {
+              "type": "form_field",
+              "value": "order_type"
+            }
+          },
+          "path_mapping": {}
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Create Order"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  }
+}

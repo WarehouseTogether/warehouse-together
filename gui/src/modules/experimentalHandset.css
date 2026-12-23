@@ -1,0 +1,50 @@
+.experimental-handset {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding-top: env(safe-area-inset-top);
+}
+
+.experimental-handset-fullscreen {
+  height: min(100dvh, var(--handset-visible-height, 100dvh));
+}
+
+.experimental-handset button,
+.experimental-handset summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.experimental-handset input {
+  scroll-margin-block: 0.75rem;
+}
+
+.experimental-handset button:focus-visible,
+.experimental-handset summary:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.experimental-handset .handset-action-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.experimental-handset main {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+/* Keep more of the task visible on compact scanners and landscape phones. */
+@media (max-height: 650px) {
+  .experimental-handset main {
+    padding-top: 0.75rem;
+  }
+
+  .experimental-handset main > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.75rem;
+  }
+}

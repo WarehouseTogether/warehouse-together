@@ -1,0 +1,145 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "reference",
+      "label": "Shipment",
+      "name": "reference",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "journey_reference",
+      "label": "Journey",
+      "name": "journey_reference",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "delivery_sequence",
+      "label": "Delivery Sequence",
+      "name": "delivery_sequence",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "version",
+      "name": "expected_version",
+      "type": "hidden"
+    },
+    {
+      "defaultValue": "ASSIGN",
+      "label": "Action",
+      "name": "assignment_action",
+      "options": [
+        {
+          "label": "Assign",
+          "value": "ASSIGN"
+        },
+        {
+          "label": "Unassign",
+          "value": "UNASSIGN"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "label": "Order IDs",
+      "name": "order_ids_text",
+      "placeholder": "One ID per line, or comma-separated",
+      "required": false,
+      "type": "textarea"
+    },
+    {
+      "label": "Root Container IDs",
+      "name": "container_ids_text",
+      "placeholder": "One ID per line, or comma-separated",
+      "required": false,
+      "type": "textarea"
+    },
+    {
+      "defaultValue": false,
+      "label": "Allow reassignment from another open shipment",
+      "name": "allow_reassignment",
+      "type": "checkbox"
+    },
+    {
+      "button_label": "Apply Assignment",
+      "id": "btn_assign_shipment_work",
+      "name": "btn_assign_shipment_work",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT :assignment_action AS action, COALESCE((SELECT json_agg(BTRIM(value)) FROM regexp_split_to_table(COALESCE(:order_ids_text, ''), '[,\\n\\r]+') AS value WHERE BTRIM(value) <> ''), '[]'::json) AS order_ids, COALESCE((SELECT json_agg(BTRIM(value)) FROM regexp_split_to_table(COALESCE(:container_ids_text, ''), '[,\\n\\r]+') AS value WHERE BTRIM(value) <> ''), '[]'::json) AS container_ids",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Shipment plan updated"
+        },
+        "request": {
+          "json_mapping": {
+            "action": {
+              "type": "action_result",
+              "value": "action"
+            },
+            "order_ids": {
+              "type": "action_result",
+              "value": "order_ids"
+            },
+            "container_ids": {
+              "type": "action_result",
+              "value": "container_ids"
+            },
+            "allow_reassignment": {
+              "type": "form_field",
+              "value": "allow_reassignment"
+            },
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            },
+            "source": {
+              "type": "literal",
+              "value": "dynamic_page"
+            }
+          },
+          "method": "POST",
+          "path_mapping": {
+            "shipment_id": {
+              "type": "url_param",
+              "value": "shipment_id"
+            }
+          },
+          "url": "/api/outbound-shipments/{shipment_id}/assignments"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Assign orders before picking where possible. Root containers can also be assigned after clustering or picking.",
+    "title": "Assign Work to Shipment"
+  },
+  "load_sql": "SELECT s.reference, COALESCE(j.reference, 'Not on a journey') AS journey_reference, s.delivery_sequence, s.version FROM outbound_shipments s LEFT JOIN journeys j ON j.id = s.journey_id WHERE s.id = :shipment_id",
+  "parameters": {
+    "shipment_id": {
+      "description": "Outbound Shipment ID",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "ui": {
+    "modal_min_width": 680
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

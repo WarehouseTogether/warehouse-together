@@ -1,0 +1,19 @@
+{
+  "header": {
+    "title": "Units on hand"
+  },
+  "parameters": {
+    "owner_id": {
+      "default": "",
+      "description": "Owner ID",
+      "type": "string"
+    }
+  },
+  "type": "widget",
+  "widget": {
+    "kind": "kpi",
+    "link": "inventory_by_product",
+    "refresh": 60,
+    "sql": "SELECT coalesce(sum(quantity),0) AS value FROM wms.inventory WHERE quantity > 0 AND (:owner_id = '' OR owner_id = :owner_id)"
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_client": {
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_client",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Client"
+        },
+        "btn_delete_client": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this client? This is only allowed when it is not used.",
+            "on_success": {
+              "refresh": "table",
+              "message": "Client deleted"
+            },
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.owners WHERE client_id = :id) THEN RAISE EXCEPTION 'Client % has owners and cannot be deleted. Make it inactive instead.', :id; END IF; DELETE FROM wms.clients WHERE id = :id; END $$"
+          },
+          "colour": "#dc2626",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 4,
+          "title": "Delete"
+        },
+        "btn_edit_client": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_client",
+            "open_mode": "modal",
+            "parameters": {
+              "client_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        },
+        "btn_inactivate_client": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Make this client inactive?",
+            "on_success": {
+              "refresh": "table",
+              "message": "Client marked inactive"
+            },
+            "sql": "UPDATE wms.clients SET active = false WHERE id = :id"
+          },
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-close-circle",
+          "sort_order": 3,
+          "title": "Make Inactive",
+          "disabled_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Already inactive."
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Client ID",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT id, name, active FROM wms.clients ORDER BY name, id"
+    }
+  },
+  "header": {
+    "title": "Clients"
+  },
+  "parameters": {},
+  "type": "Table"
+}

@@ -1,0 +1,58 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1775034724990": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "add_item_uom",
+            "open_mode": "modal",
+            "parameters": {
+              "product_id": {
+                "type": "url_param",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Add UOM"
+        }
+      },
+      "columns": {
+        "conversion_factor": {
+          "link": "",
+          "sort_order": 1,
+          "title": "conversion_factor",
+          "type": "numeric",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "product_id",
+          "type": "text",
+          "visible": true
+        },
+        "uom_code": {
+          "link": "",
+          "sort_order": 3,
+          "title": "uom_code",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT * FROM product_uoms WHERE product_id LIKE :product_id"
+    }
+  },
+  "header": {
+    "title": "Item UOM"
+  },
+  "parameters": {
+    "product_id": {
+      "default": "%",
+      "description": "product id",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

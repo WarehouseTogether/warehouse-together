@@ -1,0 +1,258 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Data Automation"
+  },
+  "parameters": {
+    "trigger_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Automation trigger ID"
+    }
+  },
+  "load_sql": "SELECT t.id AS trigger_id, t.name, t.trigger_name, COALESCE(t.table_name, t.\"table\") AS table_name,\n  upper(COALESCE(t.timing, 'AFTER')) AS timing,\n  array_remove(regexp_split_to_array(upper(COALESCE(t.events, '')), '[,\\s]+'), '') AS events,\n  t.trigger_function_parameters AS function_parameters, t.description, t.display_weight,\n  COALESCE(t.enabled, false) AS enabled,\n  CASE WHEN t.enabled THEN 'Enabled' ELSE 'Disabled' END AS status\nFROM engine.automation_triggers t\nWHERE t.id = :trigger_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "name": "trigger_id",
+      "label": "Automation",
+      "type": "hidden",
+      "autoPopulateColumn": "trigger_id"
+    },
+    {
+      "name": "enabled",
+      "label": "Enabled",
+      "type": "hidden",
+      "autoPopulateColumn": "enabled"
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "status"
+    },
+    {
+      "name": "name",
+      "label": "Display name",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "name"
+    },
+    {
+      "name": "trigger_name",
+      "label": "Automation identifier",
+      "type": "text",
+      "required": true,
+      "placeholder": "e.g. inventory_txlog_insert",
+      "autoPopulateColumn": "trigger_name"
+    },
+    {
+      "name": "table_name",
+      "label": "Table name",
+      "type": "text",
+      "required": true,
+      "placeholder": "wms.inventory",
+      "autoPopulateColumn": "table_name"
+    },
+    {
+      "name": "timing",
+      "label": "Timing",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "BEFORE",
+          "label": "BEFORE"
+        },
+        {
+          "value": "AFTER",
+          "label": "AFTER"
+        }
+      ],
+      "autoPopulateColumn": "timing"
+    },
+    {
+      "name": "events",
+      "label": "Events",
+      "type": "select",
+      "multiple": true,
+      "required": true,
+      "options": [
+        {
+          "value": "INSERT",
+          "label": "INSERT"
+        },
+        {
+          "value": "UPDATE",
+          "label": "UPDATE"
+        },
+        {
+          "value": "DELETE",
+          "label": "DELETE"
+        }
+      ],
+      "autoPopulateColumn": "events"
+    },
+    {
+      "name": "function_parameters",
+      "label": "Function parameters",
+      "type": "text",
+      "placeholder": "e.g. NEW.id",
+      "autoPopulateColumn": "function_parameters"
+    },
+    {
+      "type": "alert",
+      "name": "parameters_help",
+      "alertType": "info",
+      "text": "Use NEW.* for INSERT/UPDATE and OLD.* for DELETE (these values are passed to your SQL function)."
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "display_weight",
+      "label": "Display weight",
+      "type": "text",
+      "autoPopulateColumn": "display_weight"
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT array_to_string(CAST(:events AS text[]), ',') AS events",
+        "request": {
+          "method": "PATCH",
+          "url": "/gui/admin/automations/triggers/{trigger_id}",
+          "path_mapping": {
+            "trigger_id": {
+              "type": "form_field",
+              "value": "trigger_id"
+            }
+          },
+          "json_mapping": {
+            "name": {
+              "type": "form_field",
+              "value": "name"
+            },
+            "table_name": {
+              "type": "form_field",
+              "value": "table_name"
+            },
+            "timing": {
+              "type": "form_field",
+              "value": "timing"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "display_weight": {
+              "type": "form_field",
+              "value": "display_weight"
+            },
+            "events": {
+              "type": "action_result",
+              "value": "events"
+            },
+            "trigger_name": {
+              "type": "form_field",
+              "value": "trigger_name"
+            },
+            "function_parameters": {
+              "type": "form_field",
+              "value": "function_parameters"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Data automation saved"
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_apply",
+      "id": "btn_apply",
+      "variant": "secondary",
+      "button_label": "Apply",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/gui/admin/automations/triggers/{trigger_id}/apply",
+          "path_mapping": {
+            "trigger_id": {
+              "type": "form_field",
+              "value": "trigger_id"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Automation applied"
+        }
+      },
+      "disabled_when": {
+        "source": "form",
+        "field": "enabled",
+        "op": "eq",
+        "value": true
+      },
+      "disabled_reason": "Already enabled. Disable it first to re-apply."
+    },
+    {
+      "type": "button",
+      "name": "btn_disable",
+      "id": "btn_disable",
+      "variant": "secondary",
+      "button_label": "Disable",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/gui/admin/automations/triggers/{trigger_id}/disable",
+          "path_mapping": {
+            "trigger_id": {
+              "type": "form_field",
+              "value": "trigger_id"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Automation disabled"
+        }
+      },
+      "disabled_when": {
+        "source": "form",
+        "field": "enabled",
+        "op": "eq",
+        "value": false
+      },
+      "disabled_reason": "Already disabled."
+    }
+  ]
+}

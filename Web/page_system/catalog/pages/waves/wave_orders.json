@@ -1,0 +1,129 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1757878247657": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "orderline_allocation_status",
+            "open_mode": "modal",
+            "parameters": {
+              "Order_ID": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "See Line Level Status"
+        },
+        "btn_1759676355874": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "wave_order_selection",
+            "open_mode": "modal",
+            "parameters": {
+              "wave_id": {
+                "type": "table_column",
+                "value": "wave_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Add Orders To Wave"
+        }
+      },
+      "columns": {
+        "allocated_percent": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Covered %",
+          "type": "numeric",
+          "visible": true
+        },
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Allocated Qty",
+          "type": "numeric",
+          "visible": true
+        },
+        "allocation_status": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Allocation Status",
+          "type": "text",
+          "visible": true
+        },
+        "customer": {
+          "link": "",
+          "sort_order": 3,
+          "title": "customer",
+          "type": "varchar",
+          "visible": true
+        },
+        "order_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "order_id",
+          "type": "varchar",
+          "visible": true
+        },
+        "order_status": {
+          "link": "",
+          "sort_order": 3.5,
+          "title": "Order Status",
+          "type": "varchar",
+          "visible": true
+        },
+        "total_quantity": {
+          "link": "",
+          "sort_order": 3.6,
+          "title": "Fulfilment Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "wave_id": {
+          "link": "",
+          "sort_order": 8,
+          "title": "wave_id",
+          "type": "int8",
+          "visible": false
+        },
+        "wave_name": {
+          "link": "",
+          "sort_order": 1,
+          "title": "wave_name",
+          "type": "text",
+          "visible": false
+        },
+        "shipped_quantity": {
+          "title": "Shipped Qty",
+          "sort_order": 5.1,
+          "type": "numeric",
+          "visible": true,
+          "link": ""
+        },
+        "remaining_quantity": {
+          "title": "Unallocated Qty",
+          "sort_order": 5.2,
+          "type": "numeric",
+          "visible": true,
+          "link": ""
+        }
+      },
+      "sql": "WITH ot AS (\n    SELECT d.wave_id, ol.order_id, SUM(d.supply_quantity) AS total_quantity,\n        SUM(d.allocated_quantity) AS allocated_quantity, SUM(d.shipped_quantity) AS shipped_quantity,\n        SUM(d.unallocated_quantity) AS remaining_quantity, SUM(d.remaining_quantity) AS unshipped_quantity\n    FROM wms.wave_assignment_demand d JOIN orderlines ol ON ol.id = d.orderline_id\n    GROUP BY d.wave_id, ol.order_id\n)\nSELECT ot.order_id, o.customer, o.status AS order_status, ot.wave_id, w.name AS wave_name,\n    ot.total_quantity, ot.allocated_quantity, ot.shipped_quantity, ot.remaining_quantity,\n    CASE WHEN ot.total_quantity = 0 THEN 100.0 ELSE\n        ROUND(100.0 * (ot.total_quantity - ot.remaining_quantity) / ot.total_quantity, 2) END AS allocated_percent,\n    CASE WHEN ot.remaining_quantity < 0 THEN 'Quantity conflict'\n         WHEN ot.total_quantity = 0 THEN 'Finished without shipment'\n         WHEN ot.unshipped_quantity = 0 THEN 'Shipped'\n         WHEN ot.remaining_quantity = 0 THEN 'Fully allocated'\n         WHEN ot.allocated_quantity = 0 THEN 'Unallocated' ELSE 'Partially allocated' END AS allocation_status\nFROM ot JOIN waves w ON w.id = ot.wave_id JOIN orders o ON o.id = ot.order_id\nWHERE (NULLIF(BTRIM(:wave_id), '') IS NULL OR ot.wave_id = CAST(NULLIF(BTRIM(:wave_id), '') AS BIGINT))\nORDER BY w.name, ot.order_id"
+    }
+  },
+  "header": {
+    "title": "Wave Orders",
+    "header_text": "Coverage includes active allocations and completed shipments, calculated per order line."
+  },
+  "parameters": {
+    "wave_id": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

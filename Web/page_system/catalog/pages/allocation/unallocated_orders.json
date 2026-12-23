@@ -1,0 +1,62 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "allocate": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "allocate_order",
+            "open_mode": "modal",
+            "parameters": {
+              "order_id_to_allocate": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 0,
+          "title": "Queue for Allocation"
+        }
+      },
+      "columns": {
+        "alloc_status": {
+          "title": "Coverage Status",
+          "type": "text",
+          "visible": true
+        },
+        "allocated_qty": {
+          "title": "Covered Qty",
+          "type": "int8",
+          "visible": true
+        },
+        "creation_date": {
+          "title": "Created",
+          "type": "timestamp",
+          "visible": true
+        },
+        "customer": {
+          "title": "Customer",
+          "type": "text",
+          "visible": true
+        },
+        "order_id": {
+          "title": "Order ID",
+          "type": "text",
+          "visible": true
+        },
+        "order_qty": {
+          "title": "Ordered Qty",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "WITH active_allocations AS (\n    SELECT\n        a.orderline_id,\n        SUM(a.quantity) AS allocated_quantity\n    FROM allocations a\n    WHERE a.status IN ('ALLOCATED', 'COMMITTED')\n    GROUP BY a.orderline_id\n),\nshipped_quantities AS (\n    SELECT\n        osl.orderline_id,\n        SUM(osl.quantity) AS shipped_quantity\n    FROM outbound_shipment_lines osl\n    WHERE osl.status = 'SHIPPED'\n    GROUP BY osl.orderline_id\n),\nline_coverage AS (\n    SELECT\n        o.id AS order_id,\n        o.customer,\n        o.creation_date,\n        ol.fulfilment_quantity AS order_quantity,\n        LEAST(\n            ol.fulfilment_quantity,\n            COALESCE(aa.allocated_quantity, 0) + COALESCE(sq.shipped_quantity, 0)\n        ) AS covered_quantity\n    FROM orders o\n    JOIN orderlines ol ON ol.order_id = o.id\n    LEFT JOIN active_allocations aa ON aa.orderline_id = ol.id\n    LEFT JOIN shipped_quantities sq ON sq.orderline_id = ol.id\n    WHERE o.cancelled_at IS NULL\n),\norder_coverage AS (\n    SELECT\n        lc.order_id,\n        lc.customer,\n        lc.creation_date,\n        SUM(lc.order_quantity) AS order_qty,\n        SUM(lc.covered_quantity) AS allocated_qty\n    FROM line_coverage lc\n    GROUP BY lc.order_id, lc.customer, lc.creation_date\n)\nSELECT\n    oc.order_id,\n    oc.customer,\n    oc.creation_date,\n    oc.order_qty,\n    oc.allocated_qty,\n    CASE\n        WHEN oc.allocated_qty = 0 THEN 'Unallocated'\n        ELSE 'Partial'\n    END AS alloc_status\nFROM order_coverage oc\nWHERE oc.allocated_qty < oc.order_qty\nORDER BY oc.creation_date DESC\n"
+    }
+  },
+  "folder_id": 12,
+  "header": {
+    "header_text": "Orders whose quantity is not covered by an active allocation or completed shipment",
+    "title": "Unallocated / Partially Allocated Orders"
+  },
+  "page_name": "unallocated_orders"
+}

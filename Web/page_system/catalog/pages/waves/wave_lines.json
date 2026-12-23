@@ -1,0 +1,86 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "alias": {
+          "link": "",
+          "title": "alias",
+          "type": "varchar",
+          "visible": true
+        },
+        "allocated_percent": {
+          "link": "",
+          "title": "allocated_percent",
+          "type": "numeric",
+          "visible": true
+        },
+        "allocated_quantity": {
+          "link": "",
+          "title": "allocated_quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "allocation_status": {
+          "link": "",
+          "title": "allocation_status",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "title": "id",
+          "type": "varchar",
+          "visible": false
+        },
+        "is_shipped": {
+          "link": "",
+          "title": "is_shipped",
+          "type": "bool",
+          "visible": true
+        },
+        "order_id": {
+          "link": "",
+          "title": "order_id",
+          "type": "varchar",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "title": "product_id",
+          "type": "text",
+          "visible": true
+        },
+        "fulfilment_quantity": {
+          "link": "",
+          "title": "To Fulfil",
+          "type": "int4",
+          "visible": true
+        },
+        "wave_id": {
+          "link": "",
+          "title": "wave_id",
+          "type": "int8",
+          "visible": true
+        },
+        "wave_name": {
+          "link": "",
+          "title": "wave_name",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT ol.id, ol.alias, ol.order_id, ol.product_id,\n    d.supply_quantity AS fulfilment_quantity, d.wave_assignment_id,\n    d.quantity,\n    (d.remaining_quantity = 0 AND d.shipped_quantity > 0) AS is_shipped,\n    d.wave_id, w.name AS wave_name, d.allocated_quantity, d.shipped_quantity,\n    d.picked_quantity, d.unallocated_quantity,\n    CASE WHEN d.supply_quantity = 0 THEN 100.0 ELSE\n        ROUND(100.0 * (d.allocated_quantity + d.shipped_quantity) / d.supply_quantity, 2) END AS allocated_percent,\n    CASE WHEN d.supply_quantity = 0 THEN 'Finished without shipment'\n         WHEN d.remaining_quantity = 0 THEN 'Shipped'\n         WHEN d.unallocated_quantity < 0 THEN 'Quantity conflict'\n         WHEN d.unallocated_quantity = 0 THEN 'Fully allocated'\n         WHEN d.allocated_quantity = 0 THEN 'Unallocated' ELSE 'Partially allocated' END AS allocation_status\nFROM wms.wave_assignment_demand d\nJOIN orderlines ol ON ol.id = d.orderline_id\nJOIN waves w ON w.id = d.wave_id\nWHERE (NULLIF(BTRIM(:wave_id), '') IS NULL OR d.wave_id = CAST(NULLIF(BTRIM(:wave_id), '') AS BIGINT))\nORDER BY w.name, ol.order_id, ol.id"
+    }
+  },
+  "header": {
+    "title": "Wave Lines"
+  },
+  "parameters": {
+    "wave_id": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "type": "Table"
+}

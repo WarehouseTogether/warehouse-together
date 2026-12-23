@@ -1,0 +1,49 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Lookup Source Preview",
+    "header_text": "Results of the saved query for the term and value entered."
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Lookup source code"
+    },
+    "term": {
+      "type": "string",
+      "default": "",
+      "description": "Search term"
+    },
+    "value": {
+      "type": "string",
+      "default": "",
+      "description": "Stored value to resolve"
+    }
+  },
+  "elements": {
+    "table": {
+      "source": {
+        "type": "operation",
+        "operation": "sources.lookup_preview"
+      },
+      "columns": {
+        "label": {
+          "title": "Label",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": ""
+        },
+        "value": {
+          "title": "Value",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {}
+    }
+  }
+}

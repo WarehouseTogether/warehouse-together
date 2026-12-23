@@ -1,0 +1,165 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "From",
+      "default": "today",
+      "sort_order": 1
+    },
+    "to": {
+      "type": "date",
+      "label": "To",
+      "default": "today",
+      "sort_order": 2
+    },
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 3
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT s.session_ref id,s.user_id,wms.planning_name(s.user_id) employee,a.name activity,s.started_at,s.stopped_at,round(extract(epoch FROM s.counted_to-s.started_at)/3600,2) hours,\n CASE WHEN s.stopped_at IS NULL THEN CASE WHEN s.counted_to<now() THEN 'NOT_STOPPED' ELSE 'OPEN' END END status,wms.planning_name(s.recorded_by) recorded_by,to_char(s.counted_to,'YYYY-MM-DD\"T\"HH24:MI') counted_local\n FROM wms.planning_sessions s JOIN public.\"user\" u ON u.id=s.user_id LEFT JOIN wms.labour_activities a ON a.code=s.activity_code\n WHERE s.started_at<(coalesce(CAST(:to AS date),current_date)+1)::timestamptz AND s.counted_to>=coalesce(CAST(:day AS date),current_date)::timestamptz AND (coalesce(:team,'')='' OR u.team_id=:team) ORDER BY s.started_at DESC,employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "user_id": {
+          "type": "text",
+          "visible": false,
+          "title": "User id",
+          "sort_order": 2
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 3
+        },
+        "activity": {
+          "type": "text",
+          "visible": true,
+          "title": "Activity",
+          "sort_order": 4
+        },
+        "started_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Started",
+          "display_type": "datetime",
+          "sort_order": 5
+        },
+        "stopped_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Stopped",
+          "display_type": "datetime",
+          "sort_order": 6
+        },
+        "hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours including breaks",
+          "display_type": "number",
+          "decimal_places": 2,
+          "sort_order": 7
+        },
+        "status": {
+          "type": "text",
+          "visible": true,
+          "title": "Still open",
+          "display_type": "status",
+          "status_values": {
+            "OPEN": {
+              "label": "Still open",
+              "severity": "info"
+            },
+            "NOT_STOPPED": {
+              "label": "Not stopped",
+              "severity": "warning"
+            }
+          },
+          "sort_order": 8
+        },
+        "recorded_by": {
+          "type": "text",
+          "visible": true,
+          "title": "Recorded by",
+          "sort_order": 9
+        },
+        "counted_local": {
+          "type": "text",
+          "visible": false,
+          "title": "Counted local",
+          "sort_order": 10
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add missed time",
+          "link": {
+            "link_page": "planning_time_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 1
+        },
+        "stop": {
+          "title": "Stop",
+          "link": {
+            "link_page": "planning_clock",
+            "open_mode": "modal",
+            "parameters": {
+              "employee": {
+                "type": "table_column",
+                "value": "user_id"
+              },
+              "event": {
+                "type": "literal",
+                "value": "STOP"
+              },
+              "at": {
+                "type": "table_column",
+                "value": "counted_local"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "source": "row",
+            "field": "status",
+            "op": "not_empty"
+          },
+          "sort_order": 2
+        },
+        "remove": {
+          "title": "Remove",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "sql": "SELECT wms.planning_void_session(CAST(:id AS text),:current_user_id)",
+            "on_success": {
+              "refresh": "table",
+              "message": "Time record removed"
+            },
+            "confirm": "Remove this time record? It will no longer count towards hours or productivity."
+          },
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Time records"
+  }
+}

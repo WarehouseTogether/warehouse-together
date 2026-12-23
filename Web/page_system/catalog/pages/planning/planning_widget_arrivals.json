@@ -1,0 +1,19 @@
+{
+  "type": "widget",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "widget": {
+    "kind": "kpi",
+    "sql": "SELECT coalesce(sum(orders),0) value FROM wms.planning_expected(coalesce(CAST(:day AS date),current_date),coalesce(CAST(:day AS date),current_date))",
+    "link": "planning_forecast",
+    "refresh": 60
+  },
+  "header": {
+    "title": "Orders still expected"
+  }
+}

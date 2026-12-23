@@ -1,0 +1,103 @@
+{
+  "type": "Form",
+  "parameters": {
+    "employee": {
+      "type": "string",
+      "default": ""
+    },
+    "event": {
+      "type": "string",
+      "default": ""
+    },
+    "at": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT nullif(:employee,'') user_id,coalesce(nullif(:event,''),'START') event,nullif(:at,'') AS at",
+  "form_structure": [
+    {
+      "name": "user_id",
+      "label": "Employee",
+      "type": "model_select",
+      "required": true,
+      "lookup_source": "planning_employees",
+      "autoPopulateColumn": "user_id"
+    },
+    {
+      "name": "event",
+      "label": "Action",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "START",
+          "label": "Start or switch"
+        },
+        {
+          "value": "STOP",
+          "label": "Stop"
+        }
+      ],
+      "autoPopulateColumn": "event"
+    },
+    {
+      "name": "activity_code",
+      "label": "Activity",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_activities",
+      "visible_when": {
+        "source": "form",
+        "field": "event",
+        "op": "eq",
+        "value": "START"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "event",
+        "op": "eq",
+        "value": "START"
+      },
+      "defaultValue": ""
+    },
+    {
+      "name": "at",
+      "label": "Time",
+      "type": "datetime",
+      "required": false,
+      "help": "Leave blank for now.",
+      "autoPopulateColumn": "at",
+      "defaultValue": ""
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "SELECT wms.planning_clock(CAST(:user_id AS integer),NULLIF(CAST(:activity_code AS text),''),:event,CAST(NULLIF(CAST(:at AS text),'') AS timestamptz),:current_user_id) message",
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "{result.message}"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Record activity time"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

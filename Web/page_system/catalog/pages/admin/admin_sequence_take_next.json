@@ -1,0 +1,85 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Test Next Value(s)"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Sequence code"
+    }
+  },
+  "load_sql": "SELECT r.code FROM engine.sequence_registry r WHERE r.code = :code",
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "warning",
+      "alertType": "warning",
+      "text": "Warning: This will consume sequence values immediately and cannot be rolled back!"
+    },
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "count",
+      "label": "Count",
+      "type": "number",
+      "required": true,
+      "defaultValue": 1,
+      "min": 1,
+      "max": 1000
+    },
+    {
+      "type": "button",
+      "name": "btn_get_next",
+      "id": "btn_get_next",
+      "variant": "primary",
+      "button_label": "Get Next",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/sequences/{code}/next",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          },
+          "json_mapping": {
+            "count": {
+              "type": "form_field",
+              "value": "count"
+            },
+            "format": {
+              "type": "literal",
+              "value": true
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Next values for {form.code}: {result.data.values}\n\nFormatted: {result.data.formatted}",
+          "message_mode": "dialog",
+          "copy": "{result.data.formatted}"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

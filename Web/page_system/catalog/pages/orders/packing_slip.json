@@ -1,0 +1,42 @@
+{
+  "type": "report",
+  "header": {
+    "title": "Delivery Note"
+  },
+  "form_structure": [],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "default": "",
+      "description": "Order"
+    },
+    "container_id": {
+      "type": "string",
+      "default": "",
+      "description": "Carton (blank for the whole order)"
+    }
+  },
+  "report": {
+    "styles_css": "@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:10pt;color:#111;margin:0;padding:4mm}h1{font-size:20pt;margin:0 0 4px}\n.top{display:flex;justify-content:space-between;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:14px}.top svg{width:52mm;height:auto}\n.logo{max-height:14mm;max-width:50mm;margin-bottom:6px}.two{display:flex;gap:12mm;margin-bottom:14px}.two>div{flex:1}h2{font-size:9pt;text-transform:uppercase;letter-spacing:.05em;color:#555;margin:0 0 4px}\ntable{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:7px;text-align:left;vertical-align:top}th{background:#f3f3f3;font-size:9pt}.n{text-align:right;width:18mm}tr{page-break-inside:avoid}\n.box{border:1px solid #ccc;padding:8px;margin-bottom:14px}.foot{margin-top:14px;color:#555;font-size:9pt}",
+    "template_html": "{% set o = data.Order %}{% if o %}\n<div class=\"top\"><div>{% if o.logo %}<img class=\"logo\" src=\"{{ o.logo }}\" alt=\"\">{% endif %}<h1>Delivery Note</h1>\n<div>Order <strong>{{ o.id }}</strong></div>{% if o.customer_reference %}<div>Your reference <strong>{{ o.customer_reference }}</strong></div>{% endif %}\n{% if o.carton %}<div>Carton <strong>{{ o.carton }}</strong></div>{% endif %}</div><div>{{ barcode_svg(o.id) }}</div></div>\n<div class=\"two\"><div><h2>Deliver to</h2><strong>{{ o.deliver_to }}</strong><br>{% for line in (o.address or '').split('\\n') %}{% if line %}{{ line }}<br>{% endif %}{% endfor %}{% if o.phone %}{{ o.phone }}{% endif %}</div>\n<div><h2>Details</h2>From {{ o.client }}<br>Date {{ o.printed_on }}{% if o.service %}<br>Service {{ o.service }}{% endif %}</div></div>\n{% if o.instructions %}<div class=\"box\"><h2>Delivery instructions</h2>{{ o.instructions }}</div>{% endif %}\n<table><thead><tr><th>Item</th><th>Description</th><th class=\"n\">Ordered</th><th class=\"n\">{{ 'In this carton' if o.carton else 'Sent' }}</th></tr></thead><tbody>\n{% for l in data.Lines %}<tr><td>{{ l.product_id }}</td><td>{{ l.description }}{% if l.serials %}<br><small>Serial numbers: {{ l.serials }}</small>{% endif %}</td><td class=\"n\">{{ l.ordered }}</td><td class=\"n\">{{ l.sent }}</td></tr>{% endfor %}\n</tbody></table><div class=\"foot\">{% if o.carton %}Your order may arrive in more than one carton.{% else %}Please check your delivery and tell us about anything missing.{% endif %}</div>\n{% else %}<p>Order not found.</p>{% endif %}",
+    "datasets": {
+      "Order": {
+        "mode": "one",
+        "sql": "SELECT o.id, o.customer_reference, COALESCE(o.delivery_name, o.customer) AS deliver_to, CASE WHEN o.delivery_address_1 IS NOT NULL THEN concat_ws(E'\\n', o.delivery_address_1, o.delivery_address_2, o.delivery_city, o.delivery_region, o.delivery_postcode, o.delivery_country) ELSE o.shipping_address END AS address, o.delivery_phone AS phone, o.delivery_instructions AS instructions, c.name AS client, cs.name AS service, NULLIF(:container_id, '') AS carton, to_char(now(), 'DD Mon YYYY') AS printed_on, (SELECT value FROM engine.global_settings WHERE key = 'branding_logo_url') AS logo FROM wms.orders o JOIN wms.clients c ON c.id = o.client_id LEFT JOIN wms.carrier_services cs ON cs.id = o.carrier_service_id WHERE o.id = :order_id"
+      },
+      "Lines": {
+        "mode": "many",
+        "sql": "SELECT ol.product_id, p.description, ol.ordered_quantity AS ordered, COALESCE(sent.quantity, 0)::int AS sent, sent.serials FROM wms.orderlines ol JOIN wms.products p ON p.id = ol.product_id LEFT JOIN LATERAL (SELECT SUM(a.quantity) AS quantity, STRING_AGG(DISTINCT i.serial_number, ', ') AS serials FROM wms.allocations a LEFT JOIN wms.inventory i ON i.id = a.inventory_id WHERE a.orderline_id = ol.id AND a.status IN ('COMMITTED', 'SHIPPED') AND (:container_id = '' OR i.container_id = :container_id)) sent ON true WHERE ol.order_id = :order_id AND (:container_id = '' OR sent.quantity > 0) ORDER BY ol.product_id, ol.id"
+      }
+    }
+  }
+}

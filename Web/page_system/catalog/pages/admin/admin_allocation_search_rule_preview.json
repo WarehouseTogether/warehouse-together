@@ -1,0 +1,60 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Allocation Search Preview",
+    "header_text": "Ordered inventory candidates the saved rule returns for this allocation queue row (first 50). No rows means no match."
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Allocation search rule code"
+    },
+    "allocation_queue_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Allocation queue row"
+    }
+  },
+  "elements": {
+    "table": {
+      "source": {
+        "type": "operation",
+        "operation": "selection_rules.allocation_search_preview"
+      },
+      "columns": {
+        "position": {
+          "title": "#",
+          "type": "int4",
+          "sort_order": 1,
+          "visible": true,
+          "link": "",
+          "display_type": "number"
+        },
+        "inventory_id": {
+          "title": "Inventory ID",
+          "type": "int8",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "row_json": {
+          "title": "Row",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "elapsed_ms": {
+          "title": "Elapsed (ms)",
+          "type": "int4",
+          "sort_order": 4,
+          "visible": true,
+          "link": "",
+          "display_type": "number"
+        }
+      },
+      "buttons": {}
+    }
+  }
+}

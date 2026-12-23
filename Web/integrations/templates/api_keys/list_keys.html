@@ -1,0 +1,103 @@
+{% if request.args.get('embed') %}
+{% extends "base_embed.html" %}
+{% else %}
+{% extends "base.html" %}
+{% endif %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <a href="{{ url_for('api_keys.create_key') }}" class="btn btn-primary">
+                    <i class="mdi mdi-plus"></i> Create New API Key
+                </a>
+            </div>
+
+            {% if keys %}
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Last Used</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for key in keys %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ key.name }}</strong>
+                                    </td>
+                                    <td>
+                                        {{ key.description if key.description else '-' }}
+                                    </td>
+                                    <td>
+                                        {% if key.is_active %}
+                                            <span class="badge badge-success">Active</span>
+                                        {% else %}
+                                            <span class="badge badge-danger">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {{ key.created_at.strftime('%Y-%m-%d %H:%M') if key.created_at else '-' }}
+                                    </td>
+                                    <td>
+                                        {{ key.last_used_at.strftime('%Y-%m-%d %H:%M') if key.last_used_at else 'Never' }}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <!-- Toggle Active/Inactive -->
+                                            <form method="POST" action="{{ url_for('api_keys.toggle_key_status', key_id=key.id) }}" style="display: inline;">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                                <button type="submit" class="btn btn-sm btn-outline-{{ 'warning' if key.is_active else 'success' }}"
+                                                        title="{{ 'Deactivate' if key.is_active else 'Activate' }} this key">
+                                                    <i class="mdi mdi-{{ 'pause' if key.is_active else 'play' }}"></i>
+                                                    {{ 'Deactivate' if key.is_active else 'Activate' }}
+                                                </button>
+                                            </form>
+
+                                            <!-- Delete -->
+                                            <form method="POST" action="{{ url_for('api_keys.delete_key', key_id=key.id) }}"
+                                                  style="display: inline;"
+                                                  onsubmit="return confirm('Are you sure you want to permanently delete the API key \'{{ key.name }}\'? This action cannot be undone.');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete this key permanently">
+                                                    <i class="mdi mdi-delete"></i>
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="py-5">
+                        <i class="mdi mdi-key-variant" style="font-size: 4rem; color: #ccc;"></i>
+                        <h4 class="mt-3">No API Keys Created</h4>
+                        <p class="text-muted">Create your first API key to allow external access to your API endpoints.</p>
+                        <a href="{{ url_for('api_keys.create_key') }}" class="btn btn-primary mt-3">
+                            <i class="mdi mdi-plus"></i> Create First API Key
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %} 

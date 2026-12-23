@@ -1,0 +1,61 @@
+{
+  "form_structure": [
+    {
+      "label": "Type Code",
+      "name": "txt_code",
+      "placeholder": "e.g. INVENTORY_ADJUSTMENT",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "label": "Description",
+      "name": "txt_description",
+      "placeholder": "Enter a clear description",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "defaultValue": true,
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "value": true
+    },
+    {
+      "button_label": "Create Type",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO wms.reason_code_types (code, description, active) VALUES (:txt_code, :txt_description, :chk_active)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "reason_code_usage",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Define a new usage category for reason codes.",
+    "title": "Create Reason Code Type"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

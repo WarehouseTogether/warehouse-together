@@ -1,0 +1,229 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Data Automations"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  t.id,\n  t.name,\n  t.trigger_name,\n  COALESCE(t.table_name, t.\"table\") AS table_name,\n  t.timing,\n  t.events,\n  COALESCE(t.enabled, false) AS enabled,\n  (SELECT count(*) FROM engine.automation_functions f WHERE f.trigger_id = t.id) AS function_count,\n  t.description,\n  t.display_weight\nFROM engine.automation_triggers t\nORDER BY t.display_weight, t.id",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "name": {
+          "title": "Name",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": {
+            "link_page": "admin_automation",
+            "open_mode": "direct",
+            "parameters": {
+              "trigger_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "table_name": {
+          "title": "Table",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "timing": {
+          "title": "Timing",
+          "type": "text",
+          "sort_order": 3,
+          "visible": true,
+          "link": ""
+        },
+        "events": {
+          "title": "Events",
+          "type": "text",
+          "sort_order": 4,
+          "visible": true,
+          "link": ""
+        },
+        "enabled": {
+          "title": "Status",
+          "type": "bool",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Enabled",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Disabled",
+              "severity": "neutral"
+            }
+          }
+        },
+        "function_count": {
+          "title": "Functions",
+          "type": "int8",
+          "sort_order": 6,
+          "visible": true,
+          "link": "",
+          "display_type": "number"
+        },
+        "trigger_name": {
+          "title": "Identifier",
+          "type": "text",
+          "sort_order": 7,
+          "visible": true,
+          "link": ""
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "sort_order": 8,
+          "visible": true,
+          "link": ""
+        },
+        "display_weight": {
+          "title": "Display Weight",
+          "type": "text",
+          "sort_order": 9,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_new_automation": {
+          "title": "New Automation",
+          "icon": "mdi-plus",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_automation_create",
+            "open_mode": "modal"
+          }
+        },
+        "btn_open_automation": {
+          "title": "Open",
+          "icon": "mdi-pencil",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "link": {
+            "link_page": "admin_automation",
+            "open_mode": "direct",
+            "parameters": {
+              "trigger_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "btn_apply_automation": {
+          "title": "Apply",
+          "icon": "mdi-play-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/gui/admin/automations/triggers/{trigger_id}/apply",
+              "path_mapping": {
+                "trigger_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Automation applied"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "enabled",
+            "op": "eq",
+            "value": true
+          },
+          "disabled_reason": "Already enabled. Disable it first to re-apply."
+        },
+        "btn_disable_automation": {
+          "title": "Disable",
+          "icon": "mdi-pause-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 4,
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "POST",
+              "url": "/gui/admin/automations/triggers/{trigger_id}/disable",
+              "path_mapping": {
+                "trigger_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Automation disabled"
+            }
+          },
+          "disabled_when": {
+            "source": "row",
+            "field": "enabled",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Already disabled."
+        },
+        "btn_delete_automation": {
+          "title": "Delete",
+          "icon": "mdi-delete",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 5,
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "request": {
+              "method": "DELETE",
+              "url": "/gui/admin/automations/triggers/{trigger_id}",
+              "path_mapping": {
+                "trigger_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Automation deleted"
+            },
+            "confirm": "Delete the automation \"{row.name}\"? Its database trigger is dropped."
+          },
+          "colour": "#dc2626"
+        }
+      },
+      "search_columns": [
+        "name",
+        "table_name",
+        "description"
+      ]
+    }
+  }
+}

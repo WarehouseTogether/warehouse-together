@@ -1,0 +1,197 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "shipment_id",
+      "label": "Shipment ID",
+      "name": "shipment_id_display",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "txt_reference",
+      "label": "Reference",
+      "name": "txt_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "client_id",
+      "label": "Client",
+      "name": "client_id",
+      "required": true,
+      "type": "model_select",
+      "lookup_source": "clients"
+    },
+    {
+      "autoPopulateColumn": "sel_type",
+      "label": "Type",
+      "name": "sel_type",
+      "options": [
+        {
+          "label": "Delivery",
+          "value": "Delivery"
+        },
+        {
+          "label": "Return",
+          "value": "Return"
+        },
+        {
+          "label": "Transfer",
+          "value": "Transfer"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "autoPopulateColumn": "sel_status",
+      "label": "Status",
+      "name": "sel_status",
+      "options": [
+        {
+          "label": "Open",
+          "value": "OPEN"
+        },
+        {
+          "label": "Due",
+          "value": "DUE"
+        },
+        {
+          "label": "Arrived",
+          "value": "ARRIVED"
+        },
+        {
+          "label": "Receiving",
+          "value": "RECEIVING"
+        },
+        {
+          "label": "On hold",
+          "value": "ON_HOLD"
+        },
+        {
+          "label": "Closed",
+          "value": "CLOSED"
+        },
+        {
+          "label": "Cancelled",
+          "value": "CANCELLED"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "autoPopulateColumn": "planned_start_at",
+      "label": "Planned start",
+      "name": "planned_start_at",
+      "required": false,
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "planned_end_at",
+      "label": "Planned end",
+      "name": "planned_end_at",
+      "required": false,
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "receiving_slot_id",
+      "label": "Receiving slot",
+      "name": "receiving_slot_id",
+      "required": false,
+      "type": "model_select",
+      "lookup_source": "receiving_slots"
+    },
+    {
+      "autoPopulateColumn": "indicative_quantity",
+      "label": "Indicative quantity",
+      "min": 0,
+      "name": "indicative_quantity",
+      "required": false,
+      "type": "number"
+    },
+    {
+      "button_label": "Save changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "client_id": {
+              "type": "form_field",
+              "value": "client_id"
+            },
+            "indicative_quantity": {
+              "type": "form_field",
+              "value": "indicative_quantity"
+            },
+            "planned_end_at": {
+              "type": "form_field",
+              "value": "planned_end_at"
+            },
+            "planned_start_at": {
+              "type": "form_field",
+              "value": "planned_start_at"
+            },
+            "receiving_slot_id": {
+              "type": "form_field",
+              "value": "receiving_slot_id"
+            },
+            "reference": {
+              "type": "form_field",
+              "value": "txt_reference"
+            },
+            "status": {
+              "type": "form_field",
+              "value": "sel_status"
+            },
+            "type": {
+              "type": "form_field",
+              "value": "sel_type"
+            }
+          },
+          "method": "PATCH",
+          "path_mapping": {
+            "shipment_id": {
+              "type": "url_param",
+              "value": "shipment_id"
+            }
+          },
+          "url": "/api/inbound-shipments/{shipment_id}"
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Inbound shipment updated"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Inbound Shipment"
+  },
+  "load_sql": "SELECT\n    i.id AS shipment_id,\n    COALESCE(i.reference, '') AS txt_reference,\n    i.client_id AS client_id,\n    COALESCE(i.type, 'Delivery') AS sel_type,\n    COALESCE(i.status, 'OPEN') AS sel_status,\n    i.planned_start_at AS planned_start_at,\n    i.planned_end_at AS planned_end_at,\n    i.receiving_slot_id AS receiving_slot_id,\n    i.indicative_quantity AS indicative_quantity\nFROM inbound_shipments i\nWHERE i.id = :shipment_id",
+  "parameters": {
+    "shipment_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "ui": {
+    "modal_min_width": 640
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

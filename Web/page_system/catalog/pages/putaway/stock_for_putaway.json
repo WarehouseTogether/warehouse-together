@@ -1,0 +1,152 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "putaway_container": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "complete_container_putaway",
+            "open_mode": "direct",
+            "parameters": {
+              "container_id": {
+                "type": "table_column",
+                "value": "container_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Put Away Container",
+          "visible_when": {
+            "source": "row",
+            "field": "container_id",
+            "op": "not_empty"
+          }
+        },
+        "putaway_loose": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "complete_putaway",
+            "open_mode": "direct",
+            "parameters": {
+              "inventory_id": {
+                "type": "table_column",
+                "value": "inventory_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Put Away Loose Stock",
+          "visible_when": {
+            "source": "row",
+            "field": "inventory_id",
+            "op": "not_empty"
+          }
+        }
+      },
+      "columns": {
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Allocated",
+          "type": "numeric",
+          "visible": true
+        },
+        "available_quantity": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Available",
+          "type": "numeric",
+          "visible": true
+        },
+        "container_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Container / LPN",
+          "type": "varchar",
+          "visible": true
+        },
+        "container_type": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Container Type",
+          "type": "text",
+          "visible": true
+        },
+        "inventory_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Stock Layer",
+          "type": "int8",
+          "visible": false
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Current Location",
+          "type": "text",
+          "visible": true
+        },
+        "lot_summary": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Lot(s)",
+          "type": "text",
+          "visible": true
+        },
+        "on_hand_quantity": {
+          "link": "",
+          "sort_order": 12,
+          "title": "On Hand",
+          "type": "numeric",
+          "visible": true
+        },
+        "owner_summary": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Owner(s)",
+          "type": "text",
+          "visible": true
+        },
+        "product_summary": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Product(s)",
+          "type": "text",
+          "visible": true
+        },
+        "putaway_mode": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Putaway Mode",
+          "type": "text",
+          "visible": true
+        },
+        "receipt_summary": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Receipt(s)",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "WITH RECURSIVE container_hierarchy(root_id, container_id) AS (\n  SELECT c.id, c.id\n  FROM containers c\n  WHERE c.parent_container_id IS NULL\n\n  UNION ALL\n\n  SELECT hierarchy.root_id, child.id\n  FROM containers child\n  JOIN container_hierarchy hierarchy ON child.parent_container_id = hierarchy.container_id\n), active_allocations AS (\n  SELECT inventory_id, SUM(quantity) AS allocated_quantity\n  FROM allocations\n  WHERE status IN ('ALLOCATED', 'COMMITTED')\n  GROUP BY inventory_id\n), putaway_stock AS (\n  SELECT\n    'Container / LPN'::text AS putaway_mode,\n    NULL::bigint AS inventory_id,\n    hierarchy.root_id AS container_id,\n    ct.id::text AS container_type,\n    MIN(i.location_id) AS location_id,\n    string_agg(DISTINCT i.product_id, ', ' ORDER BY i.product_id) AS product_summary,\n    string_agg(DISTINCT i.owner_id, ', ' ORDER BY i.owner_id) AS owner_summary,\n    string_agg(DISTINCT COALESCE(i.receipt_id, 'Not recorded'), ', ' ORDER BY COALESCE(i.receipt_id, 'Not recorded')) AS receipt_summary,\n    string_agg(DISTINCT COALESCE(il.lot_code, 'Not lot controlled'), ', ' ORDER BY COALESCE(il.lot_code, 'Not lot controlled')) AS lot_summary,\n    SUM(i.quantity) AS on_hand_quantity,\n    SUM(COALESCE(a.allocated_quantity, 0)) AS allocated_quantity,\n    SUM(GREATEST(i.quantity - COALESCE(a.allocated_quantity, 0), 0)) AS available_quantity\n  FROM container_hierarchy hierarchy\n  JOIN inventory i ON i.container_id = hierarchy.container_id\n  JOIN locations l ON i.location_id = l.id\n  JOIN containers root ON root.id = hierarchy.root_id\n  LEFT JOIN container_types ct ON root.type_id = ct.id\n  LEFT JOIN inventory_lots il ON il.id = i.lot_id\n  LEFT JOIN active_allocations a ON a.inventory_id = i.id\n  WHERE hierarchy.root_id LIKE :container\n  GROUP BY hierarchy.root_id, ct.id\n  HAVING COUNT(DISTINCT i.location_id) = 1\n     AND MIN(l.location_type_id) = 'RECV'\n     AND MAX(l.location_type_id) = 'RECV'\n     AND MIN(i.location_id) LIKE :location\n\n  UNION ALL\n\n  SELECT\n    'Loose stock'::text AS putaway_mode,\n    i.id AS inventory_id,\n    NULL::text AS container_id,\n    NULL::text AS container_type,\n    i.location_id,\n    i.product_id AS product_summary,\n    i.owner_id AS owner_summary,\n    COALESCE(i.receipt_id, 'Not recorded') AS receipt_summary,\n    COALESCE(il.lot_code, 'Not lot controlled') AS lot_summary,\n    i.quantity AS on_hand_quantity,\n    COALESCE(a.allocated_quantity, 0) AS allocated_quantity,\n    GREATEST(i.quantity - COALESCE(a.allocated_quantity, 0), 0) AS available_quantity\n  FROM inventory i\n  JOIN locations l ON i.location_id = l.id\n  LEFT JOIN inventory_lots il ON il.id = i.lot_id\n  LEFT JOIN active_allocations a ON a.inventory_id = i.id\n  WHERE l.location_type_id = 'RECV'\n    AND i.container_id IS NULL\n    AND :container = '%'\n    AND i.location_id LIKE :location\n    AND GREATEST(i.quantity - COALESCE(a.allocated_quantity, 0), 0) > 0\n)\nSELECT *\nFROM putaway_stock\nORDER BY putaway_mode, container_id NULLS LAST, product_summary, owner_summary, inventory_id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Select a row, then use Put Away Container for an LPN or Put Away Loose Stock for an exact loose stock layer. A mismatched action is rejected safely.",
+    "title": "Stock Awaiting Putaway"
+  },
+  "parameters": {
+    "container": {
+      "default": "%",
+      "description": "Filter container/LPN rows",
+      "type": "string"
+    },
+    "location": {
+      "default": "%",
+      "description": "Filter by receiving location",
+      "type": "string"
+    }
+  }
+}

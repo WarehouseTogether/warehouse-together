@@ -1,0 +1,150 @@
+{
+  "type": "Table",
+  "parameters": {
+    "timing": {
+      "type": "string",
+      "label": "Dispatch",
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "label": "All open orders"
+        },
+        {
+          "value": "OVERDUE",
+          "label": "Overdue"
+        },
+        {
+          "value": "DUE",
+          "label": "Due"
+        },
+        {
+          "value": "NO_DATE",
+          "label": "No dispatch date"
+        },
+        {
+          "value": "OLD",
+          "label": "More than a week overdue"
+        }
+      ],
+      "sort_order": 1
+    },
+    "collection": {
+      "type": "string",
+      "label": "Collection",
+      "default": "",
+      "sort_order": 2
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT b.order_id,b.customer,coalesce(t.name,b.order_type,'No order type') order_type,b.timing,b.deadline,CASE WHEN b.promise_conflict THEN 'Collection is after the promised date' END conflict,b.remaining_pick_lines,b.waiting_lines,b.remaining_pack_units,round(b.pick_minutes,1) pick_minutes,round(b.pack_minutes,1) pack_minutes\n FROM wms.planning_backlog b LEFT JOIN wms.order_types t ON t.code=b.order_type\n WHERE (coalesce(:timing,'')='' OR b.timing=:timing) AND (coalesce(:collection,'')='' OR to_char(b.deadline,'YYYY-MM-DD HH24:MI') LIKE regexp_replace(btrim(CAST(:collection AS text)),'^(\\d\\d)/(\\d\\d)/(\\d{4})','\\3-\\2-\\1')||'%')\n ORDER BY CASE b.timing WHEN 'OVERDUE' THEN 1 WHEN 'DUE' THEN 2 WHEN 'NO_DATE' THEN 3 ELSE 4 END,b.deadline,b.order_id",
+      "columns": {
+        "order_id": {
+          "type": "text",
+          "visible": true,
+          "title": "Order",
+          "link": {
+            "link_page": "order_lines",
+            "parameters": {
+              "Order_ID": {
+                "type": "table_column",
+                "value": "order_id"
+              }
+            }
+          },
+          "sort_order": 1
+        },
+        "customer": {
+          "type": "text",
+          "visible": true,
+          "title": "Customer",
+          "sort_order": 2
+        },
+        "order_type": {
+          "type": "text",
+          "visible": true,
+          "title": "Order type",
+          "sort_order": 3
+        },
+        "timing": {
+          "type": "text",
+          "visible": true,
+          "title": "Status",
+          "display_type": "status",
+          "status_values": {
+            "OVERDUE": {
+              "label": "Overdue",
+              "severity": "danger"
+            },
+            "DUE": {
+              "label": "Due",
+              "severity": "info"
+            },
+            "NO_DATE": {
+              "label": "No dispatch date",
+              "severity": "warning"
+            },
+            "OLD": {
+              "label": "More than a week overdue",
+              "severity": "neutral"
+            }
+          },
+          "sort_order": 4
+        },
+        "deadline": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Collection",
+          "display_type": "datetime",
+          "sort_order": 5
+        },
+        "conflict": {
+          "type": "text",
+          "visible": true,
+          "title": "Warning",
+          "sort_order": 6
+        },
+        "remaining_pick_lines": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Lines to pick",
+          "display_type": "number",
+          "sort_order": 7
+        },
+        "waiting_lines": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Lines waiting for stock",
+          "display_type": "number",
+          "sort_order": 8
+        },
+        "remaining_pack_units": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Units to pack",
+          "display_type": "number",
+          "sort_order": 9
+        },
+        "pick_minutes": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Picking (minutes)",
+          "display_type": "number",
+          "sort_order": 10
+        },
+        "pack_minutes": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Packing (minutes)",
+          "display_type": "number",
+          "sort_order": 11
+        }
+      },
+      "buttons": {}
+    }
+  },
+  "header": {
+    "title": "Open orders"
+  }
+}

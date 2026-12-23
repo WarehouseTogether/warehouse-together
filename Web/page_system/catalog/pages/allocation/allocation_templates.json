@@ -1,0 +1,76 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_1755756566040": {
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "edit_allocation_template",
+            "open_mode": "modal",
+            "parameters": {
+              "template_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit Allocation Template"
+        },
+        "create_allocation_template": {
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "create_allocation_template",
+            "parameters": {}
+          },
+          "sort_order": 0,
+          "title": "New Allocation Template"
+        }
+      },
+      "columns": {
+        "created_at": {
+          "link": "",
+          "sort_order": 3,
+          "title": "created_at",
+          "type": "unknown",
+          "visible": true
+        },
+        "description": {
+          "link": "",
+          "sort_order": 2,
+          "title": "description",
+          "type": "unknown",
+          "visible": true
+        },
+        "id": {
+          "link": {
+            "link_page": "allocation_template_rules",
+            "parameters": {
+              "Template_ID": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Template ID",
+          "type": "unknown",
+          "visible": true
+        },
+        "updated_at": {
+          "link": "",
+          "sort_order": 4,
+          "title": "updated_at",
+          "type": "unknown",
+          "visible": true
+        }
+      },
+      "sql": "SELECT * FROM allocation_templates",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Review allocation templates and open their ordered search rules.",
+    "title": "Allocation Templates"
+  }
+}

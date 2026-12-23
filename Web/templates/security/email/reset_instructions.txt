@@ -1,0 +1,7 @@
+Someone asked to reset the password for {{ user.email }} on Warehouse Together.
+
+To choose a new password, open this link within 2 hours:
+
+{{ reset_link }}
+
+If this wasn't you, ignore this email. Your password has not changed.

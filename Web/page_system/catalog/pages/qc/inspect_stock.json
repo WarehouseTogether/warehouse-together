@@ -1,0 +1,23 @@
+{
+  "type": "inspection",
+  "header": {
+    "title": "Inspect stock"
+  },
+  "parameters": {
+    "inventory_id": {
+      "type": "integer"
+    },
+    "inspection_id": {
+      "type": "integer"
+    },
+    "inspection_type": {
+      "type": "string",
+      "default": "QC"
+    }
+  },
+  "inspection": {
+    "return_page": "qc_queue",
+    "default_type": "QC",
+    "show_completed_steps": true
+  }
+}

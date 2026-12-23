@@ -1,0 +1,252 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Sequence Details"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Sequence code"
+    }
+  },
+  "load_sql": "SELECT\n  r.code,\n  COALESCE(NULLIF(r.description, ''), 'No description') AS description,\n  r.db_schema,\n  r.db_sequence_name,\n  r.start_value::text AS start_value,\n  r.increment_by::text AS increment_by,\n  COALESCE(r.min_value::text, 'none') || ' / ' || COALESCE(r.max_value::text, 'none') AS min_max,\n  CASE WHEN r.cycle THEN 'Yes' ELSE 'No' END AS cycle,\n  COALESCE(st.last_value::text, 'Not called yet') AS current_value,\n  CASE WHEN st.is_called THEN 'Yes' ELSE 'No' END AS is_called,\n  COALESCE(r.prefix || CASE WHEN r.pad_width > length((CASE WHEN st.is_called THEN st.last_value + r.increment_by ELSE st.last_value END)::text) THEN lpad((CASE WHEN st.is_called THEN st.last_value + r.increment_by ELSE st.last_value END)::text, r.pad_width, r.pad_char) ELSE (CASE WHEN st.is_called THEN st.last_value + r.increment_by ELSE st.last_value END)::text END || r.suffix, '') AS next_value,\n  CASE WHEN r.is_active THEN 'Active' ELSE 'Inactive' END AS status,\n  COALESCE(NULLIF(r.prefix, ''), '(none)') AS prefix,\n  COALESCE(NULLIF(r.suffix, ''), '(none)') AS suffix,\n  r.pad_width::text AS pad_width,\n  '''' || r.pad_char || '''' AS pad_char,\n  r.prefix || CASE WHEN r.pad_width > length((COALESCE(st.last_value, 123))::text) THEN lpad((COALESCE(st.last_value, 123))::text, r.pad_width, r.pad_char) ELSE (COALESCE(st.last_value, 123))::text END || r.suffix AS example_output\nFROM engine.sequence_registry r\nLEFT JOIN LATERAL (\n  SELECT ((xpath('/row/last_value/text()', x))[1]::text)::bigint AS last_value,\n         ((xpath('/row/is_called/text()', x))[1]::text)::boolean AS is_called\n  FROM query_to_xml(\n    CASE WHEN to_regclass(format('%I.%I', r.db_schema, r.db_sequence_name)) IS NULL\n      THEN 'SELECT NULL::bigint AS last_value, NULL::boolean AS is_called'\n      ELSE format('SELECT last_value, is_called FROM %I.%I', r.db_schema, r.db_sequence_name)\n    END, false, true, '') AS x\n) st ON TRUE\nWHERE r.code = :code",
+  "form_structure": [
+    {
+      "type": "header",
+      "name": "hdr_configuration",
+      "label": "Configuration"
+    },
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "db_schema",
+      "label": "DB Schema",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "db_schema"
+    },
+    {
+      "name": "db_sequence_name",
+      "label": "DB Sequence",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "db_sequence_name"
+    },
+    {
+      "name": "start_value",
+      "label": "Start Value",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "start_value"
+    },
+    {
+      "name": "increment_by",
+      "label": "Increment",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "increment_by"
+    },
+    {
+      "name": "min_max",
+      "label": "Min / Max",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "min_max"
+    },
+    {
+      "name": "cycle",
+      "label": "Cycle",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "cycle"
+    },
+    {
+      "type": "header",
+      "name": "hdr_runtime",
+      "label": "Runtime State"
+    },
+    {
+      "name": "current_value",
+      "label": "Current Value",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "current_value"
+    },
+    {
+      "name": "is_called",
+      "label": "Is Called",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "is_called"
+    },
+    {
+      "name": "next_value",
+      "label": "Next Value",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "next_value"
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "status"
+    },
+    {
+      "type": "header",
+      "name": "hdr_formatting",
+      "label": "Formatting"
+    },
+    {
+      "name": "prefix",
+      "label": "Prefix",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "prefix"
+    },
+    {
+      "name": "suffix",
+      "label": "Suffix",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "suffix"
+    },
+    {
+      "name": "pad_width",
+      "label": "Pad Width",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "pad_width"
+    },
+    {
+      "name": "pad_char",
+      "label": "Pad Character",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "pad_char"
+    },
+    {
+      "name": "example_output",
+      "label": "Example Output",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "example_output"
+    },
+    {
+      "type": "button",
+      "name": "btn_test_next",
+      "id": "btn_test_next",
+      "button_label": "Test Next",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_sequence_take_next",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      },
+      "variant": "primary"
+    },
+    {
+      "type": "button",
+      "name": "btn_set_value",
+      "id": "btn_set_value",
+      "button_label": "Set Value",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_sequence_set_value",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_restart",
+      "id": "btn_restart",
+      "button_label": "Restart",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_sequence_restart",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_edit_config",
+      "id": "btn_edit_config",
+      "button_label": "Edit Config",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_sequence_edit",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              }
+            },
+            "open_mode": "modal"
+          }
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

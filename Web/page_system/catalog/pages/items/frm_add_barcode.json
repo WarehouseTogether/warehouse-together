@@ -1,0 +1,90 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "id",
+      "id": "new_1771670509932_rfkp",
+      "label": "Product ID",
+      "name": "txt_product_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "description",
+      "id": "new_1771670518832_p2l2",
+      "label": "Description",
+      "name": "txt_product_description",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "id": "new_1771670528616_uviy",
+      "label": "New Barcode",
+      "name": "text_1771670528616",
+      "type": "text",
+      "required": true
+    },
+    {
+      "label": "Set as Primary Barcode",
+      "name": "chk_is_primary",
+      "type": "checkbox"
+    },
+    {
+      "button_label": "Save Barcode",
+      "id": "11d44fab-2baf-492a-a703-40b5abce790b",
+      "label": "Save Barcode",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        },
+        "request": {
+          "url": "/api/products/{product_id}/barcodes",
+          "method": "POST",
+          "json_mapping": {
+            "barcode": {
+              "type": "form_field",
+              "value": "text_1771670528616"
+            },
+            "is_primary": {
+              "type": "form_field",
+              "value": "chk_is_primary"
+            }
+          },
+          "path_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "txt_product_id"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "frm_add_barcode"
+  },
+  "load_sql": "select * from products where id = :product_id",
+  "parameters": {
+    "product_id": {
+      "description": "Product ID for barcode",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

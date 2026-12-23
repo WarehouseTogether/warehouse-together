@@ -1,0 +1,112 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Users in Group"
+  },
+  "parameters": {
+    "role_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Permission group"
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  ru.user_id,\n  ru.role_id,\n  CASE r.name WHEN 'admin' THEN 'Admin' WHEN 'superuser' THEN 'Superuser' WHEN 'shift_manager' THEN 'Shift Manager' WHEN 'operative' THEN 'Operative' WHEN 'stock_control' THEN 'Stock Control' ELSE r.name END AS permission_group,\n  u.email,\n  COALESCE(u.username, '') AS username,\n  CASE WHEN u.active THEN 'Active' ELSE 'Inactive' END AS status\nFROM public.roles_users AS ru\nJOIN public.role AS r ON r.id = ru.role_id\nJOIN public.\"user\" AS u ON u.id = ru.user_id\nWHERE ru.role_id = :role_id\nORDER BY u.email",
+      "columns": {
+        "user_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "User ID",
+          "type": "int4",
+          "visible": false
+        },
+        "role_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Group ID",
+          "type": "int4",
+          "visible": false
+        },
+        "permission_group": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Group",
+          "type": "text",
+          "visible": false
+        },
+        "email": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Email",
+          "type": "text",
+          "visible": true
+        },
+        "username": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Username",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Status",
+          "type": "text",
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "Active": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "Inactive": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        }
+      },
+      "buttons": {
+        "btn_add_member": {
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "admin_user_group_member_add",
+            "open_mode": "modal",
+            "parameters": {
+              "role_id": {
+                "type": "url_param",
+                "value": "role_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Add User",
+          "icon": "mdi-plus"
+        },
+        "btn_remove_member": {
+          "display_mode": "LINE_SELECTED",
+          "icon": "mdi-close",
+          "sort_order": 2,
+          "title": "Remove",
+          "action": {
+            "type": "operation",
+            "operation": "users.remove_role",
+            "selection": "single",
+            "input": {},
+            "confirm": "Remove {row.email} from this group?",
+            "on_success": {
+              "refresh": "table",
+              "message": "User removed from group"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "email",
+        "username"
+      ]
+    }
+  }
+}

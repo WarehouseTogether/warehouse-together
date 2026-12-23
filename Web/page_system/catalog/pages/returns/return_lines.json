@@ -1,0 +1,97 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "expected_quantity": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Expected Quantity",
+          "type": "int4",
+          "visible": true
+        },
+        "line_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Line",
+          "type": "varchar",
+          "visible": false
+        },
+        "receipt_status": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Receipt Status",
+          "type": "text",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": {
+            "link_page": "items",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "product_id"
+              }
+            }
+          },
+          "sort_order": 3,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "received_quantity": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Received Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "remaining_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Remaining Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "receiving_percent": {
+          "decimal_places": 1,
+          "display_type": "percentage",
+          "link": "",
+          "show_progress_bar": true,
+          "sort_order": 8,
+          "title": "Received %",
+          "type": "numeric",
+          "visible": true
+        },
+        "return_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "RMA",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "WITH received_by_line AS (\n    SELECT inbound_order_line_id, SUM(quantity) AS received_quantity\n    FROM inbound_receipts\n    GROUP BY inbound_order_line_id\n), line_progress AS (\n    SELECT\n        iol.inbound_order_id AS return_id,\n        iol.id AS line_id,\n        iol.product_id,\n        p.description AS product_description,\n        iol.expected_quantity,\n        COALESCE(rbl.received_quantity, 0) AS received_quantity\n    FROM inbound_orderlines iol\n    JOIN inbound_orders io ON io.id = iol.inbound_order_id\n    JOIN products p ON p.id = iol.product_id\n    LEFT JOIN received_by_line rbl ON rbl.inbound_order_line_id = iol.id\n    WHERE io.type = 'CUSTOMER_RETURN'\n      AND io.id = :return_id\n)\nSELECT\n    return_id,\n    line_id,\n    product_id,\n    product_description,\n    expected_quantity,\n    received_quantity,\n    GREATEST(expected_quantity - received_quantity, 0) AS remaining_quantity,\n    ROUND(\n        CASE\n            WHEN expected_quantity <= 0 THEN 100.0\n            ELSE LEAST(100.0, received_quantity * 100.0 / expected_quantity)\n        END,\n        1\n    ) AS receiving_percent,\n    CASE\n        WHEN received_quantity <= 0 THEN 'Awaiting Receipt'\n        WHEN received_quantity < expected_quantity THEN 'Partially Received'\n        ELSE 'Fully Received'\n    END AS receipt_status\nFROM line_progress\nORDER BY line_id",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Review expected, received and remaining quantities for each authorised return line.",
+    "title": "Return Receipt Progress"
+  },
+  "parameters": {
+    "return_id": {
+      "default": "",
+      "description": "Return to display",
+      "required": true,
+      "type": "string"
+    }
+  }
+}

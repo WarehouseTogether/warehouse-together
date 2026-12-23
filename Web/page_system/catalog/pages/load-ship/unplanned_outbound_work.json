@@ -1,0 +1,53 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "work_type": {
+          "sort_order": 0,
+          "title": "Type",
+          "type": "text",
+          "visible": true
+        },
+        "reference": {
+          "sort_order": 1,
+          "title": "Reference",
+          "type": "text",
+          "visible": true
+        },
+        "status": {
+          "sort_order": 2,
+          "title": "Status",
+          "type": "text",
+          "visible": true
+        },
+        "customer_or_type": {
+          "sort_order": 3,
+          "title": "Customer / Container Type",
+          "type": "text",
+          "visible": true
+        },
+        "ship_by_date": {
+          "sort_order": 4,
+          "title": "Ship By",
+          "type": "timestamp",
+          "display_type": "datetime",
+          "visible": true
+        },
+        "location_id": {
+          "sort_order": 5,
+          "title": "Location",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT 'ORDER' AS work_type, o.id AS reference, o.status,\n       COALESCE(o.customer, '') AS customer_or_type, o.ship_by_date, '' AS location_id\nFROM orders o\nWHERE o.planned_outbound_shipment_id IS NULL\n  AND UPPER(COALESCE(o.status, '')) NOT IN ('CANCELLED', 'CLOSED', 'COMPLETE', 'SHIPPED')\nUNION ALL\nSELECT 'CONTAINER' AS work_type, c.id AS reference,\n       COALESCE(MAX(th.status), 'AVAILABLE') AS status,\n       COALESCE(c.type_id, '') AS customer_or_type, NULL::timestamptz AS ship_by_date,\n       CASE WHEN COUNT(DISTINCT i.location_id) = 1 THEN MIN(i.location_id)\n            WHEN COUNT(DISTINCT i.location_id) > 1 THEN 'MULTIPLE' ELSE '' END AS location_id\nFROM containers c\nLEFT JOIN inventory i ON i.container_id = c.id\nJOIN task_header th ON th.container_id = c.id\nWHERE c.parent_container_id IS NULL\n  AND c.planned_outbound_shipment_id IS NULL\n  AND UPPER(COALESCE(th.task_type, '')) IN ('PICK', 'PICKING')\n  AND (UPPER(COALESCE(th.status, '')) IN ('PLANNED', 'RELEASED', 'ASSIGNED', 'IN_PROGRESS', 'IN PROGRESS', 'PARTIAL')\n       OR EXISTS (SELECT 1 FROM inventory i2 JOIN allocations a2 ON a2.inventory_id = i2.id WHERE i2.container_id = c.id AND a2.status IN ('ALLOCATED', 'COMMITTED')))\nGROUP BY c.id, c.type_id\nORDER BY work_type, ship_by_date NULLS LAST, reference",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Orders and outbound work containers that still need a shipment plan.",
+    "title": "Unplanned Outbound Work"
+  },
+  "parameters": {}
+}

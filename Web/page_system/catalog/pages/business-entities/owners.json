@@ -1,0 +1,119 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_owner": {
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_owner",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Owner"
+        },
+        "btn_delete_owner": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this owner? This is only allowed when it is not used.",
+            "on_success": {
+              "refresh": "table",
+              "message": "Owner deleted"
+            },
+            "sql": "DELETE FROM wms.owners WHERE id = :id"
+          },
+          "colour": "#dc2626",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 4,
+          "title": "Delete"
+        },
+        "btn_edit_owner": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_owner",
+            "open_mode": "modal",
+            "parameters": {
+              "owner_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        },
+        "btn_inactivate_owner": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Make this owner inactive?",
+            "on_success": {
+              "refresh": "table",
+              "message": "Owner marked inactive"
+            },
+            "sql": "UPDATE wms.owners SET active = false WHERE id = :id"
+          },
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-close-circle",
+          "sort_order": 3,
+          "title": "Make Inactive",
+          "disabled_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Already inactive."
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "client_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Client ID",
+          "type": "text",
+          "visible": false
+        },
+        "client_name": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Owner ID",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT o.id, o.client_id, c.name AS client_name, o.name, o.active FROM wms.owners o JOIN wms.clients c ON c.id = o.client_id ORDER BY c.name, o.name, o.id"
+    }
+  },
+  "header": {
+    "title": "Owners"
+  },
+  "parameters": {},
+  "type": "Table"
+}

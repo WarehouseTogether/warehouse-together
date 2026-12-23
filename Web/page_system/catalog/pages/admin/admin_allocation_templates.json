@@ -1,0 +1,151 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Allocation Templates"
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT\n  t.id,\n  t.code,\n  COALESCE(t.description, '') AS description,\n  t.usage_type,\n  (SELECT count(*) FROM engine.allocation_template_sequences s\n    WHERE s.allocation_template_id = t.id) AS step_count,\n  t.is_active,\n  t.updated_at\nFROM engine.allocation_templates t\nORDER BY t.code",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "type": "int8",
+          "sort_order": 0,
+          "visible": false,
+          "link": ""
+        },
+        "code": {
+          "title": "Code",
+          "type": "text",
+          "sort_order": 1,
+          "visible": true,
+          "link": {
+            "link_page": "admin_allocation_template",
+            "open_mode": "direct",
+            "parameters": {
+              "template_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "usage_type": {
+          "title": "Usage Type",
+          "type": "text",
+          "sort_order": 2,
+          "visible": true,
+          "link": ""
+        },
+        "step_count": {
+          "title": "Steps",
+          "type": "int8",
+          "sort_order": 3,
+          "visible": true,
+          "link": "",
+          "display_type": "number"
+        },
+        "is_active": {
+          "title": "Status",
+          "type": "bool",
+          "sort_order": 4,
+          "visible": true,
+          "link": "",
+          "display_type": "status",
+          "status_values": {
+            "true": {
+              "label": "Active",
+              "severity": "success"
+            },
+            "false": {
+              "label": "Inactive",
+              "severity": "neutral"
+            }
+          }
+        },
+        "updated_at": {
+          "title": "Updated",
+          "type": "timestamptz",
+          "sort_order": 5,
+          "visible": true,
+          "link": "",
+          "display_type": "datetime"
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "sort_order": 6,
+          "visible": true,
+          "link": ""
+        }
+      },
+      "buttons": {
+        "btn_add_template": {
+          "title": "New Template",
+          "icon": "mdi-plus",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "link": {
+            "link_page": "admin_allocation_template_create",
+            "open_mode": "direct"
+          }
+        },
+        "btn_edit_template": {
+          "title": "Edit",
+          "icon": "mdi-pencil",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 2,
+          "link": {
+            "link_page": "admin_allocation_template",
+            "open_mode": "direct",
+            "parameters": {
+              "template_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "btn_deactivate_template": {
+          "title": "Deactivate",
+          "icon": "mdi-close-circle",
+          "display_mode": "ROW_SELECTED",
+          "sort_order": 3,
+          "disabled_when": {
+            "source": "row",
+            "field": "is_active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Template already inactive.",
+          "action": {
+            "type": "request",
+            "selection": "single",
+            "input": {},
+            "confirm": "Are you sure you want to deactivate {row.code}?",
+            "request": {
+              "method": "DELETE",
+              "url": "/api/engine/allocation-templates/{template_id}",
+              "path_mapping": {
+                "template_id": {
+                  "type": "form_field",
+                  "value": "id"
+                }
+              }
+            },
+            "on_success": {
+              "refresh": "table",
+              "message": "Allocation template deactivated"
+            }
+          }
+        }
+      },
+      "search_columns": [
+        "code",
+        "description",
+        "usage_type"
+      ]
+    }
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Lookup Source"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Lookup source code"
+    }
+  },
+  "load_sql": "SELECT s.code, COALESCE(s.description, '') AS description, s.sql_query, s.is_active,\n  s.min_term_length, s.default_limit, s.max_limit, s.timeout_ms\nFROM engine.lookup_sources s\nWHERE s.code = :code",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "maxlength": 200,
+      "autoPopulateColumn": "code",
+      "readOnly": true
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "sql_query",
+      "label": "SQL Query",
+      "type": "code",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "autoPopulateColumn": "sql_query"
+    },
+    {
+      "name": "min_term_length",
+      "label": "Min Term",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "defaultValue": 0,
+      "autoPopulateColumn": "min_term_length"
+    },
+    {
+      "name": "default_limit",
+      "label": "Default Limit",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 1000,
+      "defaultValue": 20,
+      "autoPopulateColumn": "default_limit"
+    },
+    {
+      "name": "max_limit",
+      "label": "Max Limit",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "max": 1000,
+      "defaultValue": 100,
+      "autoPopulateColumn": "max_limit"
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout ms",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "defaultValue": 1500,
+      "autoPopulateColumn": "timeout_ms"
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "defaultValue": true,
+      "autoPopulateColumn": "is_active"
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Save",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "PATCH",
+          "url": "/api/engine/lookup-sources/{code}",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          },
+          "json_mapping": {
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "sql_query": {
+              "type": "form_field",
+              "value": "sql_query"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            },
+            "min_term_length": {
+              "type": "form_field",
+              "value": "min_term_length"
+            },
+            "default_limit": {
+              "type": "form_field",
+              "value": "default_limit"
+            },
+            "max_limit": {
+              "type": "form_field",
+              "value": "max_limit"
+            },
+            "timeout_ms": {
+              "type": "form_field",
+              "value": "timeout_ms"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Lookup source saved"
+        }
+      }
+    },
+    {
+      "type": "header",
+      "name": "preview_header",
+      "label": "Preview"
+    },
+    {
+      "name": "preview_term",
+      "label": "Term",
+      "type": "text"
+    },
+    {
+      "name": "preview_value",
+      "label": "Value",
+      "type": "text"
+    },
+    {
+      "type": "button",
+      "name": "btn_preview",
+      "id": "btn_preview",
+      "variant": "secondary",
+      "button_label": "Run Preview",
+      "action": {
+        "type": "navigate",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "navigate": {
+            "page": "admin_lookup_source_preview",
+            "open_mode": "modal",
+            "params": {
+              "code": {
+                "type": "form_field",
+                "value": "code"
+              },
+              "term": {
+                "type": "form_field",
+                "value": "preview_term"
+              },
+              "value": {
+                "type": "form_field",
+                "value": "preview_value"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

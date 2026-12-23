@@ -1,0 +1,191 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Layout"
+  },
+  "parameters": {
+    "layout_id": {
+      "type": "integer",
+      "required": true
+    }
+  },
+  "load_sql": "SELECT name, direction, mode, date_order, heading_row, file_format, all_or_nothing, active, notes FROM engine.data_layouts WHERE id = :layout_id",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "form_structure": [
+    {
+      "type": "hidden",
+      "name": "direction",
+      "autoPopulateColumn": "direction"
+    },
+    {
+      "type": "text",
+      "name": "name",
+      "label": "Name",
+      "required": true,
+      "autoPopulateColumn": "name"
+    },
+    {
+      "type": "select",
+      "name": "mode",
+      "label": "When loading",
+      "options": [
+        {
+          "value": "ADD_UPDATE",
+          "label": "Add new and update existing"
+        },
+        {
+          "value": "ADD",
+          "label": "Only add new"
+        },
+        {
+          "value": "UPDATE",
+          "label": "Only update existing"
+        }
+      ],
+      "autoPopulateColumn": "mode",
+      "help": "Existing records are found by their code or number. A blank cell never wipes what is already there.",
+      "visible_when": {
+        "source": "form",
+        "field": "direction",
+        "op": "eq",
+        "value": "IMPORT"
+      }
+    },
+    {
+      "type": "select",
+      "name": "date_order",
+      "label": "Dates are written",
+      "options": [
+        {
+          "value": "DMY",
+          "label": "Day first: 31/12/2026"
+        },
+        {
+          "value": "MDY",
+          "label": "Month first: 12/31/2026"
+        },
+        {
+          "value": "YMD",
+          "label": "Year first: 2026-12-31"
+        }
+      ],
+      "autoPopulateColumn": "date_order"
+    },
+    {
+      "type": "number",
+      "name": "heading_row",
+      "label": "Headings are on row",
+      "min": 0,
+      "max": 50,
+      "help": "0 if the file has no headings. Its columns are then called A, B, C and so on.",
+      "autoPopulateColumn": "heading_row",
+      "visible_when": {
+        "source": "form",
+        "field": "direction",
+        "op": "eq",
+        "value": "IMPORT"
+      }
+    },
+    {
+      "type": "select",
+      "name": "file_format",
+      "label": "File type",
+      "options": [
+        {
+          "value": "xlsx",
+          "label": "Excel"
+        },
+        {
+          "value": "csv",
+          "label": "CSV"
+        }
+      ],
+      "autoPopulateColumn": "file_format"
+    },
+    {
+      "type": "checkbox",
+      "name": "all_or_nothing",
+      "label": "Load the whole file or nothing",
+      "help": "If any row has a problem, none are loaded.",
+      "autoPopulateColumn": "all_or_nothing",
+      "visible_when": {
+        "source": "form",
+        "field": "direction",
+        "op": "eq",
+        "value": "IMPORT"
+      }
+    },
+    {
+      "type": "checkbox",
+      "name": "active",
+      "label": "In use",
+      "autoPopulateColumn": "active"
+    },
+    {
+      "type": "textarea",
+      "name": "notes",
+      "label": "Notes",
+      "autoPopulateColumn": "notes"
+    },
+    {
+      "type": "button",
+      "id": "save",
+      "button_label": "Save",
+      "action": {
+        "type": "operation",
+        "operation": "data.update_layout",
+        "selection": "none",
+        "input": {
+          "layout_id": {
+            "type": "url_param",
+            "value": "layout_id"
+          },
+          "active": {
+            "type": "form_field",
+            "value": "active"
+          },
+          "name": {
+            "type": "form_field",
+            "value": "name"
+          },
+          "mode": {
+            "type": "form_field",
+            "value": "mode"
+          },
+          "date_order": {
+            "type": "form_field",
+            "value": "date_order"
+          },
+          "heading_row": {
+            "type": "form_field",
+            "value": "heading_row"
+          },
+          "file_format": {
+            "type": "form_field",
+            "value": "file_format"
+          },
+          "all_or_nothing": {
+            "type": "form_field",
+            "value": "all_or_nothing"
+          },
+          "notes": {
+            "type": "form_field",
+            "value": "notes"
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Layout saved"
+        }
+      }
+    }
+  ]
+}

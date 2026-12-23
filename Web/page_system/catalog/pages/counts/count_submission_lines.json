@@ -1,0 +1,131 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "container_id": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "counted_at": {
+          "link": "",
+          "sort_order": 15,
+          "title": "Counted At",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "counted_by": {
+          "link": "",
+          "sort_order": 14,
+          "title": "Counted By",
+          "type": "varchar",
+          "visible": true
+        },
+        "counted_quantity": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Counted Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "expected_quantity": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Expected Quantity",
+          "type": "int8",
+          "visible": true
+        },
+        "expiry_date": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Expiry Date",
+          "type": "date",
+          "visible": false
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Location",
+          "type": "text",
+          "visible": true
+        },
+        "lot_code": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Lot",
+          "type": "text",
+          "visible": false
+        },
+        "owner_id": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Owner",
+          "type": "text",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Product",
+          "type": "text",
+          "visible": true
+        },
+        "receipt_id": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Receipt",
+          "type": "text",
+          "visible": false
+        },
+        "submission_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Submission",
+          "type": "varchar",
+          "visible": true
+        },
+        "task_header_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Task Header",
+          "type": "int8",
+          "visible": true
+        },
+        "variance_quantity": {
+          "link": "",
+          "sort_order": 13,
+          "title": "Variance Quantity",
+          "type": "int8",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    cr.submission_id,\n    cr.task_header_id,\n    cr.location_id,\n    cr.product_id,\n    COALESCE(p.description, '') AS product_description,\n    cr.owner_id,\n    cr.container_id,\n    cr.receipt_id,\n    cr.lot_code,\n    cr.expiry_date,\n    cr.expected_quantity,\n    cr.counted_quantity,\n    cr.variance_quantity,\n    COALESCE(u.username, '') AS counted_by,\n    cr.counted_at\nFROM count_results cr\nLEFT JOIN products p\n    ON p.id = cr.product_id\nLEFT JOIN \"user\" u\n    ON u.id = cr.counted_by_user_id\nWHERE cr.submission_id LIKE :submission_id\nORDER BY cr.product_id, cr.owner_id, cr.container_id NULLS FIRST, cr.receipt_id NULLS FIRST",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Line-level detail for a submitted location count",
+    "title": "Count Submission Lines"
+  },
+  "parameters": {
+    "submission_id": {
+      "default": "%",
+      "description": "Submission id",
+      "type": "string"
+    }
+  },
+  "type": "Table",
+  "ui": {
+    "modal_min_width": 1800
+  }
+}

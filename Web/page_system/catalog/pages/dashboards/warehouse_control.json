@@ -1,0 +1,52 @@
+{
+  "dashboard": {
+    "refresh": 60,
+    "widgets": [
+      {
+        "height": 1,
+        "page": "metric_orders",
+        "width": 3
+      },
+      {
+        "height": 1,
+        "page": "metric_late",
+        "width": 3
+      },
+      {
+        "height": 1,
+        "page": "metric_tasks",
+        "width": 3
+      },
+      {
+        "height": 1,
+        "page": "metric_checks",
+        "width": 3
+      },
+      {
+        "height": 2,
+        "page": "metric_work",
+        "width": 6
+      },
+      {
+        "height": 2,
+        "page": "metric_history",
+        "width": 6
+      },
+      {
+        "height": 2,
+        "page": "metric_stages",
+        "width": 4
+      },
+      {
+        "height": 2,
+        "page": "metric_deadlines",
+        "width": 8
+      }
+    ]
+  },
+  "header": {
+    "title": "Warehouse control"
+  },
+  "parameters": {},
+  "type": "dashboard"
+}

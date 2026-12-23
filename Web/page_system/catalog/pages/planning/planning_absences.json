@@ -1,0 +1,147 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "From",
+      "default": "today",
+      "sort_order": 1
+    },
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 2
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT x.id,wms.planning_name(x.user_id) employee,t.name team,r.description reason,x.starts_at,x.ends_at,x.status,\n (SELECT round(coalesce(sum(extract(epoch FROM least(x.ends_at,s.ends_at)-greatest(x.starts_at,s.starts_at))),0)/3600,2)\n  FROM wms.labour_shifts s WHERE s.user_id=x.user_id AND s.status<>'CANCELLED' AND s.starts_at<x.ends_at AND s.ends_at>x.starts_at) scheduled_hours,\n (SELECT round(coalesce(sum(extract(epoch FROM least(x.ends_at,p.hi)-greatest(x.starts_at,p.lo))),0)/3600,2)\n  FROM wms.planning_pattern_slots(x.starts_at::date-1,x.ends_at::date,x.user_id,NULL) p\n  WHERE p.lo<x.ends_at AND p.hi>x.starts_at AND p.hi>p.lo AND NOT EXISTS (\n   SELECT FROM wms.labour_shifts s WHERE (s.pattern_assignment_id=p.assignment_id AND s.pattern_work_date=p.work_date)\n   OR (s.user_id=x.user_id AND s.status<>'CANCELLED' AND s.starts_at<p.hi AND s.ends_at>p.lo))) projected_hours\n FROM wms.labour_absences x JOIN public.\"user\" u ON u.id=x.user_id LEFT JOIN wms.labour_teams t ON t.id=u.team_id JOIN wms.reason_codes r ON r.code=x.reason_code\n WHERE x.ends_at>coalesce(CAST(:day AS date),current_date)::timestamptz AND (coalesce(:team,'')='' OR u.team_id=:team) ORDER BY x.status='CANCELLED',x.starts_at,employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 2
+        },
+        "team": {
+          "type": "text",
+          "visible": true,
+          "title": "Team",
+          "sort_order": 3
+        },
+        "reason": {
+          "type": "text",
+          "visible": true,
+          "title": "Reason",
+          "sort_order": 4
+        },
+        "starts_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Starts",
+          "display_type": "datetime",
+          "sort_order": 5
+        },
+        "ends_at": {
+          "type": "timestamp",
+          "visible": true,
+          "title": "Ends",
+          "display_type": "datetime",
+          "sort_order": 6
+        },
+        "status": {
+          "type": "text",
+          "visible": true,
+          "title": "Status",
+          "display_type": "status",
+          "status_values": {
+            "APPROVED": {
+              "label": "Approved",
+              "severity": "success"
+            },
+            "REQUESTED": {
+              "label": "Requested",
+              "severity": "warning"
+            },
+            "CANCELLED": {
+              "label": "Cancelled",
+              "severity": "neutral"
+            }
+          },
+          "sort_order": 7
+        },
+        "scheduled_hours": {
+          "title": "Rostered hours during absence",
+          "type": "text",
+          "visible": true,
+          "sort_order": 8
+        },
+        "projected_hours": {
+          "title": "Additional hours from pattern",
+          "type": "text",
+          "visible": true,
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add absence",
+          "link": {
+            "link_page": "planning_absences_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 1
+        },
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_absences_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2
+        },
+        "approve": {
+          "title": "Approve",
+          "display_mode": "LINE_SELECTED",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "sql": "WITH saved AS (UPDATE wms.labour_absences SET status='APPROVED' WHERE id=CAST(:id AS bigint) RETURNING user_id,starts_at,ends_at,status)\nSELECT 'Absence saved.'||CASE WHEN saved.status='APPROVED' AND n>0 THEN ' '||wms.planning_name(user_id)||' has '||n||CASE n WHEN 1 THEN ' shift' ELSE ' shifts' END||' in this time. Use Rota checks to find cover.' ELSE '' END outcome\nFROM saved CROSS JOIN LATERAL (SELECT count(*) n FROM wms.labour_shifts s WHERE s.user_id=saved.user_id AND s.status<>'CANCELLED' AND s.starts_at<saved.ends_at AND s.ends_at>saved.starts_at) shifts",
+            "on_success": {
+              "refresh": "table",
+              "message": "{result.outcome}"
+            }
+          },
+          "visible_when": {
+            "source": "row",
+            "field": "status",
+            "op": "eq",
+            "value": "REQUESTED"
+          },
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Absences"
+  }
+}

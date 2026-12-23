@@ -1,0 +1,112 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "create_equipment": {
+          "colour": "",
+          "display_mode": "toolbar",
+          "link": {
+            "link_page": "frm_create_equipment",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "title": "Create New Equipment"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Active",
+          "type": "unknown",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Created At",
+          "type": "unknown",
+          "visible": true
+        },
+        "current_user": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Current User",
+          "type": "unknown",
+          "visible": true
+        },
+        "current_user_id": {
+          "link": "",
+          "sort_order": 8,
+          "title": "current_user_id",
+          "type": "unknown",
+          "visible": false
+        },
+        "equipment_type_id": {
+          "link": "",
+          "sort_order": 5,
+          "title": "equipment_type_id",
+          "type": "unknown",
+          "visible": false
+        },
+        "equipment_type_name": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Equipment Type",
+          "type": "unknown",
+          "visible": true
+        },
+        "id": {
+          "sort_order": 0,
+          "title": "Equipment ID",
+          "type": "unknown",
+          "visible": true
+        },
+        "last_logged_off_at": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Last Logged Off",
+          "type": "unknown",
+          "visible": true
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Location",
+          "type": "unknown",
+          "visible": true
+        },
+        "logged_on_at": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Logged On At",
+          "type": "unknown",
+          "visible": true
+        },
+        "updated_at": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Last Updated",
+          "type": "unknown",
+          "visible": true
+        }
+      },
+      "sql": "SELECT \n    e.id,\n    e.equipment_type_id,\n    et.name as equipment_type_name,\n    e.location_id,\n    e.active,\n    e.current_user_id,\n    u.username as current_user,\n    e.logged_on_at,\n    e.last_logged_off_at,\n    e.created_at,\n    e.updated_at\nFROM equipment e\nLEFT JOIN equipment_types et ON e.equipment_type_id = et.id\nLEFT JOIN \"user\" u ON e.current_user_id = u.id\nORDER BY e.created_at DESC",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": null,
+    "title": "Equipment List"
+  },
+  "parameters": {
+    "po_number": {
+      "default": "%",
+      "description": "PO Number to optionally filter by",
+      "type": "string"
+    }
+  },
+  "ui": {
+    "modal_min_width": 2000
+  }
+}

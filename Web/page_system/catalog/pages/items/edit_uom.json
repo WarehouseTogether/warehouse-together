@@ -1,0 +1,61 @@
+{
+  "form_structure": [
+    {
+      "disabled": true,
+      "label": "UOM Code",
+      "name": "code",
+      "required": true,
+      "type": "text",
+      "autoPopulateColumn": "code"
+    },
+    {
+      "label": "UOM Name",
+      "name": "name",
+      "required": true,
+      "type": "text",
+      "autoPopulateColumn": "name"
+    },
+    {
+      "label": "Active",
+      "name": "active",
+      "type": "checkbox",
+      "autoPopulateColumn": "active"
+    },
+    {
+      "id": "submit_btn",
+      "label": "Save Changes",
+      "name": "submit_btn",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE uoms SET name = :name, active = :active WHERE code = :code",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit UOM"
+  },
+  "load_sql": "SELECT code, name, active FROM uoms WHERE code = :code",
+  "parameters": {
+    "code": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

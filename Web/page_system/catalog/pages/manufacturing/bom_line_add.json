@@ -1,0 +1,102 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Add BOM Component"
+  },
+  "form_structure": [
+    {
+      "name": "bom_id",
+      "label": "BOM",
+      "type": "hidden",
+      "autoPopulateColumn": "bom_id"
+    },
+    {
+      "name": "expected_version",
+      "label": "Version",
+      "type": "hidden",
+      "autoPopulateColumn": "expected_version"
+    },
+    {
+      "name": "product_id",
+      "label": "Component Product",
+      "type": "autocomplete",
+      "autoPopulateColumn": "product_id",
+      "required": true,
+      "lookup_source": "products",
+      "placeholder": "Search product ID or description\u2026",
+      "autocomplete_show_id": true
+    },
+    {
+      "name": "quantity",
+      "label": "Quantity per BOM batch (base units)",
+      "type": "number",
+      "autoPopulateColumn": "quantity",
+      "required": true
+    },
+    {
+      "type": "button",
+      "name": "add",
+      "id": "add",
+      "button_label": "Add Component",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "request": {
+          "method": "POST",
+          "url": "/api/boms/{bom_id}/lines",
+          "path_mapping": {
+            "bom_id": {
+              "type": "form_field",
+              "value": "bom_id"
+            }
+          },
+          "json_mapping": {
+            "product_id": {
+              "type": "form_field",
+              "value": "product_id"
+            },
+            "quantity": {
+              "type": "form_field",
+              "value": "quantity"
+            },
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            }
+          }
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "bom_lines",
+            "params": {
+              "bom_id": {
+                "type": "form_field",
+                "value": "bom_id"
+              }
+            },
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "load_sql": "SELECT id AS bom_id,version AS expected_version FROM wms.boms WHERE id=:bom_id AND status='DRAFT'",
+  "parameters": {
+    "bom_id": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

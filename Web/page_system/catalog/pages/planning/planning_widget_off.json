@@ -1,0 +1,19 @@
+{
+  "type": "widget",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "widget": {
+    "kind": "table",
+    "sql": "SELECT wms.planning_name(x.user_id) employee,r.description reason,to_char(x.starts_at,'Dy DD Mon HH24:MI') \"from\",to_char(x.ends_at,'Dy DD Mon HH24:MI') until FROM wms.labour_absences x JOIN public.\"user\" u ON u.id=x.user_id AND u.active JOIN wms.reason_codes r ON r.code=x.reason_code\n WHERE x.status='APPROVED' AND x.starts_at<(coalesce(CAST(:day AS date),current_date)+1)::timestamptz AND x.ends_at>coalesce(CAST(:day AS date),current_date)::timestamptz ORDER BY employee",
+    "link": "planning_absences",
+    "refresh": 60
+  },
+  "header": {
+    "title": "Who is off"
+  }
+}

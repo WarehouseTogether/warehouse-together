@@ -1,0 +1,60 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Location ID",
+      "name": "txt_locid",
+      "placeholder": "For example A-01-01",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Location Type",
+      "lookup_source": "location_types",
+      "name": "txt_type",
+      "placeholder": "Start typing to search",
+      "readOnly": false,
+      "required": true,
+      "type": "autocomplete"
+    },
+    {
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        },
+        "sql": "INSERT INTO locations (id, location_type_id) VALUES (:txt_locid, :txt_type)"
+      },
+      "button_label": "Add Location",
+      "defaultValue": "",
+      "id": "action_1745784680512",
+      "label": "",
+      "name": "button_1745784680512",
+      "placeholder": "",
+      "required": false,
+      "type": "button"
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Create One Location"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

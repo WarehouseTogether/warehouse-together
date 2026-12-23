@@ -1,0 +1,105 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Work Order Components"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH available AS (\n SELECT i.product_id,SUM(GREATEST(i.quantity-COALESCE(a.quantity,0),0)) AS available_quantity\n FROM wms.inventory i JOIN wms.work_orders w ON w.location_id=i.location_id AND w.owner_id=i.owner_id\n JOIN wms.condition_codes cc ON cc.code=i.condition_code AND cc.allocatable\n LEFT JOIN (SELECT inventory_id,SUM(quantity) AS quantity FROM wms.allocations WHERE status IN ('ALLOCATED', 'COMMITTED') GROUP BY inventory_id)a ON a.inventory_id=i.id\n WHERE w.id=:order_id AND i.quantity>0 AND (i.expiry_date IS NULL OR i.expiry_date>=CURRENT_DATE) GROUP BY i.product_id\n), used AS (SELECT t.from_product_id AS product_id,-SUM(t.quantity_change) AS consumed_quantity FROM wms.inventory_transaction_log t JOIN wms.work_order_completions c ON c.id=t.completion_id WHERE c.work_order_id=:order_id AND t.change_type='PRODUCTION_CONSUME' GROUP BY t.from_product_id)\nSELECT l.product_id,p.description,l.base_uom_code,w.quantity::numeric*l.quantity/b.output_quantity AS required_quantity,COALESCE(u.consumed_quantity,0) AS consumed_quantity,\nw.quantity::numeric*l.quantity/b.output_quantity-COALESCE(u.consumed_quantity,0) AS remaining_quantity,COALESCE(a.available_quantity,0) AS staged_available_quantity,\nGREATEST(w.quantity::numeric*l.quantity/b.output_quantity-COALESCE(u.consumed_quantity,0)-COALESCE(a.available_quantity,0),0) AS shortage_quantity\nFROM wms.work_orders w JOIN wms.boms b ON b.id=w.bom_id JOIN wms.bom_lines l ON l.bom_id=b.id JOIN wms.products p ON p.id=l.product_id LEFT JOIN available a ON a.product_id=l.product_id LEFT JOIN used u ON u.product_id=l.product_id WHERE w.id=:order_id ORDER BY l.product_id",
+      "columns": {
+        "product_id": {
+          "title": "Product",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 0
+        },
+        "description": {
+          "title": "Description",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "base_uom_code": {
+          "title": "Base Unit",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 2
+        },
+        "required_quantity": {
+          "title": "Required Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 3
+        },
+        "consumed_quantity": {
+          "title": "Consumed Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 4
+        },
+        "remaining_quantity": {
+          "title": "Remaining Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 5
+        },
+        "staged_available_quantity": {
+          "title": "Staged Available Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 6
+        },
+        "shortage_quantity": {
+          "title": "Shortage Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 7
+        }
+      },
+      "buttons": {
+        "inventory": {
+          "title": "View Component Stock",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inventory_by_location",
+            "open_mode": "direct",
+            "parameters": {
+              "Item_ID": {
+                "type": "table_column",
+                "value": "product_id"
+              }
+            }
+          }
+        },
+        "complete": {
+          "title": "Record Completion",
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "work_order_complete",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "url_param",
+                "value": "order_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

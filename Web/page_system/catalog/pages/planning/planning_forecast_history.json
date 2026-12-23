@@ -1,0 +1,85 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Up to",
+      "default": "today",
+      "sort_order": 1
+    },
+    "days": {
+      "type": "integer",
+      "label": "Days",
+      "default": 7,
+      "options": [
+        {
+          "value": 1,
+          "label": "1 day"
+        },
+        {
+          "value": 7,
+          "label": "1 week"
+        },
+        {
+          "value": 28,
+          "label": "4 weeks"
+        }
+      ],
+      "sort_order": 2
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH dates AS (SELECT least(coalesce(CAST(:day AS date),current_date),current_date-1) hi),\n actual AS (SELECT o.creation_date::date d,o.order_type,count(*) n FROM wms.orders o,dates WHERE o.creation_date>=(hi-coalesce(CAST(nullif(CAST(:days AS text),'') AS integer),7)+1)::timestamptz AND o.creation_date<(hi+1)::timestamptz AND o.cancelled_at IS NULL GROUP BY 1,2),\n forecast AS (SELECT f.planning_date d,f.order_type_code order_type,sum(f.expected_orders) n FROM wms.order_forecast f,dates WHERE f.planning_date BETWEEN hi-coalesce(CAST(nullif(CAST(:days AS text),'') AS integer),7)+1 AND hi GROUP BY 1,2)\n SELECT coalesce(a.d,f.d) planning_date,coalesce(t.name,a.order_type,'No order type') order_type,f.n forecast,coalesce(a.n,0) actual,coalesce(a.n,0)-f.n difference,round((coalesce(a.n,0)-f.n)*100.0/nullif(f.n,0)) difference_pct\n FROM actual a FULL JOIN forecast f ON f.d=a.d AND f.order_type=a.order_type LEFT JOIN wms.order_types t ON t.code=coalesce(a.order_type,f.order_type) ORDER BY 1 DESC,2",
+      "columns": {
+        "planning_date": {
+          "type": "date",
+          "visible": true,
+          "title": "Day",
+          "display_type": "date",
+          "sort_order": 1
+        },
+        "order_type": {
+          "type": "text",
+          "visible": true,
+          "title": "Order type",
+          "sort_order": 2
+        },
+        "forecast": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Forecast orders",
+          "display_type": "number",
+          "sort_order": 3
+        },
+        "actual": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Actual orders",
+          "display_type": "number",
+          "sort_order": 4
+        },
+        "difference": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Difference",
+          "display_type": "number",
+          "sort_order": 5
+        },
+        "difference_pct": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Difference %",
+          "display_type": "percentage",
+          "decimal_places": 0,
+          "show_progress_bar": false,
+          "sort_order": 6
+        }
+      },
+      "buttons": {}
+    }
+  },
+  "header": {
+    "title": "Forecast accuracy"
+  }
+}

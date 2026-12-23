@@ -1,0 +1,267 @@
+{
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 2,
+      "xl": 2
+    },
+    "gap": "normal",
+    "label_position": "top"
+  },
+  "form_structure": [
+    {
+      "autoPopulateColumn": "shipment_id_display",
+      "label": "Shipment ID",
+      "name": "shipment_id_display",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "reference",
+      "label": "Reference",
+      "name": "reference",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "shipment_type",
+      "label": "Type",
+      "name": "shipment_type",
+      "options": [
+        {
+          "label": "Order",
+          "value": "ORDER"
+        },
+        {
+          "label": "Transfer",
+          "value": "TRANSFER"
+        },
+        {
+          "label": "Return",
+          "value": "RETURN"
+        }
+      ],
+      "required": false,
+      "type": "select"
+    },
+    {
+      "autoPopulateColumn": "shipment_status",
+      "label": "Status",
+      "name": "shipment_status",
+      "options": [
+        {
+          "label": "Open",
+          "value": "OPEN"
+        },
+        {
+          "label": "Cancelled",
+          "value": "CANCELLED"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "autoPopulateColumn": "journey_id",
+      "label": "Journey",
+      "name": "journey_id",
+      "required": false,
+      "type": "model_select",
+      "lookup_source": "journeys"
+    },
+    {
+      "autoPopulateColumn": "delivery_sequence",
+      "label": "Delivery Sequence",
+      "name": "delivery_sequence",
+      "type": "number"
+    },
+    {
+      "autoPopulateColumn": "consignment_reference",
+      "label": "Consignment Reference",
+      "name": "consignment_reference",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "consignee_name",
+      "label": "Consignee",
+      "name": "consignee_name",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "delivery_address",
+      "label": "Delivery Address",
+      "name": "delivery_address",
+      "type": "textarea",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "autoPopulateColumn": "delivery_window_start",
+      "label": "Delivery Window Start",
+      "name": "delivery_window_start",
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "delivery_window_end",
+      "label": "Delivery Window End",
+      "name": "delivery_window_end",
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "carrier",
+      "label": "Carrier",
+      "name": "carrier",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "service_level",
+      "label": "Service",
+      "name": "service_level",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "tracking_reference",
+      "label": "Tracking Reference",
+      "name": "tracking_reference",
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "notes",
+      "label": "Notes",
+      "name": "notes",
+      "type": "textarea",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      }
+    },
+    {
+      "autoPopulateColumn": "version",
+      "label": "Plan Version",
+      "name": "expected_version",
+      "readOnly": true,
+      "type": "number"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "layout": {
+        "md": {
+          "span": "full"
+        },
+        "xl": {
+          "span": "full"
+        }
+      },
+      "action": {
+        "type": "request",
+        "request": {
+          "json_mapping": {
+            "reference": {
+              "type": "form_field",
+              "value": "reference"
+            },
+            "type": {
+              "type": "form_field",
+              "value": "shipment_type"
+            },
+            "status": {
+              "type": "form_field",
+              "value": "shipment_status"
+            },
+            "journey_id": {
+              "type": "form_field",
+              "value": "journey_id"
+            },
+            "delivery_sequence": {
+              "type": "form_field",
+              "value": "delivery_sequence"
+            },
+            "consignment_reference": {
+              "type": "form_field",
+              "value": "consignment_reference"
+            },
+            "consignee_name": {
+              "type": "form_field",
+              "value": "consignee_name"
+            },
+            "delivery_address": {
+              "type": "form_field",
+              "value": "delivery_address"
+            },
+            "delivery_window_start": {
+              "type": "form_field",
+              "value": "delivery_window_start"
+            },
+            "delivery_window_end": {
+              "type": "form_field",
+              "value": "delivery_window_end"
+            },
+            "carrier": {
+              "type": "form_field",
+              "value": "carrier"
+            },
+            "service_level": {
+              "type": "form_field",
+              "value": "service_level"
+            },
+            "tracking_reference": {
+              "type": "form_field",
+              "value": "tracking_reference"
+            },
+            "notes": {
+              "type": "form_field",
+              "value": "notes"
+            },
+            "expected_version": {
+              "type": "form_field",
+              "value": "expected_version"
+            }
+          },
+          "method": "PATCH",
+          "path_mapping": {
+            "shipment_id": {
+              "type": "url_param",
+              "value": "shipment_id"
+            }
+          },
+          "url": "/api/outbound-shipments/{shipment_id}"
+        },
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Shipment updated"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Shipment plan changes are allowed while the journey is planned or released.",
+    "title": "Edit Shipment"
+  },
+  "load_sql": "SELECT s.id AS shipment_id, s.id AS shipment_id_display, COALESCE(s.reference, '') AS reference, COALESCE(s.type, 'ORDER') AS shipment_type, COALESCE(s.status, 'OPEN') AS shipment_status, COALESCE(s.journey_id, '') AS journey_id, s.delivery_sequence, COALESCE(s.consignment_reference, '') AS consignment_reference, COALESCE(s.consignee_name, '') AS consignee_name, COALESCE(s.delivery_address, '') AS delivery_address, s.delivery_window_start, s.delivery_window_end, COALESCE(s.carrier, '') AS carrier, COALESCE(s.service_level, '') AS service_level, COALESCE(s.tracking_reference, '') AS tracking_reference, COALESCE(s.notes, '') AS notes, s.version FROM outbound_shipments s WHERE s.id = :shipment_id",
+  "parameters": {
+    "shipment_id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "ui": {
+    "modal_min_width": 760
+  }
+}

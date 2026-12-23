@@ -1,0 +1,176 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "New Directed Move Rule"
+  },
+  "parameters": {},
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "maxlength": 200,
+      "placeholder": "findEmptyReserve"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "placeholder": "Find first empty reserve location"
+    },
+    {
+      "name": "subject_type",
+      "label": "Subject Type",
+      "type": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "either",
+          "label": "Either (container or inventory)"
+        },
+        {
+          "value": "container",
+          "label": "Container only"
+        },
+        {
+          "value": "inventory",
+          "label": "Inventory only"
+        }
+      ],
+      "defaultValue": "either"
+    },
+    {
+      "name": "timeout_ms",
+      "label": "Timeout (ms)",
+      "type": "number",
+      "required": true,
+      "min": 100,
+      "max": 10000,
+      "step": 1,
+      "defaultValue": 1500
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "type": "alert",
+      "name": "params_either",
+      "alertType": "info",
+      "visible_when": {
+        "source": "form",
+        "field": "subject_type",
+        "op": "eq",
+        "value": "either"
+      },
+      "text": "SQL parameters: :container_id (e.g. LPN-000123) and :inventory_id (e.g. 987654). The one not being moved is null."
+    },
+    {
+      "type": "alert",
+      "name": "params_container",
+      "alertType": "info",
+      "visible_when": {
+        "source": "form",
+        "field": "subject_type",
+        "op": "eq",
+        "value": "container"
+      },
+      "text": "SQL parameter: :container_id (e.g. LPN-000123)."
+    },
+    {
+      "type": "alert",
+      "name": "params_inventory",
+      "alertType": "info",
+      "visible_when": {
+        "source": "form",
+        "field": "subject_type",
+        "op": "eq",
+        "value": "inventory"
+      },
+      "text": "SQL parameter: :inventory_id (e.g. 987654)."
+    },
+    {
+      "type": "code",
+      "name": "sql_query",
+      "label": "SQL Query",
+      "language": "sql",
+      "rows": 14,
+      "required": true,
+      "placeholder": "SELECT l.id AS location_id FROM wms.locations l WHERE ... ORDER BY ..."
+    },
+    {
+      "type": "alert",
+      "name": "sql_help",
+      "alertType": "info",
+      "text": "SQL should return rows ordered by best choice first, with a location_id column."
+    },
+    {
+      "type": "button",
+      "name": "btn_create",
+      "id": "btn_create",
+      "variant": "primary",
+      "button_label": "Create Rule",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/engine/directed-move/rules",
+          "json_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "subject_type": {
+              "type": "form_field",
+              "value": "subject_type"
+            },
+            "sql_query": {
+              "type": "form_field",
+              "value": "sql_query"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            },
+            "timeout_ms": {
+              "type": "form_field",
+              "value": "timeout_ms"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "message": "Directed move rule created",
+          "navigate": {
+            "page": "admin_directed_move_rule_edit",
+            "open_mode": "direct",
+            "params": {
+              "code": {
+                "type": "action_result",
+                "value": "data.code"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

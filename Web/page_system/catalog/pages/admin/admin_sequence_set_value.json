@@ -1,0 +1,88 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Set Sequence Value"
+  },
+  "parameters": {
+    "code": {
+      "type": "string",
+      "required": true,
+      "description": "Sequence code"
+    }
+  },
+  "load_sql": "SELECT\n  r.code,\n  COALESCE(st.last_value, r.start_value) AS current_value,\n  r.start_value\nFROM engine.sequence_registry r\nLEFT JOIN LATERAL (\n  SELECT ((xpath('/row/last_value/text()', x))[1]::text)::bigint AS last_value,\n         ((xpath('/row/is_called/text()', x))[1]::text)::boolean AS is_called\n  FROM query_to_xml(\n    CASE WHEN to_regclass(format('%I.%I', r.db_schema, r.db_sequence_name)) IS NULL\n      THEN 'SELECT NULL::bigint AS last_value, NULL::boolean AS is_called'\n      ELSE format('SELECT last_value, is_called FROM %I.%I', r.db_schema, r.db_sequence_name)\n    END, false, true, '') AS x\n) st ON TRUE\nWHERE r.code = :code",
+  "form_structure": [
+    {
+      "type": "alert",
+      "name": "warning",
+      "alertType": "warning",
+      "text": "Manually setting sequence values can cause duplicate IDs if not done carefully!"
+    },
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "value",
+      "label": "Value",
+      "type": "number",
+      "required": true,
+      "min": 1,
+      "autoPopulateColumn": "current_value"
+    },
+    {
+      "name": "is_called",
+      "label": "Mark as called",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "type": "button",
+      "name": "btn_set_value",
+      "id": "btn_set_value",
+      "variant": "primary",
+      "button_label": "Set Value",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/sequences/{code}/set",
+          "path_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            }
+          },
+          "json_mapping": {
+            "value": {
+              "type": "form_field",
+              "value": "value"
+            },
+            "is_called": {
+              "type": "form_field",
+              "value": "is_called"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Sequence value set"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

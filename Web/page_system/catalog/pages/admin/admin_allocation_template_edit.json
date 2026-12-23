@@ -1,0 +1,100 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Allocation Template"
+  },
+  "parameters": {
+    "template_id": {
+      "type": "integer",
+      "required": true,
+      "description": "Allocation template ID"
+    }
+  },
+  "load_sql": "SELECT t.id AS template_id, t.code, COALESCE(t.description, '') AS description, t.usage_type, t.is_active\nFROM engine.allocation_templates t\nWHERE t.id = :template_id",
+  "form_structure": [
+    {
+      "name": "template_id",
+      "label": "Template",
+      "type": "hidden",
+      "autoPopulateColumn": "template_id"
+    },
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "autoPopulateColumn": "code",
+      "readOnly": true
+    },
+    {
+      "name": "usage_type",
+      "label": "Usage Type",
+      "type": "text",
+      "required": true,
+      "maxlength": 100,
+      "placeholder": "PICK",
+      "autoPopulateColumn": "usage_type"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "placeholder": "Full pallet first, then pickface top-up",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "name": "is_active",
+      "label": "Template is active",
+      "type": "checkbox",
+      "autoPopulateColumn": "is_active"
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Save Changes",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "PATCH",
+          "url": "/api/engine/allocation-templates/{template_id}",
+          "path_mapping": {
+            "template_id": {
+              "type": "form_field",
+              "value": "template_id"
+            }
+          },
+          "json_mapping": {
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "usage_type": {
+              "type": "form_field",
+              "value": "usage_type"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "page",
+          "message": "Allocation template saved"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

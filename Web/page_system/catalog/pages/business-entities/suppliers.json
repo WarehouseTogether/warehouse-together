@@ -1,0 +1,138 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_supplier": {
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_supplier",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Supplier"
+        },
+        "btn_edit_supplier": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_supplier",
+            "open_mode": "modal",
+            "parameters": {
+              "client_id": {
+                "type": "table_column",
+                "value": "client_id"
+              },
+              "supplier_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        },
+        "btn_inactivate_supplier": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Make this supplier inactive? Existing purchase orders keep it, but it can no longer be chosen.",
+            "on_success": {
+              "refresh": "table",
+              "message": "Supplier marked inactive"
+            },
+            "sql": "UPDATE wms.suppliers SET active = false WHERE client_id = :client_id AND id = :id"
+          },
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-close-circle",
+          "sort_order": 3,
+          "title": "Make Inactive",
+          "disabled_when": {
+            "source": "row",
+            "field": "active",
+            "op": "eq",
+            "value": false
+          },
+          "disabled_reason": "Already inactive."
+        },
+        "btn_delete_supplier": {
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this supplier? This is only allowed when no inbound order uses it.",
+            "on_success": {
+              "refresh": "table",
+              "message": "Supplier deleted"
+            },
+            "sql": "DO $$\nBEGIN\n  IF EXISTS (SELECT 1 FROM wms.inbound_orders io JOIN wms.owners o ON o.id = io.owner_id WHERE o.client_id = :client_id AND io.supplier = :id) THEN\n    RAISE EXCEPTION 'Supplier % is used by inbound orders. Make it inactive instead.', :id;\n  END IF;\n  DELETE FROM wms.suppliers WHERE client_id = :client_id AND id = :id;\nEND $$"
+          },
+          "colour": "#dc2626",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 4,
+          "title": "Delete"
+        },
+        "import_file": {
+          "title": "Import",
+          "sort_order": 5,
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "data_import_new",
+            "open_mode": "direct",
+            "parameters": {
+              "source": {
+                "type": "string",
+                "value": "suppliers"
+              }
+            }
+          }
+        }
+      },
+      "columns": {
+        "client_id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Client ID",
+          "type": "text",
+          "visible": false
+        },
+        "client_name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "id": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Supplier ID",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Supplier",
+          "type": "text",
+          "visible": true
+        },
+        "active": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        }
+      },
+      "sql": "SELECT s.client_id, c.name AS client_name, s.id, s.name, s.active FROM wms.suppliers s JOIN wms.clients c ON c.id = s.client_id ORDER BY c.name, s.name, s.id"
+    }
+  },
+  "header": {
+    "title": "Suppliers"
+  },
+  "parameters": {},
+  "type": "Table"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "widget",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today"
+    }
+  },
+  "widget": {
+    "kind": "table",
+    "sql": "SELECT to_char(day,'Dy DD Mon') \"day\",employee,issue,detail FROM wms.planning_rota_checks(coalesce(CAST(:day AS date),current_date),coalesce(CAST(:day AS date),current_date)+6) WHERE severity<>'info' ORDER BY CASE severity WHEN 'danger' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END,planning_rota_checks.day,employee LIMIT 8",
+    "link": "planning_rota_checks",
+    "refresh": 60
+  },
+  "header": {
+    "title": "Rota problems to fix"
+  }
+}

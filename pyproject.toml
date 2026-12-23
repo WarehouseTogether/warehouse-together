@@ -1,0 +1,45 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = [
+    "Web/alembic/versions",
+    "Web/static",
+]
+
+[tool.ruff.lint]
+# Start with correctness checks that can be enforced across the whole legacy
+# codebase. Newer, actively maintained areas receive the broader rule set in CI.
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy compatibility helpers receive these objects from their host module.
+"Handset_Server/Handset/functions.py" = ["F821"]
+
+[tool.ruff.format]
+docstring-code-format = true
+indent-style = "space"
+line-ending = "lf"
+quote-style = "preserve"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = [
+    "tests",
+]
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers",
+    "--import-mode=importlib",
+]
+python_files = ["test_*.py"]
+pythonpath = [
+    ".",
+    "Handset_Server",
+]
+norecursedirs = [
+    ".git",
+    ".venv",
+    "node_modules",
+    "Web/static",
+]

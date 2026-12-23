@@ -1,0 +1,107 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "location_lock_id",
+      "defaultValue": "",
+      "label": "Location Lock ID",
+      "name": "txt_location_lock_id",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "reason_description",
+      "defaultValue": "",
+      "label": "Reason",
+      "name": "txt_reason",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "location_lock_comment",
+      "defaultValue": "",
+      "label": "Comment",
+      "name": "txt_comment",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "in_lock",
+      "label": "IN lock",
+      "name": "in_lock",
+      "readOnly": true,
+      "type": "checkbox",
+      "defaultValue": false
+    },
+    {
+      "autoPopulateColumn": "out_lock",
+      "label": "OUT lock",
+      "name": "out_lock",
+      "readOnly": true,
+      "type": "checkbox",
+      "defaultValue": false
+    },
+    {
+      "autoPopulateColumn": "location_count",
+      "defaultValue": "",
+      "label": "Locked locations",
+      "name": "txt_count",
+      "readOnly": true,
+      "required": false,
+      "type": "text"
+    },
+    {
+      "button_label": "Release Location Lock",
+      "id": "action_release",
+      "name": "button_release",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "SELECT CAST(:location_lock_id AS BIGINT) AS location_lock_id",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "location_locks",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "json_mapping": {
+            "location_lock_id": {
+              "type": "action_result",
+              "value": "location_lock_id"
+            }
+          },
+          "method": "POST",
+          "url": "/api/location-locks/release"
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": "Releasing this location lock unlocks every location in the group. Confirm below to continue.",
+    "title": "Release Location Lock"
+  },
+  "load_sql": "SELECT\n    lk.id::text AS location_lock_id,\n    lk.reason_code,\n    COALESCE(rc.description, '') AS reason_description,\n    lk.comment::text AS location_lock_comment,\n    lk.in_lock,\n    lk.out_lock,\n    (SELECT COUNT(*)::int FROM locations l WHERE l.location_lock_id = lk.id) AS location_count\nFROM location_locks lk\nLEFT JOIN reason_codes rc ON rc.code = lk.reason_code\nWHERE lk.id = CAST(:location_lock_id AS BIGINT)\n  AND lk.status = 'ACTIVE'",
+  "parameters": {
+    "location_lock_id": {
+      "description": "Location lock to release",
+      "type": "integer"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

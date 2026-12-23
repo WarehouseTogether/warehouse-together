@@ -1,0 +1,95 @@
+{
+  "type": "Table",
+  "parameters": {
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 1
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT u.id,wms.planning_name(u.id) employee,t.name team,u.contracted_weekly_hours,(SELECT p.name FROM wms.user_shift_patterns a JOIN wms.labour_shift_patterns p ON p.code=a.pattern_code WHERE a.user_id=u.id AND current_date BETWEEN a.effective_from AND coalesce(a.effective_until,current_date)) shift_pattern FROM public.\"user\" u LEFT JOIN wms.labour_teams t ON t.id=u.team_id WHERE u.active AND (coalesce(:team,'')='' OR u.team_id=:team) ORDER BY u.team_id IS NULL,employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 2
+        },
+        "team": {
+          "type": "text",
+          "visible": true,
+          "title": "Team",
+          "sort_order": 3
+        },
+        "contracted_weekly_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Contracted weekly hours",
+          "display_type": "number",
+          "sort_order": 4
+        },
+        "shift_pattern": {
+          "title": "Current shift pattern",
+          "type": "text",
+          "visible": true,
+          "sort_order": 6
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "link": {
+            "link_page": "planning_employees_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        },
+        "agency": {
+          "title": "Add agency worker",
+          "link": {
+            "link_page": "planning_agency_new",
+            "open_mode": "modal",
+            "parameters": {}
+          },
+          "display_mode": "ALWAYS",
+          "sort_order": 2
+        },
+        "assign_pattern": {
+          "title": "Assign shift pattern",
+          "link": {
+            "link_page": "planning_rotation_new",
+            "open_mode": "modal",
+            "parameters": {
+              "employee": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 5
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Employees"
+  }
+}

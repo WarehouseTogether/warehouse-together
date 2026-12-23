@@ -1,0 +1,104 @@
+{
+  "type": "Table",
+  "parameters": {
+    "day": {
+      "type": "date",
+      "label": "Week of",
+      "default": "today",
+      "sort_order": 1
+    },
+    "team": {
+      "type": "string",
+      "label": "Team",
+      "lookup_source": "planning_teams",
+      "default": "",
+      "sort_order": 2
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH bounds AS (SELECT date_trunc('week',coalesce(CAST(:day AS date),current_date)::timestamp)::date lo),\n available AS (SELECT s.user_id,sum(extract(epoch FROM upper(r)-lower(r))/3600) productive FROM bounds JOIN wms.labour_shifts s ON s.status<>'CANCELLED' AND s.starts_at>=lo::timestamptz AND s.starts_at<(lo+7)::timestamptz\n  CROSS JOIN LATERAL unnest(tstzmultirange(tstzrange(s.starts_at,s.ends_at))\n   -coalesce((SELECT range_agg(tstzrange(a.starts_at,a.ends_at)) FROM wms.labour_absences a WHERE a.user_id=s.user_id AND a.status='APPROVED' AND a.starts_at<s.ends_at AND a.ends_at>s.starts_at),'{}')\n   -coalesce((SELECT range_agg(tstzrange(b.starts_at,b.ends_at)) FROM wms.labour_shift_blocks b WHERE b.shift_id=s.id AND b.kind<>'ACTIVITY'),'{}')) r GROUP BY s.user_id),\n roster AS (SELECT user_id,sum(extract(epoch FROM ends_at-starts_at)/3600) scheduled FROM wms.labour_shifts,bounds WHERE starts_at>=lo::timestamptz AND starts_at<(lo+7)::timestamptz AND status<>'CANCELLED' GROUP BY user_id),\n unpaid AS (SELECT user_id,sum(extract(epoch FROM b.ends_at-b.starts_at)/3600) hours FROM wms.labour_shift_blocks b JOIN wms.labour_shifts s ON s.id=b.shift_id CROSS JOIN bounds WHERE b.kind='UNPAID_BREAK' AND s.status<>'CANCELLED' AND s.starts_at>=lo::timestamptz AND s.starts_at<(lo+7)::timestamptz GROUP BY user_id)\n SELECT u.id,wms.planning_name(u.id) employee,t.name team,u.contracted_weekly_hours,round(coalesce(scheduled,0),2) rostered_hours,round(coalesce(scheduled,0)-coalesce(hours,0),2) paid_scheduled_hours,\n round(coalesce(scheduled,0)-coalesce(hours,0)-u.contracted_weekly_hours,2) difference,round(coalesce(productive,0),2) productive_hours,lo monday\n FROM public.\"user\" u CROSS JOIN bounds LEFT JOIN wms.labour_teams t ON t.id=u.team_id LEFT JOIN roster r ON r.user_id=u.id LEFT JOIN unpaid b ON b.user_id=u.id LEFT JOIN available a ON a.user_id=u.id\n WHERE u.active AND (u.team_id IS NOT NULL OR r.user_id IS NOT NULL) AND (coalesce(:team,'')='' OR u.team_id=:team) ORDER BY employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 2
+        },
+        "team": {
+          "type": "text",
+          "visible": true,
+          "title": "Team",
+          "sort_order": 3
+        },
+        "contracted_weekly_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Contracted hours",
+          "display_type": "number",
+          "sort_order": 4
+        },
+        "rostered_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Rostered hours",
+          "display_type": "number",
+          "sort_order": 5
+        },
+        "paid_scheduled_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Paid hours",
+          "display_type": "number",
+          "sort_order": 6
+        },
+        "difference": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Difference to contract",
+          "display_type": "number",
+          "sort_order": 7
+        },
+        "productive_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Working hours after breaks and leave",
+          "display_type": "number",
+          "sort_order": 8
+        },
+        "monday": {
+          "type": "text",
+          "visible": false,
+          "title": "Monday",
+          "sort_order": 9
+        }
+      },
+      "buttons": {
+        "rota": {
+          "title": "Show rota",
+          "link": {
+            "link_page": "planning_rota",
+            "open_mode": "direct",
+            "parameters": {
+              "date": {
+                "type": "table_column",
+                "value": "monday"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Weekly hours"
+  }
+}

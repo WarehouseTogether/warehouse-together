@@ -1,0 +1,61 @@
+{
+  "name": "wms-neo-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "lint": "eslint .",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "test": "vitest run ../tests/frontend --root .. --config gui/vitest.config.ts",
+    "test:watch": "vitest ../tests/frontend --root .. --config gui/vitest.config.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+    "build": "vite build",
+    "build:check": "vite build --outDir ../output/build-check/neo",
+    "preview": "vite preview"
+  },
+  "engines": {
+    "node": "20.19.x",
+    "npm": "10.x"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@tanstack/react-table": "^8.20.5",
+    "framer-motion": "^11.0.0",
+    "jsbarcode": "^3.12.1",
+    "lucide-react": "^0.471.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-markdown": "^10.1.0",
+    "reactflow": "^11.11.4",
+    "socket.io-client": "^4.8.1",
+    "three": "^0.180.0",
+    "vite-tsconfig-paths": "^6.0.5",
+    "zpl-renderer-js": "^3.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@types/three": "^0.180.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "eslint-plugin-react-refresh": "^0.4.0",
+    "globals": "^15.0.0",
+    "jsdom": "^29.1.1",
+    "postcss": "^8.5.23",
+    "prettier": "^3.0.0",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.0.0",
+    "vite": "^6.4.2",
+    "vitest": "^4.1.12"
+  }
+}

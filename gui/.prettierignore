@@ -1,0 +1,7 @@
+/.source/
+content/
+dist/
+logs/
+node_modules/
+package-lock.json
+../Web/static/neo/

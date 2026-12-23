@@ -1,0 +1,151 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_service": {
+          "color": "primary",
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_carrier_service",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Service"
+        },
+        "btn_delete_service": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 3,
+          "title": "Delete",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.orders WHERE carrier_service_id = :id) THEN RAISE EXCEPTION 'Carrier service % is used by orders and cannot be deleted.', :id; END IF; DELETE FROM wms.carrier_services WHERE id = :id; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this carrier service? This is only allowed when no orders use it.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "btn_edit_service": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_carrier_service",
+            "open_mode": "modal",
+            "parameters": {
+              "service_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "carrier_account_id": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Account ID",
+          "type": "number",
+          "visible": false
+        },
+        "carrier_account_name": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Account",
+          "type": "text",
+          "visible": true
+        },
+        "carrier_code": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Carrier Code",
+          "type": "text",
+          "visible": false
+        },
+        "carrier_name": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Carrier",
+          "type": "text",
+          "visible": true
+        },
+        "carrier_service_code": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Carrier Service Code",
+          "type": "text",
+          "visible": true
+        },
+        "client_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Client ID",
+          "type": "text",
+          "visible": false
+        },
+        "client_name": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Client",
+          "type": "text",
+          "visible": true
+        },
+        "code": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Service Code",
+          "type": "text",
+          "visible": true
+        },
+        "config": {
+          "link": "",
+          "sort_order": 12,
+          "title": "Config",
+          "type": "text",
+          "visible": false
+        },
+        "id": {
+          "link": "",
+          "sort_order": 1,
+          "title": "ID",
+          "type": "number",
+          "visible": false
+        },
+        "name": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Service",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT cs.id, cs.client_id, cl.name AS client_name, cs.carrier_account_id, ca.name AS carrier_account_name, ca.carrier_code, c.name AS carrier_name, cs.code, cs.name, cs.carrier_service_code, cs.active, cs.config::text AS config FROM wms.carrier_services cs JOIN wms.clients cl ON cl.id = cs.client_id JOIN wms.carrier_accounts ca ON ca.id = cs.carrier_account_id JOIN wms.carriers c ON c.code = ca.carrier_code WHERE (:carrier_account_id IS NULL OR cs.carrier_account_id = :carrier_account_id) ORDER BY cl.name, ca.name, cs.name"
+    }
+  },
+  "header": {
+    "title": "Carrier Services"
+  },
+  "parameters": {
+    "carrier_account_id": {
+      "default": null,
+      "required": false,
+      "type": "integer"
+    }
+  },
+  "type": "Table"
+}

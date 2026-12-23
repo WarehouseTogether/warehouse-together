@@ -1,0 +1,52 @@
+{
+  "header": {
+    "header_text": "Add one or more expected products to the selected return without leaving the page.",
+    "title": "Return Lines Workbench"
+  },
+  "parameters": {
+    "return_id": {
+      "default": "",
+      "description": "Return to manage",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "workbench",
+  "workbench": {
+    "form": {
+      "page": "add_return_line",
+      "parameters": {
+        "return_id": {
+          "type": "url_param",
+          "value": "return_id"
+        }
+      },
+      "title": "Add a Return Line"
+    },
+    "layout": {
+      "desktop": "rows",
+      "form_content_width": "full",
+      "form_width": "medium",
+      "section_style": "flat",
+      "show_section_headers": false
+    },
+    "table": {
+      "page": "return_lines",
+      "parameters": {
+        "return_id": {
+          "type": "url_param",
+          "value": "return_id"
+        }
+      },
+      "show_actions": false,
+      "title": "Expected Products"
+    },
+    "validation": {
+      "child": "form",
+      "field": "txt_return_id",
+      "matches_parent_parameter": "return_id",
+      "message": "Return was not found or can no longer be changed.",
+      "source": "form_load"
+    }
+  }
+}

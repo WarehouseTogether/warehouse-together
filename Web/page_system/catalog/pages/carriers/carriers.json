@@ -1,0 +1,89 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "btn_add_carrier": {
+          "color": "primary",
+          "display_mode": "ALWAYS",
+          "icon": "mdi-plus",
+          "link": {
+            "link_page": "add_carrier",
+            "open_mode": "modal"
+          },
+          "sort_order": 1,
+          "title": "Add Carrier"
+        },
+        "btn_delete_carrier": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 3,
+          "title": "Delete",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.carrier_accounts WHERE carrier_code = :code) THEN RAISE EXCEPTION 'Carrier % is used by carrier accounts and cannot be deleted.', :code; END IF; DELETE FROM wms.carriers WHERE code = :code; END $$",
+            "selection": "single",
+            "input": {},
+            "confirm": "Delete this carrier? This is only allowed when no carrier accounts use it.",
+            "on_success": {
+              "refresh": "none"
+            }
+          }
+        },
+        "btn_edit_carrier": {
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-pencil",
+          "link": {
+            "link_page": "edit_carrier",
+            "open_mode": "modal",
+            "parameters": {
+              "code": {
+                "type": "table_column",
+                "value": "code"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Edit"
+        }
+      },
+      "columns": {
+        "active": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "adapter_key": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Adapter Key",
+          "type": "text",
+          "visible": true
+        },
+        "code": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Carrier Code",
+          "type": "text",
+          "visible": true
+        },
+        "name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Carrier",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "sql": "SELECT code, name, adapter_key, active FROM wms.carriers ORDER BY name, code"
+    }
+  },
+  "header": {
+    "title": "Carriers"
+  },
+  "parameters": {},
+  "type": "Table"
+}

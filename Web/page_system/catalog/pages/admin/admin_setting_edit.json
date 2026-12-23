@@ -1,0 +1,77 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Edit Setting"
+  },
+  "parameters": {
+    "setting_key": {
+      "type": "string",
+      "required": true,
+      "description": "Setting"
+    }
+  },
+  "load_sql": "SELECT key, value, description FROM engine.global_settings WHERE key = :setting_key",
+  "form_structure": [
+    {
+      "type": "text",
+      "name": "key",
+      "label": "Key",
+      "autoPopulateColumn": "key",
+      "readOnly": true
+    },
+    {
+      "type": "textarea",
+      "name": "value",
+      "label": "Value",
+      "autoPopulateColumn": "value"
+    },
+    {
+      "type": "text",
+      "name": "description",
+      "label": "Description",
+      "autoPopulateColumn": "description"
+    },
+    {
+      "button_label": "Update",
+      "id": "btn_save_setting",
+      "name": "btn_save_setting",
+      "type": "button",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/gui/admin/settings",
+          "json_mapping": {
+            "key": {
+              "type": "form_field",
+              "value": "key"
+            },
+            "value": {
+              "type": "form_field",
+              "value": "value"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Setting saved"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

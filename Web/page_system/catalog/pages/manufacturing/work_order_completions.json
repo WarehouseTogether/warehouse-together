@@ -1,0 +1,91 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Work Order Completions"
+  },
+  "parameters": {
+    "order_id": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT id,work_order_id,quantity,output_receipt_id,completed_at,completed_by FROM wms.work_order_completions WHERE work_order_id=:order_id ORDER BY id DESC",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 0
+        },
+        "work_order_id": {
+          "title": "Work Order",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 1
+        },
+        "quantity": {
+          "title": "Quantity",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 2
+        },
+        "output_receipt_id": {
+          "title": "Output Receipt",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 3
+        },
+        "completed_at": {
+          "title": "Completed At",
+          "link": "",
+          "visible": true,
+          "type": "timestamptz",
+          "sort_order": 4
+        },
+        "completed_by": {
+          "title": "Completed By",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 5
+        }
+      },
+      "buttons": {
+        "transactions": {
+          "title": "Stock Transactions",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "work_order_completion_transactions",
+            "open_mode": "direct",
+            "parameters": {
+              "completion_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          }
+        },
+        "order": {
+          "title": "Work Order Details",
+          "display_mode": "LINE_UNSELECTED",
+          "link": {
+            "link_page": "work_order_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "order_id": {
+                "type": "url_param",
+                "value": "order_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

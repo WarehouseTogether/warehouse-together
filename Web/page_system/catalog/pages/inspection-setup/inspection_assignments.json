@@ -1,0 +1,69 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Product inspection overrides",
+    "header_text": "An override applies to one product and inspection type. Clear it to restore the type default."
+  },
+  "parameters": {},
+  "elements": {
+    "table": {
+      "type": "sql-table",
+      "sql": "SELECT a.product_id,p.description,a.inspection_type_id,a.inspection_profile_id FROM wms.product_inspection_profiles a JOIN wms.products p ON p.id=a.product_id ORDER BY a.product_id,a.inspection_type_id",
+      "columns": {
+        "product_id": {
+          "title": "Product",
+          "type": "text",
+          "visible": true,
+          "sort_order": 1
+        },
+        "description": {
+          "title": "Description",
+          "type": "text",
+          "visible": true,
+          "sort_order": 2
+        },
+        "inspection_type_id": {
+          "title": "Inspection type",
+          "type": "text",
+          "visible": true,
+          "sort_order": 3
+        },
+        "inspection_profile_id": {
+          "title": "Override profile",
+          "type": "text",
+          "visible": true,
+          "sort_order": 4
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add override",
+          "display_mode": "ALWAYS",
+          "link": {
+            "link_page": "inspection_assignment_edit",
+            "open_mode": "direct",
+            "parameters": {}
+          }
+        },
+        "edit": {
+          "title": "Edit / clear override",
+          "display_mode": "LINE_SELECTED",
+          "link": {
+            "link_page": "inspection_assignment_edit",
+            "open_mode": "direct",
+            "parameters": {
+              "product_id": {
+                "type": "table_column",
+                "value": "product_id"
+              },
+              "type_id": {
+                "type": "table_column",
+                "value": "inspection_type_id"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

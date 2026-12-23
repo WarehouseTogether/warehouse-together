@@ -1,0 +1,41 @@
+{
+  "form_structure": [],
+  "header": {
+    "title": "Journey Loading Worksheet"
+  },
+  "parameters": {
+    "journey_id": {
+      "description": "Journey ID",
+      "required": true,
+      "type": "string"
+    }
+  },
+  "report": {
+    "datasets": {
+      "Journey": {
+        "mode": "one",
+        "sql": "WITH planned AS (SELECT COUNT(c.id) AS planned_count FROM outbound_shipments s JOIN containers c ON c.planned_outbound_shipment_id = s.id AND c.parent_container_id IS NULL WHERE s.journey_id = :journey_id), loaded AS (SELECT COUNT(DISTINCT COALESCE(l.root_container_id_snapshot, l.source_container_id_snapshot)) AS loaded_count FROM outbound_shipments s JOIN outbound_shipment_lines l ON l.outbound_shipment_id = s.id AND l.status IN ('OPEN', 'SHIPPED') WHERE s.journey_id = :journey_id) SELECT j.id, j.reference, j.status, j.planned_departure, CURRENT_TIMESTAMP AS printed_at, COALESCE(j.carrier, '') AS carrier, COALESCE(j.vehicle_reference, '') AS vehicle_reference, COALESCE(j.trailer_reference, '') AS trailer_reference, COALESCE(j.dock_location_id, '') AS dock_location_id, j.dock_assignment_status, j.version, COALESCE(p.planned_count, 0) AS planned_container_count, COALESCE(l.loaded_count, 0) AS loaded_container_count, GREATEST(COALESCE(p.planned_count, 0) - COALESCE(l.loaded_count, 0), 0) AS missing_container_count FROM journeys j CROSS JOIN planned p CROSS JOIN loaded l WHERE j.id = :journey_id"
+      },
+      "Load_Lines": {
+        "mode": "many",
+        "sql": "WITH loaded AS (SELECT outbound_shipment_id, COALESCE(root_container_id_snapshot, source_container_id_snapshot) AS root_container_id FROM outbound_shipment_lines WHERE status IN ('OPEN', 'SHIPPED') GROUP BY outbound_shipment_id, COALESCE(root_container_id_snapshot, source_container_id_snapshot)) SELECT s.delivery_sequence, s.reference AS shipment_reference, COALESCE(s.consignment_reference, '') AS consignment_reference, COALESCE(s.consignee_name, '') AS consignee_name, COALESCE(s.delivery_address, '') AS delivery_address, COALESCE(c.id, '') AS container_id, COALESCE(loc.location_id, '') AS location_id, CASE WHEN l.root_container_id IS NOT NULL THEN 'LOADED' WHEN c.id IS NULL THEN 'NO CONTAINERS' ELSE 'TO LOAD' END AS load_status FROM outbound_shipments s LEFT JOIN containers c ON c.planned_outbound_shipment_id = s.id AND c.parent_container_id IS NULL LEFT JOIN loaded l ON l.outbound_shipment_id = s.id AND l.root_container_id = c.id LEFT JOIN LATERAL (WITH RECURSIVE hierarchy(id) AS (SELECT c.id UNION ALL SELECT child.id FROM containers child JOIN hierarchy h ON child.parent_container_id = h.id) SELECT CASE WHEN COUNT(DISTINCT i.location_id) = 1 THEN MIN(i.location_id) WHEN COUNT(DISTINCT i.location_id) > 1 THEN 'MULTIPLE' ELSE '' END AS location_id FROM hierarchy h LEFT JOIN inventory i ON i.container_id = h.id) loc ON TRUE WHERE s.journey_id = :journey_id ORDER BY s.delivery_sequence DESC NULLS LAST, s.reference, c.id"
+      },
+      "Preparation_Exceptions": {
+        "mode": "many",
+        "sql": "SELECT s.delivery_sequence, s.reference AS shipment_reference, COALESCE(s.consignment_reference, '') AS consignment_reference, 'No assigned root containers are ready for loading' AS exception FROM outbound_shipments s WHERE s.journey_id = :journey_id AND NOT EXISTS (SELECT 1 FROM containers c WHERE c.planned_outbound_shipment_id = s.id AND c.parent_container_id IS NULL) AND NOT EXISTS (SELECT 1 FROM outbound_shipment_lines l WHERE l.outbound_shipment_id = s.id AND l.status IN ('OPEN', 'SHIPPED')) ORDER BY s.delivery_sequence DESC NULLS LAST, s.reference"
+      }
+    },
+    "styles_css": "",
+    "template_html": "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<style>\n@page { size: A4; margin: 14mm; }\n* { box-sizing: border-box; }\nbody { font-family: Arial, sans-serif; color: #111827; font-size: 9pt; margin: 0; }\n.header { display: grid; grid-template-columns: 1fr 52mm; gap: 12mm; align-items: start; border-bottom: 2px solid #111827; padding-bottom: 8mm; margin-bottom: 7mm; }\nh1 { margin: 0 0 3mm; font-size: 22pt; }\n.meta { display: grid; grid-template-columns: 34mm 1fr; row-gap: 1.5mm; }\n.label { font-weight: bold; }\n.barcode svg { width: 100%; height: auto; }\n.notice { padding: 3mm; margin: 0 0 5mm; background: #f3f4f6; border-left: 4px solid #374151; }\ntable { width: 100%; border-collapse: collapse; table-layout: fixed; }\nth { background: #e5e7eb; font-size: 8pt; text-align: left; }\nth, td { border: 1px solid #9ca3af; padding: 2.3mm; vertical-align: top; overflow-wrap: anywhere; }\ntr { break-inside: avoid; }\n.seq { width: 9%; text-align: center; } .shipment { width: 16%; } .consignment { width: 14%; } .container { width: 16%; } .location { width: 14%; } .status { width: 11%; } .check { width: 8%; }\n.group-start td { border-top: 2px solid #111827; }\n.footer { margin-top: 6mm; border-top: 1px solid #9ca3af; padding-top: 3mm; color: #4b5563; font-size: 8pt; }\n</style>\n</head>\n<body>\n{% if data.Journey %}\n<div class=\"header\">\n  <div>\n    <h1>Journey Loading Worksheet</h1>\n    <div class=\"meta\">\n      <span class=\"label\">Journey</span><span>{{ data.Journey.reference }}</span>\n      <span class=\"label\">Departure</span><span>{{ data.Journey.planned_departure or '' }}</span>\n      <span class=\"label\">Carrier</span><span>{{ data.Journey.carrier }}</span>\n      <span class=\"label\">Vehicle / Trailer</span><span>{{ data.Journey.vehicle_reference }}{% if data.Journey.trailer_reference %} / {{ data.Journey.trailer_reference }}{% endif %}</span>\n      <span class=\"label\">Dock</span><span>{{ data.Journey.dock_location_id }} ({{ data.Journey.dock_assignment_status }})</span>\n      <span class=\"label\">Plan Version</span><span>{{ data.Journey.version }}</span>\n      <span class=\"label\">Printed At</span><span>{{ data.Journey.printed_at }}</span>\n    </div>\n  </div>\n  <div class=\"barcode\">{{ barcode_svg(data.Journey.reference) }}</div>\n</div>\n<div class=\"notice\"><strong>Load in the order printed:</strong> highest delivery sequence first. Scan the journey barcode to start the handset process, then scan each root container.</div>\n<table>\n<thead><tr><th class=\"seq\">Delivery Seq.</th><th class=\"shipment\">Shipment / Drop</th><th class=\"consignment\">Consignment</th><th>Consignee</th><th class=\"container\">Container</th><th class=\"location\">Location</th><th class=\"status\">Status</th><th class=\"check\">Loaded</th></tr></thead>\n<tbody>\n{% set ns = namespace(last_sequence=none) %}\n{% for line in data.Load_Lines %}\n<tr{% if ns.last_sequence != line.delivery_sequence %} class=\"group-start\"{% endif %}>\n<td class=\"seq\">{{ line.delivery_sequence or '' }}</td><td>{{ line.shipment_reference }}</td><td>{{ line.consignment_reference }}</td><td>{{ line.consignee_name }}</td><td>{{ line.container_id }}</td><td>{{ line.location_id }}</td><td>{{ line.load_status }}</td><td></td>\n</tr>\n{% set ns.last_sequence = line.delivery_sequence %}\n{% endfor %}\n</tbody>\n</table>\n{% if data.Preparation_Exceptions %}\n<h2>Preparation Exceptions</h2>\n<table>\n<thead><tr><th class=\"seq\">Delivery Seq.</th><th class=\"shipment\">Shipment / Drop</th><th class=\"consignment\">Consignment</th><th>Exception</th></tr></thead>\n<tbody>\n{% for item in data.Preparation_Exceptions %}\n<tr><td class=\"seq\">{{ item.delivery_sequence or '' }}</td><td>{{ item.shipment_reference }}</td><td>{{ item.consignment_reference }}</td><td>{{ item.exception }}</td></tr>\n{% endfor %}\n</tbody>\n</table>\n{% endif %}\n<div class=\"footer\">Planned: {{ data.Journey.planned_container_count }} &nbsp; Loaded at print time: {{ data.Journey.loaded_container_count }} &nbsp; Missing: {{ data.Journey.missing_container_count }} &nbsp; Printed plan version: {{ data.Journey.version }}</div>\n{% else %}<p>Journey not found.</p>{% endif %}\n</body>\n</html>"
+  },
+  "type": "report",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

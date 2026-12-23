@@ -1,0 +1,62 @@
+{
+  "folder_id": 1,
+  "form_structure": [
+    {
+      "label": "PO ID",
+      "name": "txt_poid",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "name": "location_id",
+      "label": "Receiving Location",
+      "type": "autocomplete",
+      "lookup_source": "locations",
+      "defaultValue": "INB",
+      "required": true
+    },
+    {
+      "button_label": "Receive All",
+      "id": "receive",
+      "type": "button",
+      "action": {
+        "type": "operation",
+        "selection": "none",
+        "input": {
+          "purchase_order_id": {
+            "type": "form_field",
+            "value": "txt_poid"
+          },
+          "location_id": {
+            "type": "form_field",
+            "value": "location_id"
+          }
+        },
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "purchase_orders",
+            "params": {},
+            "open_mode": "direct"
+          }
+        },
+        "operation": "receiving.receive_purchase_order"
+      }
+    }
+  ],
+  "header": {
+    "title": "Receive All Purchase Order",
+    "header_text": "Receive the remaining quantity on every open PO line into the selected location. Products requiring lot or expiry details must be received individually."
+  },
+  "name": "receive_all_po",
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

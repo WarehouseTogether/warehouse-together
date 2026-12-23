@@ -1,0 +1,242 @@
+{
+  "edges": [
+    {
+      "id": "receive-po-to-receipts",
+      "from": "receive-purchase-order",
+      "to": "receipts",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "receive-delivery-to-receipts",
+      "from": "receive-delivery",
+      "to": "receipts",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "receive-asn-to-receipts",
+      "from": "receive-asn",
+      "to": "receipts",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "blind-receive-to-receipts",
+      "from": "blind-receive",
+      "to": "receipts",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "receipts-to-putaway-queue",
+      "from": "receipts",
+      "to": "putaway-queue",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "putaway-queue-to-move-lp",
+      "from": "putaway-queue",
+      "to": "move-lp",
+      "type": "smoothstep",
+      "animated": false
+    },
+    {
+      "id": "edge-inbound-shipments-source-right-goods-in-diary-target-left-1787649668220",
+      "from": "inbound-shipments",
+      "to": "goods-in-diary",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "type": "bezier"
+    },
+    {
+      "id": "edge-purchase-orders-source-bottom-inbound-shipments-source-top-1787649674400",
+      "from": "purchase-orders",
+      "to": "inbound-shipments",
+      "source_handle": "source-bottom",
+      "target_handle": "source-top",
+      "type": "bezier"
+    },
+    {
+      "id": "edge-inbound-shipments-source-bottom-inbound-asns-source-top-1787649680000",
+      "from": "inbound-shipments",
+      "to": "inbound-asns",
+      "source_handle": "source-bottom",
+      "target_handle": "source-top",
+      "type": "bezier"
+    },
+    {
+      "id": "edge-goods-in-diary-source-right-receive-asn-target-left-1787649687384",
+      "from": "goods-in-diary",
+      "to": "receive-asn",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "type": "bezier"
+    },
+    {
+      "id": "edge-goods-in-diary-source-right-receive-delivery-target-left-1787649689633",
+      "from": "goods-in-diary",
+      "to": "receive-delivery",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "type": "bezier"
+    },
+    {
+      "id": "edge-goods-in-diary-source-right-receive-purchase-order-target-left-1787649692033",
+      "from": "goods-in-diary",
+      "to": "receive-purchase-order",
+      "source_handle": "source-right",
+      "target_handle": "target-left",
+      "type": "bezier"
+    }
+  ],
+  "flow_config": {
+    "fit_view": true,
+    "interactive": true,
+    "pan_on_drag": true,
+    "zoom_on_scroll": true
+  },
+  "header": {
+    "header_text": "Plan expected arrivals, receive goods, then move received stock into storage. Select a handset step to see the processes available to you and open the correct one.",
+    "title": "Inbound Process Overview"
+  },
+  "nodes": [
+    {
+      "id": "goods-in-diary",
+      "label": "Goods In Diary",
+      "description": "",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": 168.46072658772744,
+        "y": 133.25176236199607
+      },
+      "link_page": "inbound_schedule"
+    },
+    {
+      "id": "purchase-orders",
+      "label": "Purchase Orders",
+      "description": "",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": -67.76337379061664,
+        "y": -44.89169392124586
+      },
+      "link_page": "purchase_orders"
+    },
+    {
+      "id": "receive-purchase-order",
+      "label": "Receive Purchase Order",
+      "description": "Receive items against a purchase order. Choose PO Receive in the handset options.",
+      "type": "handheld",
+      "display": "box",
+      "position": {
+        "x": 415.29247759531415,
+        "y": -46.76234141945001
+      },
+      "handset_process_key": "inbound.receive_purchase_order",
+      "handset_script_location": "Receive/receive_purchase_order.py"
+    },
+    {
+      "id": "inbound-shipments",
+      "label": "Inbound Shipments",
+      "description": "",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": -76.09269847521693,
+        "y": 133.87596072848234
+      },
+      "link_page": "inbound_shipments"
+    },
+    {
+      "id": "receive-delivery",
+      "label": "Receive Shipment",
+      "description": "Receive a pre-advised shipment. Choose Pre-Advised Receipt in the handset options.",
+      "type": "handheld",
+      "display": "box",
+      "position": {
+        "x": 413.7187514032627,
+        "y": 131.955079828633
+      },
+      "handset_process_key": "inbound.receive_delivery",
+      "handset_script_location": "Receive/receive_delivery.py"
+    },
+    {
+      "id": "inbound-asns",
+      "label": "Inbound ASNs",
+      "description": "",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": -62.95433793526104,
+        "y": 294.9691592782363
+      },
+      "link_page": "inbound_asns"
+    },
+    {
+      "id": "receive-asn",
+      "label": "Receive ASN",
+      "description": "Receive an advance shipping notice. Choose the ASN receiving process in the handset options.",
+      "type": "handheld",
+      "display": "box",
+      "position": {
+        "x": 422.40546411356434,
+        "y": 299.97941014460594
+      },
+      "handset_process_key": "inbound.receive_asn",
+      "handset_script_location": "Receive/receive_asn.py"
+    },
+    {
+      "id": "blind-receive",
+      "label": "Blind Receive",
+      "description": "Receive goods without a purchase order or shipment. Choose Blind Receive in the handset options.",
+      "type": "handheld",
+      "display": "box",
+      "position": {
+        "x": 424.46552611725144,
+        "y": 425.4157019088044
+      },
+      "handset_script_location": "Receive/BlindReceive.py"
+    },
+    {
+      "id": "receipts",
+      "label": "Receipts",
+      "description": "",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": 818.3017108241227,
+        "y": 133.2006796205085
+      },
+      "link_page": "receipts"
+    },
+    {
+      "id": "putaway-queue",
+      "label": "Stock Awaiting Putaway",
+      "description": "",
+      "type": "page",
+      "display": "dot",
+      "position": {
+        "x": 972.410921019542,
+        "y": 133.20067962050848
+      },
+      "link_page": "stock_for_putaway"
+    },
+    {
+      "id": "move-lp",
+      "label": "Put Away Stock",
+      "description": "Move received stock into storage. Choose the installation under Inbound / Put Away in the handset options.",
+      "type": "handheld",
+      "display": "box",
+      "position": {
+        "x": 1203.4382235683968,
+        "y": 130.67098662702247
+      },
+      "handset_process_key": "move.move_lp",
+      "handset_script_location": "Move/move_lp.py"
+    }
+  ]
+}

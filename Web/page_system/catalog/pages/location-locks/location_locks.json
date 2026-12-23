@@ -1,0 +1,114 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {
+        "open_location_lock_details": {
+          "link": {
+            "link_page": "location_lock_detail",
+            "parameters": {
+              "location_lock_id": {
+                "type": "table_column",
+                "value": "location_lock_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Open details"
+        },
+        "release_location_lock": {
+          "link": {
+            "link_page": "release_location_lock",
+            "parameters": {
+              "location_lock_id": {
+                "type": "table_column",
+                "value": "location_lock_id"
+              }
+            }
+          },
+          "sort_order": 2,
+          "title": "Release location lock"
+        }
+      },
+      "columns": {
+        "in_lock": {
+          "link": "",
+          "sort_order": 4,
+          "title": "IN lock",
+          "type": "bool",
+          "visible": true
+        },
+        "out_lock": {
+          "link": "",
+          "sort_order": 5,
+          "title": "OUT lock",
+          "type": "bool",
+          "visible": true
+        },
+        "comment": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Comment",
+          "type": "text",
+          "visible": true
+        },
+        "created_at": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Created",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "location_count": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Locations",
+          "type": "int4",
+          "visible": true
+        },
+        "location_lock_id": {
+          "link": {
+            "link_page": "location_lock_detail",
+            "parameters": {
+              "location_lock_id": {
+                "type": "table_column",
+                "value": "location_lock_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Location Lock",
+          "type": "int8",
+          "visible": true
+        },
+        "reason_code": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Reason",
+          "type": "varchar",
+          "visible": true
+        },
+        "reason_description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Reason (description)",
+          "type": "varchar",
+          "visible": true
+        },
+        "reference": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Reference",
+          "type": "varchar",
+          "visible": true
+        }
+      },
+      "sql": "SELECT\n    lk.id AS location_lock_id,\n    lk.reason_code,\n    COALESCE(rc.description, '') AS reason_description,\n    lk.in_lock,\n    lk.out_lock,\n    lk.comment,\n    lk.created_at,\n    lk.reference,\n    (SELECT COUNT(*)::int FROM locations l WHERE l.location_lock_id = lk.id) AS location_count\nFROM location_locks lk\nLEFT JOIN reason_codes rc ON rc.code = lk.reason_code\nWHERE lk.status = 'ACTIVE'\nORDER BY lk.id DESC"
+    }
+  },
+  "header": {
+    "header_text": "Active location locks. Open a lock to see its locations, unlock individual locations, or release the location lock entirely.",
+    "title": "Location Locks"
+  },
+  "parameters": {},
+  "type": "Table"
+}

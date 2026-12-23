@@ -1,0 +1,214 @@
+{
+  "type": "Table",
+  "parameters": {
+    "activity": {
+      "type": "string",
+      "label": "Activity",
+      "lookup_source": "planning_activities",
+      "required": true,
+      "default": "PICK",
+      "sort_order": 1
+    },
+    "day": {
+      "type": "date",
+      "label": "Day",
+      "default": "today",
+      "sort_order": 2
+    },
+    "from_time": {
+      "type": "string",
+      "label": "From (HH:MM)",
+      "default": "08:00",
+      "sort_order": 3
+    },
+    "to_time": {
+      "type": "string",
+      "label": "To (HH:MM)",
+      "default": "16:00",
+      "sort_order": 4
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "WITH times AS (SELECT coalesce(CAST(:day AS date),current_date) d,wms.planning_time_of(CAST(:from_time AS text),'08:00') lo,wms.planning_time_of(CAST(:to_time AS text),'16:00') hi),\n needed AS (SELECT (d+lo)::timestamptz lo,(d+(hi<=lo)::integer+hi)::timestamptz hi FROM times)\n SELECT c.user_id id,c.employee,c.team,c.level,c.availability,c.week_hours,c.contracted_hours,to_char(n.lo,'Dy DD Mon HH24:MI')||' to '||to_char(n.hi,'HH24:MI') period,c.priority,\n to_char(n.lo,'YYYY-MM-DD\"T\"HH24:MI') start_local,to_char(n.hi,'YYYY-MM-DD\"T\"HH24:MI') end_local,s.id shift_id,CAST(:activity AS text) activity_code\n FROM needed n CROSS JOIN LATERAL wms.planning_cover(:activity,n.lo,n.hi) c\n LEFT JOIN LATERAL (SELECT s.id FROM wms.labour_shifts s WHERE c.priority=3 AND s.user_id=c.user_id AND s.status<>'CANCELLED' AND s.starts_at<n.hi AND s.ends_at>n.lo ORDER BY s.starts_at LIMIT 1) s ON true\n ORDER BY c.priority,c.week_hours,c.employee",
+      "columns": {
+        "id": {
+          "type": "text",
+          "visible": false,
+          "title": "Id",
+          "sort_order": 1
+        },
+        "employee": {
+          "type": "text",
+          "visible": true,
+          "title": "Employee",
+          "sort_order": 2
+        },
+        "team": {
+          "type": "text",
+          "visible": true,
+          "title": "Team",
+          "sort_order": 3
+        },
+        "level": {
+          "type": "text",
+          "visible": true,
+          "title": "Skill level",
+          "sort_order": 4
+        },
+        "availability": {
+          "type": "text",
+          "visible": true,
+          "title": "Availability",
+          "sort_order": 5
+        },
+        "week_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Hours this week",
+          "display_type": "number",
+          "decimal_places": 1,
+          "sort_order": 6
+        },
+        "contracted_hours": {
+          "type": "numeric",
+          "visible": true,
+          "title": "Contracted hours",
+          "display_type": "number",
+          "sort_order": 7
+        },
+        "period": {
+          "type": "text",
+          "visible": true,
+          "title": "Cover needed",
+          "sort_order": 8
+        },
+        "priority": {
+          "type": "text",
+          "visible": false,
+          "title": "Priority",
+          "sort_order": 9
+        },
+        "start_local": {
+          "type": "text",
+          "visible": false,
+          "title": "Start local",
+          "sort_order": 10
+        },
+        "end_local": {
+          "type": "text",
+          "visible": false,
+          "title": "End local",
+          "sort_order": 11
+        },
+        "shift_id": {
+          "type": "text",
+          "visible": false,
+          "title": "Shift id",
+          "sort_order": 12
+        },
+        "activity_code": {
+          "type": "text",
+          "title": "Activity code",
+          "visible": false,
+          "sort_order": 13
+        }
+      },
+      "buttons": {
+        "assign": {
+          "title": "Assign",
+          "link": {
+            "link_page": "planning_blocks_new",
+            "open_mode": "modal",
+            "parameters": {
+              "employee": {
+                "type": "table_column",
+                "value": "id"
+              },
+              "start": {
+                "type": "table_column",
+                "value": "start_local"
+              },
+              "end": {
+                "type": "table_column",
+                "value": "end_local"
+              },
+              "activity": {
+                "type": "table_column",
+                "value": "activity_code"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "source": "row",
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1,
+              2
+            ]
+          },
+          "sort_order": 1
+        },
+        "add": {
+          "title": "Add shift",
+          "link": {
+            "link_page": "planning_shifts_new",
+            "open_mode": "modal",
+            "parameters": {
+              "employee": {
+                "type": "table_column",
+                "value": "id"
+              },
+              "start": {
+                "type": "table_column",
+                "value": "start_local"
+              },
+              "end": {
+                "type": "table_column",
+                "value": "end_local"
+              },
+              "activity": {
+                "type": "table_column",
+                "value": "activity_code"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "source": "row",
+            "field": "priority",
+            "op": "eq",
+            "value": 4
+          },
+          "sort_order": 2
+        },
+        "change": {
+          "title": "Change shift",
+          "link": {
+            "link_page": "planning_shifts_edit",
+            "open_mode": "modal",
+            "parameters": {
+              "p_id": {
+                "type": "table_column",
+                "value": "shift_id"
+              }
+            }
+          },
+          "display_mode": "LINE_SELECTED",
+          "visible_when": {
+            "source": "row",
+            "field": "priority",
+            "op": "eq",
+            "value": 3
+          },
+          "sort_order": 3
+        }
+      }
+    }
+  },
+  "header": {
+    "title": "Find cover"
+  }
+}

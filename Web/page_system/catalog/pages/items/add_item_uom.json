@@ -1,0 +1,66 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "product_id",
+      "label": "Product ID",
+      "name": "product_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text",
+      "placeholder": "e.g., EA, CS, PLT"
+    },
+    {
+      "label": "UOM Code",
+      "lookup_source": "uoms",
+      "name": "uom_code",
+      "required": true,
+      "type": "model_select",
+      "placeholder": "Select a UOM"
+    },
+    {
+      "label": "Conversion Factor",
+      "name": "conversion_factor",
+      "required": true,
+      "type": "number",
+      "placeholder": "Quantity conversion",
+      "min": 1e-06,
+      "step": "any"
+    },
+    {
+      "button_label": "Create UOM",
+      "id": "action_1775030903934",
+      "label": "Add UOM",
+      "name": "button_1775030903934",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "DO $$\nBEGIN\n    IF :conversion_factor IS NULL OR :conversion_factor < 0.000001 THEN\n        RAISE EXCEPTION 'Conversion factor must be positive (at least 0.000001).';\n    END IF;\n\n    INSERT INTO product_uoms (product_id, uom_code, conversion_factor)\n    VALUES (:product_id, :uom_code, :conversion_factor);\nEND $$",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add UOM"
+  },
+  "load_sql": "SELECT :product_id as product_id",
+  "parameters": {
+    "product_id": {
+      "description": "Product ID for which to add a UOM",
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

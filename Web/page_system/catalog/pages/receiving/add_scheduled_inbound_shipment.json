@@ -1,0 +1,185 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "txt_id",
+      "label": "Shipment ID",
+      "name": "txt_id",
+      "readOnly": true,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "txt_reference",
+      "label": "Reference",
+      "name": "txt_reference",
+      "required": false,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "client_id",
+      "label": "Client",
+      "lookup_source": "clients",
+      "name": "client_id",
+      "required": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "sel_type",
+      "label": "Type",
+      "name": "sel_type",
+      "options": [
+        {
+          "label": "Delivery",
+          "value": "Delivery"
+        },
+        {
+          "label": "Return",
+          "value": "Return"
+        },
+        {
+          "label": "Transfer",
+          "value": "Transfer"
+        }
+      ],
+      "required": true,
+      "type": "select"
+    },
+    {
+      "autoPopulateColumn": "txt_status",
+      "label": "Status",
+      "name": "txt_status",
+      "readOnly": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "planned_start_at",
+      "label": "Planned start",
+      "name": "planned_start_at",
+      "required": true,
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "planned_end_at",
+      "label": "Planned end",
+      "name": "planned_end_at",
+      "required": false,
+      "type": "datetime"
+    },
+    {
+      "autoPopulateColumn": "receiving_slot_id",
+      "label": "Receiving slot",
+      "lookup_source": "receiving_slots",
+      "name": "receiving_slot_id",
+      "readOnly": true,
+      "type": "model_select"
+    },
+    {
+      "autoPopulateColumn": "indicative_quantity",
+      "label": "Indicative quantity",
+      "min": 0,
+      "name": "indicative_quantity",
+      "required": false,
+      "type": "number"
+    },
+    {
+      "button_label": "Create scheduled shipment",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "navigate": {
+            "page": "inbound_schedule",
+            "params": {
+              "date": {
+                "type": "url_param",
+                "value": "schedule_date"
+              }
+            },
+            "open_mode": "direct"
+          }
+        },
+        "request": {
+          "url": "/api/inbound-shipments",
+          "method": "POST",
+          "json_mapping": {
+            "id": {
+              "type": "form_field",
+              "value": "txt_id"
+            },
+            "reference": {
+              "type": "form_field",
+              "value": "txt_reference"
+            },
+            "client_id": {
+              "type": "form_field",
+              "value": "client_id"
+            },
+            "type": {
+              "type": "form_field",
+              "value": "sel_type"
+            },
+            "status": {
+              "type": "form_field",
+              "value": "txt_status"
+            },
+            "indicative_quantity": {
+              "type": "form_field",
+              "value": "indicative_quantity"
+            },
+            "receiving_slot_id": {
+              "type": "form_field",
+              "value": "receiving_slot_id"
+            },
+            "planned_start_at": {
+              "type": "form_field",
+              "value": "planned_start_at"
+            },
+            "planned_end_at": {
+              "type": "form_field",
+              "value": "planned_end_at"
+            }
+          },
+          "path_mapping": {}
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Add Scheduled Inbound Shipment"
+  },
+  "load_sql": "WITH shipment_sequence AS (\n  SELECT\n    sr.prefix,\n    sr.suffix,\n    sr.pad_width,\n    sr.pad_char,\n    nextval(format('%I.%I', sr.db_schema, sr.db_sequence_name)::regclass) AS next_value\n  FROM engine.sequence_registry sr\n  WHERE sr.code = 'InboundShipment'\n    AND sr.is_active = TRUE\n)\nSELECT \n  (SELECT\n    prefix ||\n    CASE\n      WHEN pad_width > 0 THEN lpad(next_value::text, pad_width, pad_char)\n      ELSE next_value::text\n    END ||\n    suffix\n   FROM shipment_sequence) AS txt_id,\n  '' AS txt_reference, \n  '' AS client_id, \n  'Delivery' AS sel_type, \n  :planned_start_at AS planned_start_at, \n  :planned_end_at AS planned_end_at, \n  :receiving_slot_id AS receiving_slot_id, \n  'OPEN' AS txt_status, \n  '' AS indicative_quantity",
+  "parameters": {
+    "planned_end_at": {
+      "required": false,
+      "type": "string"
+    },
+    "planned_start_at": {
+      "required": false,
+      "type": "string"
+    },
+    "receiving_slot_id": {
+      "required": false,
+      "type": "string"
+    },
+    "schedule_date": {
+      "required": false,
+      "type": "string"
+    }
+  },
+  "type": "form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

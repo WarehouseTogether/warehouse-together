@@ -1,0 +1,113 @@
+{
+  "type": "Form",
+  "parameters": {
+    "p_code": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "load_sql": "SELECT code, name, work_unit, seconds_per_unit, required_skill_code, operation, active FROM wms.labour_activities WHERE code=CAST(:p_code AS text)",
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "readOnly": true,
+      "autoPopulateColumn": "code"
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "name"
+    },
+    {
+      "name": "work_unit",
+      "label": "Work unit",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "work_unit",
+      "help": "What is counted, such as LINES or CARTONS."
+    },
+    {
+      "name": "seconds_per_unit",
+      "label": "Seconds per unit",
+      "type": "number",
+      "required": false,
+      "autoPopulateColumn": "seconds_per_unit",
+      "defaultValue": "",
+      "step": "any",
+      "help": "The standard time. 72 seconds is 50 units an hour."
+    },
+    {
+      "name": "required_skill_code",
+      "label": "Skill needed",
+      "type": "model_select",
+      "required": false,
+      "lookup_source": "planning_skills",
+      "autoPopulateColumn": "required_skill_code",
+      "defaultValue": ""
+    },
+    {
+      "name": "operation",
+      "label": "Counts as",
+      "type": "select",
+      "required": false,
+      "options": [
+        {
+          "value": "",
+          "label": "Other work"
+        },
+        {
+          "value": "PICK",
+          "label": "Picking"
+        },
+        {
+          "value": "PACK",
+          "label": "Packing"
+        }
+      ],
+      "defaultValue": "",
+      "autoPopulateColumn": "operation",
+      "help": "Choose Picking or Packing if this work picks or packs orders."
+    },
+    {
+      "name": "active",
+      "label": "Active",
+      "type": "checkbox",
+      "required": true,
+      "defaultValue": true,
+      "autoPopulateColumn": "active"
+    },
+    {
+      "type": "button",
+      "name": "save",
+      "id": "save",
+      "button_label": "Save",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "selection": "none",
+        "input": {},
+        "sql": "UPDATE wms.labour_activities SET name=:name, work_unit=:work_unit, seconds_per_unit=CAST(NULLIF(CAST(:seconds_per_unit AS text),'') AS numeric), required_skill_code=NULLIF(CAST(:required_skill_code AS text),''), operation=NULLIF(CAST(:operation AS text),''), active=:active WHERE code=CAST(:p_code AS text)",
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit activity"
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

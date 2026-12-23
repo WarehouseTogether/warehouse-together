@@ -1,0 +1,67 @@
+{
+  "form_structure": [
+    {
+      "label": "Carrier Code",
+      "name": "txt_code",
+      "readOnly": true,
+      "type": "text",
+      "autoPopulateColumn": "txt_code"
+    },
+    {
+      "label": "Carrier Name",
+      "name": "txt_name",
+      "required": true,
+      "type": "text",
+      "autoPopulateColumn": "txt_name"
+    },
+    {
+      "label": "Adapter Key",
+      "name": "txt_adapter_key",
+      "required": true,
+      "type": "text",
+      "autoPopulateColumn": "txt_adapter_key"
+    },
+    {
+      "label": "Active",
+      "name": "chk_active",
+      "type": "checkbox",
+      "autoPopulateColumn": "chk_active"
+    },
+    {
+      "button_label": "Save Changes",
+      "id": "btn_save",
+      "name": "btn_save",
+      "type": "button",
+      "variant": "primary",
+      "action": {
+        "type": "sql",
+        "sql": "UPDATE wms.carriers SET name = :txt_name, adapter_key = lower(:txt_adapter_key), active = :chk_active WHERE code = :txt_code",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Edit Carrier"
+  },
+  "load_sql": "SELECT code AS txt_code, name AS txt_name, adapter_key AS txt_adapter_key, active AS chk_active FROM wms.carriers WHERE code = :code",
+  "parameters": {
+    "code": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

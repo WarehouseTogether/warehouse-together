@@ -1,0 +1,66 @@
+{
+  "form_structure": [
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Area ID",
+      "name": "txt_id",
+      "placeholder": "e.g. PICK",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "defaultValue": "",
+      "label": "Area Name",
+      "name": "txt_name",
+      "placeholder": "Enter New Text Field",
+      "readOnly": false,
+      "required": true,
+      "type": "text"
+    },
+    {
+      "autoPopulateColumn": "",
+      "button_label": "Add Area",
+      "defaultValue": "",
+      "id": "action_1745171459681",
+      "label": "",
+      "name": "button_1745171459681",
+      "placeholder": "",
+      "readOnly": false,
+      "required": false,
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO areas (id, name) VALUES (:txt_id, :txt_name)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "none",
+          "navigate": {
+            "page": "Areas",
+            "params": {},
+            "open_mode": "direct"
+          }
+        }
+      }
+    }
+  ],
+  "header": {
+    "header_text": null,
+    "title": "Add Area"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

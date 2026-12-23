@@ -1,0 +1,286 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Add Printer"
+  },
+  "parameters": {},
+  "form_structure": [
+    {
+      "name": "code",
+      "label": "Code",
+      "type": "text",
+      "required": true,
+      "maxlength": 50,
+      "placeholder": "PRINTER_001"
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "maxlength": 100,
+      "placeholder": "Zebra ZT410 - Warehouse"
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "placeholder": "Main label printer for shipping labels"
+    },
+    {
+      "name": "kind",
+      "label": "Type",
+      "type": "select",
+      "required": true,
+      "defaultValue": "label",
+      "options": [
+        {
+          "value": "label",
+          "label": "Label Printer"
+        },
+        {
+          "value": "document",
+          "label": "Document Printer"
+        }
+      ]
+    },
+    {
+      "name": "driver",
+      "label": "Driver",
+      "type": "select",
+      "required": true,
+      "defaultValue": "zpl",
+      "options": [
+        {
+          "value": "zpl",
+          "label": "ZPL (Zebra)"
+        },
+        {
+          "value": "esc_pos",
+          "label": "ESC/POS"
+        },
+        {
+          "value": "cups_pdf",
+          "label": "CUPS PDF"
+        },
+        {
+          "value": "raw",
+          "label": "Raw"
+        }
+      ]
+    },
+    {
+      "name": "connection_type",
+      "label": "Connection Type",
+      "type": "select",
+      "required": true,
+      "defaultValue": "network",
+      "options": [
+        {
+          "value": "network",
+          "label": "Network (TCP/IP)"
+        },
+        {
+          "value": "usb",
+          "label": "USB"
+        },
+        {
+          "value": "cups",
+          "label": "CUPS Queue"
+        }
+      ]
+    },
+    {
+      "name": "host",
+      "label": "Host/IP Address",
+      "type": "text",
+      "maxlength": 255,
+      "placeholder": "192.168.1.100",
+      "visible_when": {
+        "source": "form",
+        "field": "connection_type",
+        "op": "eq",
+        "value": "network"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "connection_type",
+        "op": "eq",
+        "value": "network"
+      }
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "number",
+      "min": 1,
+      "max": 65535,
+      "step": 1,
+      "defaultValue": 9100,
+      "placeholder": "9100 (default for ZPL)",
+      "visible_when": {
+        "source": "form",
+        "field": "connection_type",
+        "op": "eq",
+        "value": "network"
+      }
+    },
+    {
+      "name": "queue_name",
+      "label": "Queue Name",
+      "type": "text",
+      "maxlength": 100,
+      "placeholder": "zebra-zt410",
+      "visible_when": {
+        "source": "form",
+        "field": "connection_type",
+        "op": "eq",
+        "value": "cups"
+      },
+      "required_when": {
+        "source": "form",
+        "field": "connection_type",
+        "op": "eq",
+        "value": "cups"
+      }
+    },
+    {
+      "name": "usb_note",
+      "type": "alert",
+      "alertType": "info",
+      "text": "USB printers are detected automatically by the print worker service.",
+      "visible_when": {
+        "source": "form",
+        "field": "connection_type",
+        "op": "eq",
+        "value": "usb"
+      }
+    },
+    {
+      "name": "dpi",
+      "label": "DPI",
+      "type": "number",
+      "min": 1,
+      "step": 1,
+      "defaultValue": 203,
+      "placeholder": "Common: 203, 300, 600"
+    },
+    {
+      "name": "media_width_mm",
+      "label": "Media Width (mm)",
+      "type": "number",
+      "min": 0,
+      "step": "any",
+      "placeholder": "102"
+    },
+    {
+      "name": "media_height_mm",
+      "label": "Media Height (mm)",
+      "type": "number",
+      "min": 0,
+      "step": "any",
+      "placeholder": "152"
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "name": "inactive_note",
+      "type": "alert",
+      "alertType": "warning",
+      "text": "Inactive printers don't appear in printer selection lists.",
+      "visible_when": {
+        "source": "form",
+        "field": "is_active",
+        "op": "eq",
+        "value": false
+      }
+    },
+    {
+      "type": "button",
+      "name": "btn_save",
+      "id": "btn_save",
+      "variant": "primary",
+      "button_label": "Add Printer",
+      "action": {
+        "type": "request",
+        "selection": "none",
+        "input": {},
+        "request": {
+          "method": "POST",
+          "url": "/api/printing/printers",
+          "json_mapping": {
+            "code": {
+              "type": "form_field",
+              "value": "code"
+            },
+            "name": {
+              "type": "form_field",
+              "value": "name"
+            },
+            "description": {
+              "type": "form_field",
+              "value": "description"
+            },
+            "kind": {
+              "type": "form_field",
+              "value": "kind"
+            },
+            "connection_type": {
+              "type": "form_field",
+              "value": "connection_type"
+            },
+            "host": {
+              "type": "form_field",
+              "value": "host"
+            },
+            "port": {
+              "type": "form_field",
+              "value": "port"
+            },
+            "queue_name": {
+              "type": "form_field",
+              "value": "queue_name"
+            },
+            "driver": {
+              "type": "form_field",
+              "value": "driver"
+            },
+            "dpi": {
+              "type": "form_field",
+              "value": "dpi"
+            },
+            "media_width_mm": {
+              "type": "form_field",
+              "value": "media_width_mm"
+            },
+            "media_height_mm": {
+              "type": "form_field",
+              "value": "media_height_mm"
+            },
+            "is_active": {
+              "type": "form_field",
+              "value": "is_active"
+            }
+          }
+        },
+        "on_success": {
+          "refresh": "close_and_refresh",
+          "message": "Printer added"
+        }
+      }
+    }
+  ],
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

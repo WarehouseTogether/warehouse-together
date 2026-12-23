@@ -1,0 +1,40 @@
+{
+  "form_structure": [
+    {
+      "label": "Container Type Name",
+      "name": "txt_container_name",
+      "type": "text"
+    },
+    {
+      "button_label": "Create Container Type",
+      "id": "action_1759704739155",
+      "label": "Create Container Type",
+      "name": "button_1759704739155",
+      "type": "button",
+      "action": {
+        "type": "sql",
+        "sql": "INSERT INTO container_types (id, name) VALUES (:txt_container_name, :txt_container_name)",
+        "selection": "none",
+        "input": {},
+        "on_success": {
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ],
+  "header": {
+    "title": "Create New Container Type"
+  },
+  "load_sql": "",
+  "parameters": {},
+  "type": "Form",
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  }
+}

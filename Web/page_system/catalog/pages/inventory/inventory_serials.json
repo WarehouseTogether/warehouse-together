@@ -1,0 +1,114 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "serial_number": {
+          "link": "",
+          "sort_order": 1,
+          "title": "Serial",
+          "type": "text",
+          "visible": true
+        },
+        "product_id": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Product ID",
+          "type": "text",
+          "visible": true
+        },
+        "product_description": {
+          "link": "",
+          "sort_order": 3,
+          "title": "Description",
+          "type": "text",
+          "visible": true
+        },
+        "location_id": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Location",
+          "type": "varchar",
+          "visible": true
+        },
+        "container": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Container",
+          "type": "varchar",
+          "visible": true
+        },
+        "condition_code": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Condition",
+          "type": "varchar",
+          "visible": true
+        },
+        "allocated_quantity": {
+          "link": "",
+          "sort_order": 7,
+          "title": "Allocated",
+          "type": "int8",
+          "visible": true
+        },
+        "receipt_id": {
+          "link": "",
+          "sort_order": 8,
+          "title": "Receipt",
+          "type": "text",
+          "visible": true
+        },
+        "expiry_date": {
+          "link": "",
+          "sort_order": 9,
+          "title": "Expiry",
+          "type": "date",
+          "visible": true
+        },
+        "last_moved": {
+          "link": "",
+          "sort_order": 10,
+          "title": "Last Moved",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "inventory_id": {
+          "link": "",
+          "sort_order": 11,
+          "title": "Inventory ID",
+          "type": "int8",
+          "visible": false
+        }
+      },
+      "sql": "SELECT\n    i.serial_number,\n    i.product_id,\n    p.description AS product_description,\n    i.location_id,\n    i.container_id AS container,\n    i.condition_code,\n    COALESCE((\n        SELECT SUM(a.quantity) FROM allocations a\n        WHERE a.inventory_id = i.id AND a.status IN ('ALLOCATED', 'COMMITTED')\n    ), 0) AS allocated_quantity,\n    i.receipt_id,\n    i.expiry_date,\n    i.last_moved,\n    i.id AS inventory_id\nFROM inventory i\nLEFT JOIN products p ON i.product_id = p.id\nWHERE i.product_id = :product_id\n    AND i.serial_number IS NOT NULL\n    AND i.quantity > 0\n    AND i.location_id LIKE COALESCE(:location_id, '%')\n    AND COALESCE(i.container_id, '') LIKE COALESCE(:container, '')\n    AND UPPER(i.serial_number) LIKE UPPER(:serial_number)\nORDER BY i.location_id, i.container_id NULLS FIRST, UPPER(i.serial_number)\nLIMIT 1000",
+      "type": "sql-table"
+    }
+  },
+  "header": {
+    "header_text": "Serial numbers on hand for a product (first 1000; filter by location, container or serial)",
+    "title": "Serials On Hand"
+  },
+  "parameters": {
+    "product_id": {
+      "default": "",
+      "description": "Exact product ID",
+      "type": "string"
+    },
+    "location_id": {
+      "default": "%",
+      "description": "Location (wildcards allowed)",
+      "type": "string"
+    },
+    "container": {
+      "default": "%",
+      "description": "Container (wildcards allowed); blank for stock outside containers",
+      "type": "string"
+    },
+    "serial_number": {
+      "default": "%",
+      "description": "Serial (wildcards allowed)",
+      "type": "string"
+    }
+  }
+}

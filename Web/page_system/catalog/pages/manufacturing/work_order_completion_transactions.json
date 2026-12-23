@@ -1,0 +1,104 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Completion Stock Transactions"
+  },
+  "parameters": {
+    "completion_id": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "elements": {
+    "table": {
+      "sql": "SELECT id,completion_id,inventory_id,change_type,COALESCE(to_product_id,from_product_id) AS product_id,quantity_change,from_location_id,to_location_id,from_receipt_id,to_receipt_id,changed_at,changed_by_username FROM wms.inventory_transaction_log WHERE completion_id=:completion_id ORDER BY id",
+      "columns": {
+        "id": {
+          "title": "ID",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 0
+        },
+        "completion_id": {
+          "title": "Completion Id",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 1
+        },
+        "inventory_id": {
+          "title": "Inventory Id",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 2
+        },
+        "change_type": {
+          "title": "Change Type",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 3
+        },
+        "product_id": {
+          "title": "Product",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 4
+        },
+        "quantity_change": {
+          "title": "Quantity Change",
+          "link": "",
+          "visible": true,
+          "type": "int8",
+          "sort_order": 5
+        },
+        "from_location_id": {
+          "title": "From Location Id",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 6
+        },
+        "to_location_id": {
+          "title": "To Location Id",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 7
+        },
+        "from_receipt_id": {
+          "title": "From Receipt Id",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 8
+        },
+        "to_receipt_id": {
+          "title": "To Receipt Id",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 9
+        },
+        "changed_at": {
+          "title": "Changed At",
+          "link": "",
+          "visible": true,
+          "type": "timestamptz",
+          "sort_order": 10
+        },
+        "changed_by_username": {
+          "title": "Changed By Username",
+          "link": "",
+          "visible": true,
+          "type": "text",
+          "sort_order": 11
+        }
+      },
+      "buttons": {}
+    }
+  }
+}

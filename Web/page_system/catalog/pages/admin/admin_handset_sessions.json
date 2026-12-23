@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Handheld Sessions"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "handset_sessions"
+  }
+}
