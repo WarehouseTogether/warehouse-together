@@ -157,7 +157,10 @@ jobs:
           test ! -f .env
           test ! -f print_worker/config.yaml
           test ! -f Handset_Server/config.yaml
-          docker compose --env-file .env.example --profile '*' config --no-env-resolution -q
+          # Some Compose versions insist that .env exists, so lend it one for this check only.
+          cp .env.example .env
+          docker compose --profile '*' config -q
+          rm .env
           echo "WT_RELEASE_DIR=$PWD" >> "$GITHUB_ENV"
       - name: Fresh install
         working-directory: ${{ env.WT_RELEASE_DIR }}
