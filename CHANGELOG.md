@@ -44,6 +44,7 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 - Signing in failed when the email address was typed with capital letters.
 - "Forgot password?" on the sign-in screen did nothing, and asking for a reset link failed because no mail server could be set up.
 - The packing bench's packing slip setting only showed a message. It now prints a delivery note.
+- The virtual handset was wider than a phone screen, which cut off its close button.
 
 ### Upgrading
 

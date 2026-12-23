@@ -282,11 +282,15 @@ function AppContent() {
   const [virtualHandsetSize, setVirtualHandsetSize] = useState({ width: 400, height: 500 })
   const [pendingInstallId, setPendingInstallId] = useState<number | null>(null)
 
-  // Center the virtual handset on screen
+  // Center the virtual handset on screen, shrinking it to fit a phone
   const centerVirtualHandset = useCallback(() => {
-    const centerX = Math.max(0, (window.innerWidth - virtualHandsetSize.width) / 2)
-    const centerY = Math.max(0, (window.innerHeight - virtualHandsetSize.height) / 2)
-    setVirtualHandsetPosition({ x: centerX, y: centerY })
+    const width = Math.min(virtualHandsetSize.width, window.innerWidth)
+    const height = Math.min(virtualHandsetSize.height, window.innerHeight)
+    setVirtualHandsetSize({ width, height })
+    setVirtualHandsetPosition({
+      x: (window.innerWidth - width) / 2,
+      y: (window.innerHeight - height) / 2,
+    })
   }, [virtualHandsetSize])
 
   // Handler to start a process in the virtual handset (reusable from anywhere in the app).
