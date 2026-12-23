@@ -73,3 +73,32 @@ describe('HTTP error messages', () => {
     expect(error.data.errors.serial_numbers[0].code).toBe('SERIAL_OVERRIDE_REQUIRED')
   })
 })
+
+describe('HTTP after the session ends', () => {
+  const signInForm = () => {
+    const res = response('{"meta":{"code":200},"response":{"csrf_token":"new"}}')
+    Object.defineProperty(res, 'redirected', { value: true })
+    Object.defineProperty(res, 'url', { value: 'https://wms.example.com/login?next=%2Fgui%2Fpage' })
+    return res
+  }
+
+  it('reports the sign-in form as an error, not as data', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(signInForm()))
+    const { http } = await import('../../../gui/src/lib/http')
+    await expect(http.get('/gui/page/warehouse_control/widgets')).rejects.toMatchObject({
+      status: 401,
+      message: 'You have been signed out. Refresh the page to sign in again.',
+    })
+  })
+
+  it('does not report a save as successful, even after renewing the CSRF token', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response('{"csrf_token":"expired"}'))
+      .mockResolvedValueOnce(response(expiredHtml, 400))
+      .mockResolvedValueOnce(response('{"csrf_token":"fresh"}'))
+      .mockResolvedValueOnce(signInForm())
+    vi.stubGlobal('fetch', fetch)
+    const { http } = await import('../../../gui/src/lib/http')
+    await expect(http.post('/example', {})).rejects.toMatchObject({ status: 401 })
+  })
+})

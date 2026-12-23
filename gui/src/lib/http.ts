@@ -41,6 +41,13 @@ function isCsrfFailure(status: number, json: any, rawBody: string) {
   return status === 400 && message.toLowerCase().includes('csrf token')
 }
 
+// Once a session ends, the server answers with the sign-in form, which would look like a success.
+function checkSignedIn(res: Response) {
+  if (res.redirected && new URL(res.url).pathname === '/login') {
+    throw new HttpError(401, 'You have been signed out. Refresh the page to sign in again.')
+  }
+}
+
 async function getCsrfToken(): Promise<string | null> {
   if (csrfTokenCache) return csrfTokenCache
   if (!csrfTokenPromise) {
@@ -101,6 +108,7 @@ async function request<T>(method: string, url: string, opts: HttpOptions = {}): 
   }
 
   let res = await fetchWithCsrf(url, init)
+  checkSignedIn(res)
   const rawBody = await res.text()
   let json: any = null
   try {
@@ -114,6 +122,7 @@ async function request<T>(method: string, url: string, opts: HttpOptions = {}): 
     retryHeaders.delete('X-CSRFToken')
     const retryInit = { ...init, headers: retryHeaders }
     res = await fetchWithCsrf(url, retryInit)
+    checkSignedIn(res)
     const retryRawBody = await res.text()
     try {
       json = retryRawBody ? JSON.parse(retryRawBody) : null

@@ -9,6 +9,7 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 ### Fixed
 
 - Upgrading from one release package to another could leave old files in the Docker image, because every file had the same date.
+- After being signed out, dashboards crashed and a save could look as if it had worked. Pages now say that you have been signed out.
 
 ## [0.2.0] - 2026-12-23
 
