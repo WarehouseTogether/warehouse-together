@@ -77,7 +77,7 @@ Check out the exact target release, review its changelog, then run:
 
 ```bash
 ./warehouse-together upgrade --dry-run
-./warehouse-together upgrade --target-version 0.2.0
+./warehouse-together upgrade --target-version 0.2.1
 ```
 
 The target must match `VERSION` in the checkout/image. A PostgreSQL advisory lock prevents concurrent lifecycle work. The command checks connectivity and free space, enables maintenance mode, creates and verifies a backup, migrates the schema, previews catalog changes for conflicts, applies non-conflicting catalogs, records the result, recreates services, and verifies all health endpoints. Re-running a successful upgrade is safe.

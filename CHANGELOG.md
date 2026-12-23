@@ -4,6 +4,12 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+### Fixed
+
+- Upgrading from one release package to another could leave old files in the Docker image, because every file had the same date.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
