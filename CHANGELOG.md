@@ -4,6 +4,8 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - Import and export: check and load Excel or CSV files of items, barcodes, pack sizes, locations, suppliers, orders, purchase orders and stock, with layouts users set up themselves. Download any table page as Excel or CSV.
