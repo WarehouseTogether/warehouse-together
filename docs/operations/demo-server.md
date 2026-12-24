@@ -81,9 +81,9 @@ A reset stops without changing anything if `WT_DEMO_MODE` is off, or if the data
 
 ## Deploy releases automatically
 
-`.github/workflows/release.yml` runs when a tag such as `v0.1.0` is pushed. It runs every check, publishes the package as a GitHub release, then installs it on the demo server. The demo step is skipped until `DEMO_HOST` is set.
+To release the version named in `VERSION`, open **Actions → Release** on GitHub, choose **Run workflow** and keep the `main` branch. `.github/workflows/release.yml` runs every check, publishes the package as a GitHub release with its tag, such as `v0.1.0`, then installs it on the demo server. The demo step is skipped until `DEMO_HOST` is set.
 
-You can also start it in the browser: on the repository's **Releases** page choose **Draft a new release**, create a tag that matches `VERSION`, such as `v0.1.0`, on `main`, and choose **Publish release**. The pipeline adds the notes and the package.
+`VERSION` and `CHANGELOG.md` must name a version that has not been released yet. Pushing the tag yourself, or publishing a release for it on GitHub's **Releases** page, starts the same pipeline.
 
 The pipeline signs in with a key that can only run one script, so the key cannot be used to open a session on the server.
 
@@ -105,7 +105,7 @@ The pipeline signs in with a key that can only run one script, so the key cannot
    restrict,command="$HOME/bin/receive-release" ssh-ed25519 AAAA... demo-deploy
    ```
 
-4. In the GitHub repository, open **Settings → Environments** and create `demo`. Limit it to tags matching `v*`, and add the secret `DEMO_SSH_KEY` with the contents of `demo-deploy`. Then delete both key files from your computer.
+4. In the GitHub repository, open **Settings → Environments** and create `demo`. Limit it to the `main` branch and tags matching `v*`, and add the secret `DEMO_SSH_KEY` with the contents of `demo-deploy`. Then delete both key files from your computer.
 5. Under **Settings → Secrets and variables → Actions → Variables**, add:
 
    | Variable | Value |
