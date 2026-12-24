@@ -1,39 +1,109 @@
 # Resolve warehouse exceptions
 
-This guide is for supervisors and inventory controllers. It connects operator errors to a recovery owner and a completion check. Local approval policy must identify who may accept a shortage, adjust stock, release a hold, or dispatch goods.
+This guide is for supervisors and inventory controllers. It links each problem to the person who should fix it, the recovery, and the check that shows it is finished. Your own rules should say who may accept a short, adjust stock, release a hold or dispatch goods.
 
 ## Establish what happened
 
-Record the operation, time, user, document/task/container reference, intended quantity, and exact error. Check the current document status, physical stock, and transaction history before retrying a stock-changing action. A lost response can follow a successful commit; the current handset retries a receipt submission with the same reference to prevent duplicate stock. Starting a new receipt is a new submission, so check the recorded result before starting again.
+Before you retry anything that moves stock:
+
+1. Write down the time, the operator, the exact message, and the document, task or container.
+2. Look at the real goods. Count them if you can.
+3. Check the document status and where the system says the stock is.
+4. Check **Stock → Inventory → Inventory Transactions** for the product or container.
+5. Decide whether the action was saved. Then choose the recovery.
+
+A lost reply does not mean that the action failed. The work may have been saved before the connection dropped. Some steps are safe to repeat:
+
+| Step | Repeating it |
+| --- | --- |
+| Handset receipt, on the same screen | Safe. It sends the same reference again. |
+| Starting a new receipt | Not safe. It adds stock again. Check first. |
+| **Retry Carton** on the packing bench | Safe. It returns the same carton. |
+| Confirming a shipment that has already shipped | Safe. It does not issue the stock twice. |
+
+## Goods in and storage
 
 | Exception | Owner and recovery | Evidence before resuming |
 | --- | --- | --- |
-| Wrong item, over-receipt, or closed PO/return | Receiver stops; supervisor checks the delivery and source document. Correct expected data only when authorised. | Correct document remains receivable and recorded receipt totals match physical arrival. |
-| Receipt response lost or possible duplicate | Supervisor searches receipts by reference/product/container/time and checks inventory. Escalate an ambiguous result to support. | Determine whether stock was recorded before submitting again; reconcile any duplicate through the approved correction process. |
-| No putaway destination or destination rejected | Supervisor checks locks, location eligibility, and directed rule. Use an allowed manual destination only where the process permits it. | Stock/container location agrees with the completed movement. |
-| Replenishment not generated or short | Supervisor checks min/max or demand rules, eligible reserve stock, allocations, and scheduler results; inventory controller investigates physical differences. | Correct source stock and a usable task exist, then destination stock agrees after execution. |
-| Wave waiting in allocation/clustering | Administrator checks scheduler/queue failure; supervisor checks shortages, rules, and product/container capacity data. | Queue progresses and usable tasks exist before release. |
-| Allocation failure despite visible stock | Supervisor uses **Problem Orders → View Problem Lines → Diagnose**, then checks owner, holds, lot/expiry, and eligible pick locations. Correct the cause and retry the affected line/order. | Active allocation covers the intended demand. Product-wide available totals alone are insufficient. |
-| Short pick | Picker records the actual quantity and reason; supervisor follows the configured requeue/reallocation or accepted-short policy. Count the source when required. | Replacement work is completed or fulfilment is explicitly reduced; original ordered quantity remains available for audit. |
-| Interrupted task or equipment still assigned | Supervisor inspects task status, user/equipment claim, container contents, and completed details. Resume the supported process or escalate a stale claim. | One operator owns the remaining work and already completed quantities are not picked twice. |
-| Packing error or lost completion response | Packer stops; supervisor inspects source tote, newly created carton, and item movements before restarting. | Physical carton contents match saved stock; remaining requirements are known. |
-| Label/worksheet not printed | Administrator checks template, print queue, worker, and printer. Reprint the existing reference via the configured workflow. | Physical label scans to the existing container/document; no duplicate stock operation was used to obtain it. |
-| Wrong or missing loading container | Shipper checks live journey plan and actual location; supervisor resolves assignment, unloads/reopens where needed, or authorises left-offs. | Loaded content matches the departing plan; leftovers have a replanning owner. |
-| Count variance, damage, or unexplained loss | Inventory controller investigates, performs the appropriate count/adjustment, and resolves suspense when approved. | Physical stock, stock layers, and audit transactions reconcile. |
-| WMS and external system disagree | Integration owner compares external IDs, accepted quantities, and acknowledgements before replaying messages. | Both systems agree without a duplicated receipt/order/shipment. |
+| Wrong item, too many, or a closed PO or return | The receiver stops. The supervisor checks the delivery and the document, and changes expected data only when allowed. | The right document is open and its receipts match what arrived. |
+| Receipt reply lost, or a possible duplicate | The supervisor searches receipts by reference, product, container and time, then checks the stock. | You know whether the stock was recorded. Any duplicate has been corrected. |
+| No putaway location, or the location is refused | The supervisor checks locks, the location type and the putaway rule. | Stock and container show at the location where they were put. |
+| Replenishment missing or short | The supervisor checks the rules, reserve stock and scheduled jobs. The inventory controller checks physical differences. | A usable task exists. After it, the pickface quantity agrees. |
+| Count variance, damage or loss | The inventory controller investigates, then [counts](inventory/counting-and-reconciliation.md) or [adjusts](inventory/adjustments.md) and clears suspense. | Physical stock and the system agree. |
+
+## Orders and waves
+
+| Exception | Owner and recovery | Evidence before resuming |
+| --- | --- | --- |
+| Allocation fails but stock is visible | The supervisor uses **Pick → Orders → Problem Orders → View Problem Lines → Diagnose**. Check the owner, locks, condition, lot, expiry and pick locations. Correct the cause and retry. | The short quantity has gone. A product total alone is not enough. |
+| A line is waiting on hold after an unpick | The supervisor uses **Retry Allocation** on **Problem Orders**, or **Queue for Allocation** on **Unallocated Orders**. | The line is allocated again, or its quantity was cancelled on purpose. |
+| Wave stuck in allocation or clustering | The administrator checks the [scheduled jobs](../user-guide/admin/scheduled-jobs.md). The supervisor checks shorts, product dimensions and container types. | The status moves on and tasks exist before release. |
+| Some stock will not arrive in time | The supervisor uses [**Defer Unallocated Balance**](outbound/split-orders-across-waves.md). | The wave is `ALLOCATED`. The balance shows as unallocated on the order. |
+| The wave cannot finish | Pack and ship the picked stock, then **Finish Wave**. | The wave is closed and any balance is on its orders. |
+
+## Picking and packing
+
+| Exception | Owner and recovery | Evidence before resuming |
+| --- | --- | --- |
+| Short pick | The picker enters the real quantity and a reason. A count is raised for the held stock. The supervisor follows the site's rule for [shorts](outbound/picking.md#short-picks). | The new pick is complete, or the balance was deferred or accepted. |
+| "This location is held until it is counted" | Someone completes the count task for that location. | The hold has gone and the quantity agrees. |
+| Interrupted task, or equipment still in use | The supervisor checks **Move Tasks → Open Work**. The picker scans the same trolley to resume, or the supervisor uses **Return To Queue**. | One person has the work. Nothing is picked twice. |
+| Picked for the wrong order, or the order changed | Stock control uses [Unpick Stock](outbound/picking.md#unpick-stock). | The stock is free at the return location. |
+| Carton close not confirmed | The packer uses **Retry Carton**. On another workstation, scan the tote and read **Closed cartons**. | The carton ID exists and the real contents match it. |
+| Label or worksheet not printed | The administrator checks the template, print queue and printer. Reprint for the same ID. | The label scans to the existing container. No stock moved to get it. |
+
+## Shipping and returns
+
+| Exception | Owner and recovery | Evidence before resuming |
+| --- | --- | --- |
+| Wrong or missing container at the dock | The shipper checks the live load plan and where the container is. The supervisor corrects the plan, unloads it, or agrees a [left-off](outbound/journeys-and-directed-loading.md#leave-a-container-behind). | What is loaded matches the plan. Someone owns what stayed behind. |
+| Used totes show as missing on a load plan | The supervisor unassigns the old tote IDs and assigns the closed cartons. | The plan lists only containers that will leave. |
+| Shipped by mistake | Record what left. Use a return and an approved correction. | Physical stock and the system agree. |
+| Part of a return never arrives | It cannot be closed or cancelled. Keep it in **Open Returns** and record why. | The supervisor knows why it is open. |
+| Another system disagrees | The integration owner compares IDs, quantities and replies before sending anything again. | Both systems agree, with no duplicate. |
 
 ## Order amendments and cancellation
 
-Before processing, the standard manual flow allows adding lines while the order is `NEW`, and editing exposed header fields. It does not provide general existing-line edit/delete controls.
+What you can do depends on how far the work has gone.
 
-Before wave release and before pick tasks exist, **Problem Orders → Remove From Wave** can remove eligible work and release reservations. This removes work from the wave; it is not an order cancellation.
+| Stage | Change lines | Take out of the wave | Cancel |
+| --- | --- | --- | --- |
+| `NEW` | Add lines on screen | Not needed | Yes |
+| Allocated, no pick tasks | No | **Remove From Wave** | Yes |
+| Tasks exist, not started | No | Defer the balance | Yes |
+| Being picked | No | After the picker finishes | No |
+| Picked or packed | No | No | Unpick first |
+| On an open shipment | No | No | Take it off the shipment, unpick, then cancel |
+| Shipped | No | No | Use a return |
 
-To return picked or packed stock, use the handset [Unpick Stock](outbound/picking.md#unpick-stock) process. It does not cancel the order.
+**Remove From Wave** is not a cancellation. The order can go into another wave. [Unpick Stock](outbound/picking.md#unpick-stock) does not cancel the order either. See [cancel an order](outbound/order-management.md#cancel-an-order).
 
-After tasks exist or the wave is released, do not assume cancellation reverses picks or returns stock. The supervisor must review allocations, task state, physical containers, and shipments with the implementer and use the supported site-specific cancellation/correction procedure. After dispatch, use the agreed return/correction process. Do not manually patch lifecycle statuses to represent an unperformed reversal.
+Do not edit a status to stand for something that has not happened.
+
+## Example: a carton with no reply
+
+These figures are examples. A packer selects **Complete Carton** for 7 units and the network drops.
+
+1. The bench says that the close is not confirmed. The packer does not start another carton.
+2. The network returns and the packer selects **Retry Carton**.
+3. The bench shows the carton as closed.
+4. The supervisor checks that the tote went down by 7 and the carton holds 7. Stock on hand has not changed.
+5. The label scans to that carton, so the exception is finished.
 
 ## Daily review
 
-Follow the [shift review and handover routine](../user-guide/daily-checks.md). At shift start and handover, review outstanding receipts/putaway, replenishment tasks, allocation failures, open picks, pack-in backlog, unplanned shipments, count variances, and suspense. Check failed integrations/print jobs with their owners. Record each exception's next action and responsible person.
+Follow the [shift review and handover routine](../user-guide/daily-checks.md). At the start and end of each shift, look at:
 
-Close an exception when physical quantities and system records agree, the downstream operator can continue, and any external correction is acknowledged. Service failures belong in [troubleshooting](../operations/troubleshooting.md); stock corrections belong in [inventory reconciliation](inventory/counting-and-reconciliation.md).
+- receipts that are not put away
+- replenishment tasks still open
+- **Problem Orders** and rows with Error in **Allocation Queue**
+- open picks and part-picked trolleys
+- totes waiting at pack-in
+- cartons at pack-out with no shipment
+- journeys that are `LOADING` or `LOADED`
+- count tasks, variances and suspense
+- failed print jobs and integrations.
+
+Write down the next action and a name for each one.
+
+Close an exception when the goods and the records agree, the next person can carry on, and any other system has been corrected. For service failures, use [troubleshooting](../operations/troubleshooting.md).

@@ -1,119 +1,175 @@
 # Picking
 
-Warehouse Together includes two active handset processes under **Pick**:
+Picking moves reserved stock from storage into totes or bulk containers, then to staging for the packer. Pickers work on the handset. Supervisors use the web pages to follow the work and deal with shorts.
 
-1. **Container Picking** — Pick orders into containers. This process can support:
-	1. Single order picking
-	2. Multi order picking
-	3. Zone picking
-2. **Bulk Picking** — combine compatible task details and pick them into a bulk container for later staging or sortation.
+There are two pick processes on the handset **Pick** menu:
 
-For each of these tasks, work will have needed to be correctly allocated & clustered for these picking methods to work.
+1. **Container Picking** picks each order into its own tote or totes. One trolley can carry several orders.
+2. **Bulk Picking** picks matching demand for several orders into one bulk container, to be separated at packing.
+
+[Bulk and trolley picking](bulk-and-trolley-picking.md) helps you choose. The work must be allocated and clustered for the chosen method before the wave is released.
 
 ## Before picking
 
-Confirm that:
+Check that:
 
-- The wave is released.
-- Pick tasks exist and have source locations, quantities, allocations, and destination containers.
+- The wave is `RELEASED`.
 - The trolley or cage exists as active equipment and has a location.
-- Destination totes have an allowed container type and are empty when required.
-- A staging location is configured when the process requires one.
+- Totes are an allowed container type and are empty.
+- The staging location is set. The installed value is `PACK_IN`.
+- The picker is signed in as themselves and has the right menu.
 
-Use **Picking → Picking Tasks** to see planned pick details awaiting release. Use **Move Tasks → Open Picking Tasks** to see all pick task details, including released, assigned, in-progress, complete, cancelled, and short work.
+| Page | Use it to see |
+| --- | --- |
+| **Pick → Picking → Picking Tasks** | Picks still to do, most urgent first. It includes planned and released work. |
+| **Move Tasks → Open Picking Tasks** | Pick details in more depth |
+| **Move Tasks → Open Work** | Who has each task, its priority, and lines done |
+
+On **Open Work** a supervisor can use **Give To Someone**, **Return To Queue** and **Change Priority**. A higher priority number goes first.
 
 ## Container picking
 
-Follow the [container picking steps](picking-methods/container-picking/README.md) for trolley setup, execution, and staging.
+Follow the [container picking steps](picking-methods/container-picking/README.md) for trolley setup, picking and staging.
 
 ## Bulk Picking
 
-Bulk Picking is intended for pick tasks created with the configured bulk-pick subtype. It groups compatible remaining task details that use the same source stock and destination bulk container, so the operator can confirm one grouped quantity for several order lines.
+Bulk Picking takes tasks marked as bulk work. It joins lines that share the same product, source, owner, lot, expiry, attributes and destination, so the picker confirms one quantity.
 
-The process can select work automatically or by scanned task reference, container, or wave, depending on its configuration.
-
-The standard flow is:
-
-1. Scan or reuse allowed picking equipment.
-2. Claim the next eligible released bulk task.
+1. Scan the picking equipment, or carry on with what you are logged on to.
+2. Take the task offered.
 3. Scan the source location.
 4. Scan the product.
-5. Enter the grouped picked quantity.
+5. Enter the quantity picked.
 6. Scan the destination bulk container.
 7. Repeat until the task is complete.
-8. Scan the configured staging location and drop the bulk container.
+8. Drop the container at the staging location and scan it.
 
-Bulk Picking requires a staging location. It can update the source wave after all matching bulk tasks are complete and staged.
-
-Picked quantities are whole units. If the operator exits or an error interrupts Bulk Picking, the unfinished task is released and its equipment claim is cleared so the work can be resumed safely.
+Bulk Picking needs a staging location. If the picker exits, or an error stops the process, the unfinished work goes back to the queue. The [bulk picking steps](bulk-and-trolley-picking.md#pick-in-bulk) cover messages, exits and shorts.
 
 ## Short picks
 
-Entering less than the planned quantity starts the short-pick path when short picking is enabled. The operator selects a configured reason such as damaged stock, insufficient stock, or an empty location.
+If you find less than the handset asks for, enter what you really picked. Then choose a reason:
 
-Warehouse Together completes the quantity that was found and marks the affected task detail short. By default, the unresolved order-line quantity is re-queued for normal allocation. If **generate cycle count on shortage** is enabled, it also creates or reuses a committing count task for the shorted source location.
+| Reason | Container Picking | Bulk Picking |
+| --- | --- | --- |
+| Damaged Item | Yes | Yes |
+| Not Enough | Yes | Yes |
+| Location Empty | No | Yes |
 
-If **accept short as fulfilment** is enabled, the shortage is accepted instead of re-queued. The fulfilment quantity is reduced while the ordered quantity remains unchanged, and the change is recorded in the order-line adjustment history. This also supports a complete short where the fulfilment quantity becomes zero. The order lifecycle then records `PICKED_WITH_SHORTS`, `SHIPPED_WITH_SHORTS`, or `SHORTED`, depending on whether any remaining quantity is picked and shipped.
+Never enter the full quantity to clear the screen. The packer will be short, and the stock record will be wrong.
 
-Container Picking can optionally try to reallocate the short quantity synchronously. The normal allocation policy chooses stock in its ordinary priority order; inline reallocation does not add an Area filter to that policy or skip preferred stock to find a lower-priority in-Area candidate. The replacement must be the same product and owner, pass the original allocation template's search rules, fully cover the shortage, and come from a different pickable location. When a reallocation Area is configured, every location selected by the normal policy must belong to a zone mapped to that Area. If the policy selects stock outside the Area, inline attachment fails and the shortage returns to normal resolution, where it may later produce separate work. With no Area configured, the allocation policy runs normally with no Area gate. Successful replacement allocations become ordinary PICK details on the existing PICK header, retain its picker, equipment and tote, and rejoin the normal location walk. The original detail remains `SHORT`. If no complete replacement is promptly available, no partial reallocation is created and the shortage follows the normal re-queue path.
+### What happens to the stock
 
-After a short pick:
+The units you found move into the tote. The free stock that the system still shows for that stock line is held, so nobody else is sent to it. A count task is raised for the location. When the count is finished the hold is lifted.
 
-- Review the task in **Open Picking Tasks**.
-- Review the order in **Problem Orders** if it is no longer fully allocated.
-- Correct the inventory, replenishment, owner, or allocation-rule issue before processing the re-queued demand.
+Until then, a picker may see "This location is held until it is counted". See [counts and adjustments](../inventory/counting-and-reconciliation.md).
+
+### What happens to the order
+
+As installed, the missing quantity goes back to be allocated for the same wave. The supervisor then:
+
+1. Opens **Pick → Orders → Problem Orders** and checks the line.
+2. Corrects the cause. For example, replenishes the pick location.
+3. Uses **Retry Allocation** if the line has not found stock by itself.
+4. Opens **Manage Wave** and selects **Request Clustering** once every order is allocated. The new pick task is released straight away.
+
+If no stock is coming, use [**Defer Unpicked Balance**](split-orders-across-waves.md#split-after-release).
+
+A site can choose other rules:
+
+| Setting | Effect when on |
+| --- | --- |
+| `accept_short_as_fulfilment` | The short is accepted at once. **To Fulfil** goes down, **Ordered** stays the same, and the change is recorded. |
+| `reallocate_short` | Container Picking looks for the whole missing quantity elsewhere, and adds the new pick to the same tote. |
+
+### Finding a replacement during the pick
+
+With `reallocate_short` on, Container Picking runs the normal allocation rules for the short quantity. The replacement must be the same product and owner, cover the whole short, and come from another location that can be picked from. The new pick stays with the same picker, trolley and tote.
+
+`reallocate_short_area_id` can limit this to one Area. Normal ranking still applies. If the rules choose stock outside the Area, the replacement is not added and the short follows the usual route. The system does not skip to a lower-ranked location inside the Area.
+
+### Example
+
+A task asks for 10 units. You find 7. The figures are examples.
+
+| | Requeue (installed) | Accept the short |
+| --- | --- | --- |
+| Picked | 7 | 7 |
+| Ordered | 10 | 10 |
+| To fulfil | 10 | 7 |
+| Still to allocate | 3 | 0 |
+| Order status when the 7 are picked | Waits for the other 3 | `PICKED_WITH_SHORTS` |
 
 ## Unpick stock
 
-Use **Unpick Stock** on the handset to take picked or packed stock back off an order, for example when an order changes after picking.
+Use **Unpick Stock** on the handset to take picked or packed stock back off an order. For example, the order may have changed or been cancelled after picking. By default it is for stock control and supervisors, not operatives. If you cannot see it, ask an administrator to check **Admin → Handset Apps**.
 
 1. Scan the tote or carton. For picked stock that is not in a container, choose **Loose stock** and scan its location.
-2. Scan the product. If several orders share it, select the order, or scan the serial for serialised stock.
-3. Enter the quantity and scan the return location.
-4. Check the summary and select **Confirm**.
+2. Scan the product. If several orders share it, choose the order. For serialised stock, scan the serial.
+3. Enter the quantity. The screen shows the most you can unpick.
+4. Scan the return location.
+5. Check the summary and select **Confirm**.
+6. Put the goods in that location.
 
-The stock becomes free at the return location, its allocation is released, and the quantity comes off the pick task so the order no longer counts as picked. The task notes and stock transaction log keep the history.
+The stock becomes free at the return location. The quantity comes off the pick, so the order no longer counts as picked. The task notes and stock transactions keep the history.
 
 The `order_line_action` setting decides what happens to the order line:
 
 | Value | Effect |
 | --- | --- |
-| `HOLD` (default) | The line waits until a supervisor releases it in the allocation queue. |
-| `REALLOCATE` | The line is allocated again straight away. The returned stock can be chosen if its location is pickable. A line that is already on hold stays on hold. |
-| `CANCEL` | The fulfilment quantity is reduced. |
-| `ASK` | The operator chooses each time. |
+| `HOLD` (default) | The line waits. A supervisor must retry it before it is allocated again. |
+| `REALLOCATE` | The line is allocated again straight away. The returned stock can be chosen if its location can be picked from. A line already waiting on hold stays there. |
+| `CANCEL` | The quantity to fulfil is reduced. |
+| `ASK` | The operator chooses **Hold order line**, **Pick again** or **Cancel quantity** each time. |
 
-Stock on an open shipment must be removed from the shipment first, and stock loaded on a journey must be unloaded. By default the process is for stock control and supervisors, not operatives.
+To let a waiting line carry on, use **Retry Allocation** on **Problem Orders**, or **Queue for Allocation** on **Pick → Allocation → Unallocated Orders**.
+
+Stock on an open shipment must come off the shipment first. Stock loaded on a journey must be [unloaded](journeys-and-directed-loading.md#unload-a-container).
+
+Unpicking does not cancel the order. To cancel it, unpick everything and then use [**Cancel Order**](order-management.md#cancel-an-order).
 
 ## Handset configuration
 
+An administrator changes these in **Admin → Handset Apps**. See [Handset processes](../../user-guide/admin/handset-processes.md).
+
 ### Container Picking
 
-| Setting | Effect |
-| --- | --- |
-| `enable_scan_location` | Require the picker to scan the source location instead of acknowledging it. |
-| `enable_scan_item` | Require product confirmation before quantity entry. |
-| `confirm_tote_with_scan` | Require the assigned tote to be scanned before completing a pick. |
-| `generate_cycle_count_on_shortage` | Raise location-count work after a short pick. |
-| `accept_short_as_fulfilment` | Accept the shortage and reduce fulfilment quantity instead of re-queueing it. |
-| `reallocate_short` | Try to reserve the full short quantity and keep the resulting PICK work with the current picker before re-queuing it. |
-| `reallocate_short_area_id` | Optional Area gate: normal allocation ranking is unchanged, and inline attachment succeeds only when every selected location's zone is mapped to the Area. |
-| `staging_location_id` | Optional location to which completed totes are moved. |
-| `require_staging_location_scan` | Require physical confirmation of the configured staging location. |
+| Setting | Installed | Effect |
+| --- | --- | --- |
+| `enable_scan_location` | On | The picker scans the source location instead of tapping **Next**. |
+| `enable_scan_item` | On | The picker scans the product before entering a quantity. |
+| `confirm_tote_with_scan` | On | The picker scans the tote to complete a pick. |
+| `allow_inventory_swap` | Off | The picker can take equivalent stock from another licence plate in the same location. |
+| `generate_cycle_count_on_shortage` | Off | Asks for a count after every short. A count is raised anyway when a short holds stock. |
+| `accept_short_as_fulfilment` | Off | Accepts a short instead of queueing it again. |
+| `reallocate_short` | Off | Looks for replacement stock during the pick. |
+| `reallocate_short_area_id` | Blank | Limits replacement stock to one Area. |
+| `staging_location_id` | `PACK_IN` | Where completed totes go. |
+| `require_staging_location_scan` | On | The picker scans the staging location. |
 
-Trolley setup also controls the maximum totes, allowed tote types, allowed equipment types, whether new totes can be created, eligible task types, task subtypes reserved for other processes, and the task status used before assignment. The standard exclusion prevents bulk-pick tasks from being claimed by Container Picking.
+Trolley settings are in [Bulk and trolley picking](bulk-and-trolley-picking.md#settings-to-agree).
 
 ### Bulk Picking
 
-Bulk Picking additionally controls eligible task types and subtypes, work-selection mode, allowed equipment, overpick and short-pick behavior, short reasons, destination-container confirmation, staging, and whether the wave is updated after every matching bulk task is complete.
+| Setting | Installed | Effect |
+| --- | --- | --- |
+| `work_selection_mode` | `AUTO_NEXT` | How the picker gets work. |
+| `require_equipment_scan` | On | Equipment is scanned first. |
+| `enable_scan_location`, `enable_scan_product` | On | Scans needed before the quantity. |
+| `confirm_destination_container_each_group` | On | The bulk container is scanned for every pick. |
+| `prevent_overpick` | On | Refuses more than the planned quantity. |
+| `allow_short_pick`, `require_short_reason` | On | Allows a short and asks why. |
+| `accept_short_as_fulfilment` | Off | Accepts a short instead of queueing it again. |
+| `allow_inventory_swap` | Off | Allows equivalent stock from another licence plate. |
+| `require_staging_location_scan` | On | The staging location is scanned. |
 
 ## Current limitations
 
-- Container Picking's product confirmation compares the scanned value with the task product ID. Sites using a different barcode must ensure their handset/product setup resolves or presents the expected value.
-- Container Picking selects the highest-priority released task globally; the current setup does not filter that choice by zone, area, skill, or travel route.
-- Short reallocation is currently available in Container Picking only; Bulk Picking continues to use its existing short-pick behavior.
-- Exiting active work releases its user, equipment, and container assignment so another operator can continue it. Supervisors should verify the remaining task status before reusing a tote that may still contain picked stock.
+- Work is offered by priority and then age. It is not filtered by zone, skill or distance.
+- Finding a replacement during the pick works in Container Picking only.
+- Quantities are whole units.
+- Picking needs a connection to the server. See [reconnecting](../../user-guide/handset-operations.md#reconnecting-and-resuming).
 
 ## Continue to packing
 
-Hand staged containers and shortage references to the packer. Follow [Packing](packing.md) for single-order totes and mixed/bulk-tote separation.
+Give the staged container IDs, and any short that is not settled, to the packer. Follow [Packing](packing.md) for single-order totes and mixed totes.

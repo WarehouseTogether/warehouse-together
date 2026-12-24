@@ -1,49 +1,174 @@
 # Packing
 
-Packing transfers picked stock from totes into outbound cartons. The packer uses **Pack → Packing Bench** on the platform. This is a browser workflow; a separate handset packing process is not required by this guide.
+Packing moves picked stock from totes into outbound cartons. Packers use **Pack → Packing Bench** in a web browser. This guide covers the standard bench, mixed totes, closing a carton, recovery after a lost connection, and reprinting labels.
 
 ## Before packing
 
-Confirm picking and required staging are complete. Review unresolved shorts with the supervisor before packing the affected order. The source tote must contain stock, and its order/allocation context must be usable by the bench. Check **Pack → Pack In Containers** and its **View Contents** action when the tote is unexpected.
+- Picking is complete and the tote is at staging. The installed location is `PACK_IN`.
+- Shorts on the order are settled, or the supervisor has agreed to pack what there is.
+- The bench has a scanner, and cartons of the configured type are ready.
+- The packing destination exists. The installed value is `PACK_OUT`.
 
-The administrator must configure carton type, carton numbering, destination, and any weight or printing requirements. The source page allows mixed-tote packing, prevents overpacking, and uses `PACK_OUT` as its destination. Local settings can change the prompts.
+**Pack → Pack In Containers** lists the totes waiting. Use **View Contents** if a tote is not what you expected.
+
+The installed bench works like this. Your site may have changed it.
+
+| Setting | Installed behaviour |
+| --- | --- |
+| Carton number | Generated from the `PackageNo` sequence |
+| Carton type | `PKG` |
+| Destination | `PACK_OUT`, confirmed without a scan |
+| Quantity | One scan stages all that remains of the product |
+| Weight | Not asked for |
+| Packing more than required | Not allowed |
+| Mixed totes | Allowed |
+| Carton label printing | Off |
+| Delivery note after each carton | Off |
 
 ## Pack a tote with manual carton completion
 
-1. Open **Packing Bench** and scan the source tote.
-2. Review the required, packed, and remaining quantities. Confirm the displayed order before placing goods into a carton.
-3. Scan the product and enter quantity when prompted. Place that quantity in the physical carton. Follow the configured scan/quantity confirmation rules.
-4. Review the current carton contents and correct staged quantities before saving.
-5. Select **Complete Carton**. Supply weight or scan a destination if configured.
-6. Confirm the carton was created and its stock moved successfully. Apply the correct label and place the carton at the recorded destination.
-7. Continue with further cartons when required. After **Packing Complete!**, use **Pack Next Tote**.
+1. Open **Pack → Packing Bench**.
+2. Scan the tote. The table shows **Code**, **Product**, **Required**, **Packed** and **Remaining**.
+3. Check the order shown against the goods.
+4. Scan a product. As installed, all that remains of it is added to the carton on screen.
+5. Count the goods into the real carton. If you are putting in fewer, select the **×** quantity beside the item and correct it. To take the item out, select its **X**.
+6. Repeat until the carton is full or nothing remains.
+7. Select **Complete Carton**. Enter a weight or scan a destination if your site asks for it.
+8. Wait for the carton to be confirmed. Mark the real carton with its ID and put it at the destination.
+9. If goods remain, scan them into the next carton.
+10. At **Packing Complete!**, check the items packed and cartons created. Then select **Pack Next Tote**.
 
-Items in the current carton are shown as **Not committed yet - complete carton to save**. In this manual-completion flow, scanning alone does not save the stock movement. Mixed-tote automatic completion differs as described below. Changing totes abandons uncommitted staging; restore the physical contents to match the recorded tote before restarting.
+Until you complete the carton, the screen says **Not committed yet - complete carton to save**. Scanning alone does not move stock. If you change tote or refresh the page before completing, those scans are lost. Take the goods back out and start that carton again.
+
+If the site asks for a quantity after each scan, type what you put in. If it uses pre-printed carton barcodes, scan the barcode on the carton to save its contents.
+
+### Example: one tote, two cartons
+
+An order needs 6 of product A and 4 of product B. The figures are examples.
+
+| Action | Carton 1 | Carton 2 | Remaining |
+| --- | --- | --- | --- |
+| Scan the tote | | | 10 |
+| Scan A | 6 of A | | 4 |
+| Scan B, then change the quantity to 1 | 6 of A, 1 of B | | 3 |
+| **Complete Carton** | Saved with 7 | | 3 |
+| Scan B | | 3 of B | 0 |
+| **Complete Carton** | | Saved with 3 | 0 |
+
+The cartons hold 7 + 3 = 10 units. The tote is empty.
+
+### Serial numbers
+
+For products that need a serial on the way out, the bench asks "Scan serial … of …" for each unit. **Undo last** removes the last scan. A unit already identified at picking does not need scanning again.
+
+If a serial does not match, set the unit aside. **Back to carton** returns to the carton. A supervisor can use **Supervisor override** with a reason. See [Serial numbers](../inventory/serial-numbers.md).
 
 ## Separate a bulk or mixed tote
 
-Where mixed-tote packing is enabled, scan a SKU from the tote. If the screen offers several orders for that product, select the intended order and pack against its requirements. Repeat for the remaining order work, keeping the final cartons identifiable by order.
+A bulk container holds goods for several orders. The bench shows **Multi order tote** and asks you to scan any item.
 
-Mixed-tote configuration defaults to prompting for quantity and enables automatic completion for known single-line orders. When that order's quantity is complete, the bench can create the carton and move stock to the configured destination immediately, without a separate **Complete Carton** click or the manual weight/destination prompts. Treat the quantity confirmation as a committing action in this flow. If `quantity_mode` is configured as `auto_full_for_order_line`, selecting the order can also supply the full remaining quantity automatically. Verify the physical quantity before selection and check the created carton afterwards.
+1. Scan a product.
+2. If more than one order needs it, choose the order. Each button shows the order and its remaining quantity.
+3. Check the quantity and press Enter to confirm.
+4. Put those units in that order's carton.
+5. If the order has only one line, the carton closes by itself when the line is complete.
+6. If the order has more lines, scan the rest and then select **Complete Carton**.
+7. Mark the carton and take the next item.
 
-An interim bulk tote can contain demand for several destinations. Verify the contents and shipment assignment of the final cartons instead of assigning the whole mixed tote to one delivery. The full bulk-pick-to-pack variant must be accepted for the site's configuration before routine use.
+A carton holds one order. If you see "Complete the current carton before packing a different order", close the current one first.
+
+For single-line orders, confirming the quantity saves the carton at once. Count the goods before you confirm.
+
+### Example
+
+A bulk container holds 5 units of one product. Order 1 needs 2, order 2 needs 2 and order 3 needs 1. You scan the product three times, choosing a different order each time, and three cartons close with 2, 2 and 1. The total is 5 and the bulk container is empty.
+
+## What happens when you close a carton
+
+The carton and all its contents are saved together. Either everything is saved or nothing is. After a successful close:
+
+- the carton exists with its own ID, at the packing destination
+- the stock has moved from the tote to the carton
+- the stock is still reserved for the order
+- the order has not shipped, and the stock on hand has not changed.
+
+A closed carton stays closed. The bench cannot reopen it. To take goods back out, use [Unpick Stock](picking.md#unpick-stock).
+
+## Recover after a lost connection
+
+The bench keeps the close request in the browser before it sends it. This makes it safe to try again.
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| "Carton …: close not confirmed. Retry this same carton; its contents save together." | The bench did not hear whether the close worked. | Select **Retry Carton**. |
+| "Carton … is closed. Retry to finish confirmation or label printing." | The stock is saved. A later step did not finish. | Select **Retry Carton**. |
+| "Finish the current carton before changing totes…" | A carton is still waiting for its result. | Finish it before you scan another tote. |
+| A message that gives a reason | The close was refused and nothing was saved. | Correct the carton and complete it again. |
+
+Retrying uses the same carton ID. If the first attempt did work, you get the original carton back. Stock never moves twice.
+
+**The page was refreshed or the browser closed.** Open the same bench page in the same browser. The waiting carton comes back with **Retry Carton**. Scans that you had not completed are gone.
+
+**You are on another workstation, or the browser data was cleared.**
+
+1. Scan the source tote.
+2. Look at **Closed cartons**. It lists the cartons already closed from that tote, even when the tote is empty.
+3. Match each ID to a real carton and mark it.
+4. If the carton you were closing is not listed, it was not saved. Put the goods back in the tote and pack them again.
+
+Do not close a second carton for the same goods until you have checked. Cartons made in another way, not with this bench, do not appear in the list.
+
+## Reprint labels and notes
+
+**Closed cartons** shows these actions for each carton:
+
+| Button | When it appears | What it does |
+| --- | --- | --- |
+| **Print label for …** | When the bench has label printing on | Sends the carton label to the print queue again. |
+| **Print delivery note for …** | Always | Opens the browser's print window with one note for each order in the carton. |
+
+To reprint later, scan the source tote again. Reprinting never moves stock.
+
+If the message says that label printing was not confirmed, look in **Admin → Printing → Print Queue** first. The label may already be waiting. Then retry. If it asks for a label printer and template, an administrator must [set them up](../../user-guide/admin/labels-and-printers.md).
+
+You can also print a delivery note from **Pick → Orders → Orders → Delivery Note**. To print it after every carton, an administrator turns on the delivery note in the bench settings.
+
+For labels already on a carton, see [stock enquiry and label reprinting](../handset-enquiry-print-arrival.md).
 
 ## Completion and shipment handoff
 
-Review **Pack → Pack Out Containers**, container contents, and inventory at the destination. Confirm quantities by order, product, owner, and carton; the page's completion message alone is not dispatch confirmation. Packing moves stock within the warehouse and does not issue it out.
+1. Open **Pack → Pack Out Containers** and check that the cartons are listed.
+2. Use **View Contents** to check the product and quantity.
+3. Give the shipper the carton IDs, the order numbers and any problem.
+4. Assign the new carton IDs to a shipment. A carton does not take on a shipment planned for its tote.
 
-Give the shipper the completed carton IDs, order references, and any unresolved discrepancies. Continue to [loading and dispatch](loading-and-dispatch.md). Verify shipment planning on newly created cartons; do not assume a source tote's plan automatically follows every repacking operation.
+Continue to [loading and dispatch](loading-and-dispatch.md) for a single shipment, or [journeys](journeys-and-directed-loading.md) for a planned vehicle.
+
+To put closed cartons on a cage or pallet, use handset **Pack → Pack Parcel To Cage**. Scan the parent container and then each carton, and select **Complete**. **Move Cage** moves it with everything on it.
 
 ## Exceptions and printing
 
 | Problem | Action and completion check |
 | --- | --- |
-| Wrong product or excessive quantity | Check tote and order, correct the scan/quantity, and confirm remaining requirements. Do not substitute an unrelated SKU. |
-| Carton completion reports an error | Stop and inspect both source and destination inventory. The updated bench saves the closed carton and all contents together. Use Retry Carton after an uncertain response; it retains the original ID. No partial contents are committed by the new close operation. |
-| Browser closes or response is lost | Reopen the same bench to recover Retry Carton. Alternatively, scan the source tote to find its closed carton IDs, including when it is empty. Do not start another physical carton until the saved state is established. |
-| Label is missing | Inspect the configured print queue and printer. Use Retry Carton for an unfinished print confirmation or Print label in Closed cartons. Both use the existing carton; neither repeats its stock movement. |
-| Order remains incomplete | Review remaining tote stock, pick tasks, and **Problem Orders** with the supervisor. Resolve or explicitly accept the shortage under the configured policy. |
+| "Container … not found" or "is empty" | Check the barcode. If the tote is empty, look at **Closed cartons**. |
+| "Product … not expected in this tote" | Set the item aside. Check the tote and the order. Do not swap it for another product. |
+| "Product … already fully packed" or "Only … needed" | Count the carton. Return extra units to the supervisor. |
+| "Multiple products match this code. Select the product scanned." | Choose the product in your hand. Ask for the shared barcode to be corrected. |
+| "Container has unallocated inventory. Cannot pack." | The tote holds stock that belongs to no order. Ask a supervisor to move it out. |
+| "Container inventory in multiple locations. Contact supervisor." | The stock record needs correcting first. |
+| "Complete the outstanding pick work before closing this carton" | Finish or resolve the pick task, then complete the carton. |
+| "Stock has left this tote; recover its existing carton before packing again" | Look at **Closed cartons**. The goods may already be packed. |
+| "Carton ID already exists with different contents; do not reuse it" | Use a new carton ID. |
+| The order remains incomplete | Check **Problem Orders** and the pick tasks with the supervisor. |
 
-Automatic printing requires configured templates and printers; the source bench disables printer context. After closing a carton, **Print delivery note** opens the browser's print window with one note for each order in it. To print it automatically after every carton, turn on the delivery note in the bench's settings. Automatic printing is off until you do. A note can also be printed from **Orders → Delivery Note**.
+## Limits
 
-The atomic close/recovery behaviour requires migration `20260927_120001` and the matching Web/GUI build. See [packing recovery](../../features/packing-recovery.md) for restart, printing and legacy-carton limits.
+- The bench does not weigh goods or book a carrier.
+- It needs a connection. You cannot pack offline.
+- Unfinished scans are kept only on the screen in front of you.
+
+## Related guides
+
+- [Bulk and trolley picking](bulk-and-trolley-picking.md)
+- [Labels and printers](../../user-guide/admin/labels-and-printers.md)
+- [Exceptions](../exceptions.md)

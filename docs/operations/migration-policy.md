@@ -1,19 +1,85 @@
 # Database migration policy
 
-Warehouse Together maintains exactly one linear Alembic head. CI must run `alembic heads`, require one result, apply `alembic upgrade head` to clean PostgreSQL, and run `alembic check` after models and migrations agree.
+A migration changes the structure of the database when a new version needs it, such as adding a table or a column. The first part of this guide tells administrators what an upgrade does to their data. The second part gives the rules for developers.
 
-Every revision name and docstring must describe the business change. Placeholder names such as `your_message_here` are prohibited for new revisions. Released revisions are immutable.
+## What happens in an upgrade
 
-Prefer expand/migrate/contract changes:
+`./warehouse-together upgrade` runs the migrations for you. Do not run them by hand on a working system.
+
+1. It builds the new version and checks the database, disk space and your changed pages. If a check fails here, the services keep running.
+2. It stops the services and turns on maintenance mode.
+3. It makes a backup and checks it.
+4. It runs any migrations your database has not had yet, in order.
+5. It updates the supplied pages, handset processes and settings.
+6. It starts the new version. Maintenance mode ends when the health checks pass.
+
+Nobody can use the system from step 2 to step 6. The time depends on your data and the changes, so try each upgrade on a copy first.
+
+## Before you upgrade
+
+1. Read the changelog for every version between yours and the new one.
+2. Restore a recent backup to a separate test system. Upgrade that, and time it.
+3. Test your main process there, with your own pages, labels and integrations.
+4. Choose a quiet time. Finish or note open work, and stop integrations.
+5. Check out the new version, then run:
+
+   ```bash
+   ./warehouse-together upgrade --dry-run
+   ```
+
+6. If it passes, run the upgrade as described in [deployment](deployment.md#upgrade).
+
+## When your changes and ours conflict
+
+The upgrade compares supplied pages and handset processes with your copies.
+
+| Your copy | New version | Result |
+| --- | --- | --- |
+| Not changed | Changed | Updated |
+| Changed | Not changed | Your copy is kept |
+| Changed | Changed | The upgrade stops and lists the conflict |
+
+To resolve a conflict, compare both versions and decide what to keep. Do this on the test system first. Do not force a sync, because that overwrites your work.
+
+## Settings to check after an upgrade
+
+Some supplied records are set back to their supplied values in every upgrade, even if you changed them:
+
+| Record | What is set back |
+| --- | --- |
+| Supplied background jobs | Interval, settings, and whether the job is paused |
+| Supplied allocation templates, allocation search rules and directed move rules | The rule, its steps and whether it is active |
+| Supplied lookup sources | The query and limits |
+| Supplied number sequences | The registered prefix, padding and other options |
+
+Keep a list of your own values. To avoid the problem, create your own rule, template or lookup source with a new code instead of changing the supplied one. Check the supplied jobs in **Admin → Scheduler** before you reopen the warehouse. Records in **Admin → Global Settings → Parameters** are kept.
+
+## If a migration fails
+
+Maintenance mode stays on and the backup is kept. Do not start the old version on the changed database. Follow [rollback](backup-and-rollback.md#failed-upgrade-rollback), which restores the earlier version together with its backup.
+
+## Rules for developers
+
+Warehouse Together keeps exactly one Alembic head, in one line of changes. The project's checks confirm that there is one head and that `alembic check` finds no difference between the models and a freshly installed database.
+
+- The name and docstring of each revision describe the business change. Do not use placeholder names, such as `your_message_here`.
+- Never change a revision that has been released. Add a new one.
+- A fresh installation creates the current tables directly and does not replay old migrations. If a migration adds something the models cannot create, such as a trigger or starting rows, add it to `Web/page_system/catalog/bootstrap.py` too. A test checks that this has been considered.
+
+Prefer changes in stages:
 
 1. Add nullable columns, new tables, or compatible indexes.
-2. Deploy code able to read old and new representations.
-3. Backfill in bounded, observable batches outside request transactions.
-4. Enforce constraints or remove old structures in a later release after compatibility has been proven.
+2. Release code that can read the old and new forms.
+3. Fill in existing rows in small batches that can be watched, outside user requests.
+4. Add constraints or remove the old structure in a later release, once it is proven.
 
-For large tables, estimate row count and lock behaviour, use concurrent PostgreSQL index creation where transaction rules permit, define a timeout/recovery plan, and test with production-like volume. Long backfills must be resumable and must not be embedded in a single blocking migration.
+For large tables, estimate the number of rows and the locks taken. Create indexes concurrently where PostgreSQL allows it, set a time limit and test with realistic data. A long backfill must be able to resume, and must not run inside one blocking migration.
 
-The supported upgrade enters maintenance mode before backup and runs migrations before starting the target application. Online-compatible additive migrations may eventually relax maintenance requirements, but that requires explicit review. Destructive, long-running, or representation-changing work always requires maintenance mode.
+Each pull request that adds a migration explains:
 
-Each pull request must document forward behaviour, interrupted-run behaviour, data backfill, expected duration/locks, and backup-based recovery. `downgrade()` should be implemented when genuinely safe, but production rollback always uses the previous application version and a verified pre-upgrade backup.
+- what changes, and how old data is converted
+- what happens if it stops halfway
+- the expected time and locks
+- how to recover from a backup
 
+Write `downgrade()` when it is truly safe. Production rollback does not use it. It always uses the earlier version with a verified backup from before the upgrade.
