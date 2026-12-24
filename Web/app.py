@@ -30,6 +30,7 @@ from Web.page_system.routes.labels import labels_bp
 
 # Admin modules (consolidated in admin/)
 from Web.admin.operations import operations_bp
+from Web.admin.usage_reports import usage_reports_bp
 from Web.admin import (
     gui_admin_settings_bp,
     gui_admin_folders_bp, gui_admin_pages_bp, gui_admin_versions_bp,
@@ -74,6 +75,7 @@ app.register_blueprint(automations_bp)
 
 # Register scheduler blueprint
 app.register_blueprint(operations_bp)
+app.register_blueprint(usage_reports_bp)
 app.register_blueprint(scheduler_bp) # url_prefix is now set in scheduler_ui/__init__.py
 app.register_blueprint(api_keys_bp) # Register the API keys blueprint
 app.register_blueprint(wave_management) # Register the wave management blueprint

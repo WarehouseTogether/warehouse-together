@@ -35,6 +35,7 @@ mobile process used on the warehouse floor.
 - [Backup and rollback](operations/backup-and-rollback.md)
 - [Migration policy](operations/migration-policy.md)
 - [Release checklist](operations/release-checklist.md)
+- [Usage reports](operations/usage-reports.md)
 - [Troubleshooting](operations/troubleshooting.md)
 
 ## Components and features

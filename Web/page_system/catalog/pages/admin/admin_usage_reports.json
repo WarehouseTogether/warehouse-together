@@ -1,0 +1,10 @@
+{
+  "type": "builtin",
+  "header": {
+    "title": "Usage reports"
+  },
+  "parameters": {},
+  "builtin": {
+    "screen": "usage_reports"
+  }
+}

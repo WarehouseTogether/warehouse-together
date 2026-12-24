@@ -22,6 +22,7 @@ BUILTIN_SCREENS = (
     "page_manager",
     "api_schema",
     "api_schema_engine",
+    "usage_reports",
 )
 
 

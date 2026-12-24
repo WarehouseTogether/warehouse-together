@@ -4,6 +4,10 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Weekly usage reports to the maintainers, on by default, with a notice to administrators first and an off switch at Admin → Global Settings → Usage reports. They stay dormant until a release includes a reporting key. See `docs/operations/usage-reports.md`.
+
 ## [0.2.1] - 2026-12-23
 
 ### Fixed

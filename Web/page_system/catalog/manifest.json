@@ -1,6 +1,6 @@
 {
   "catalog_schema": 1,
-  "catalog_version": "2026.12.23",
+  "catalog_version": "2026.12.24",
   "folders": [
     {
       "icon": "mdi-cube",
@@ -6199,6 +6199,21 @@
           "type": "Form",
           "visible_on_menu": true,
           "weight": 16
+        },
+        {
+          "active": true,
+          "alias": "Usage reports",
+          "config": "pages/admin/admin_usage_reports.json",
+          "hash": "sha256:66f088b0f2cf972ae6fb86ec4b69213f3704f138941170d39f43e26a8fec7a15",
+          "name": "admin_usage_reports",
+          "roles": [
+            "admin"
+          ],
+          "source_live": true,
+          "source_version": "admin migration",
+          "type": "builtin",
+          "visible_on_menu": true,
+          "weight": 17
         },
         {
           "active": true,
