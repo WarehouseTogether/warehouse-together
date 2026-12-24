@@ -50,7 +50,7 @@
     }
   ],
   "catalog_schema": 1,
-  "catalog_version": "2026.10.04",
+  "catalog_version": "2026.12.24",
   "directed_move_rules": [
     {
       "code": "findEmptyPutaway",
@@ -2198,6 +2198,16 @@
           "value": 1000
         }
       },
+      "trigger": "interval"
+    },
+    {
+      "args": [],
+      "func_ref": "Scheduler.tasks.usage_report_task:usage_report",
+      "id": "Usage Report",
+      "kwargs": {},
+      "paused": false,
+      "seconds": 3600,
+      "settings": {},
       "trigger": "interval"
     }
   ],

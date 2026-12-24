@@ -9,6 +9,7 @@ const SchedulerManager = React.lazy(() => import('./SchedulerManager'))
 const LogViewer = React.lazy(() => import('./LogViewer'))
 const HandsetSessions = React.lazy(() => import('./HandsetSessions'))
 const HandsetProcessManager = React.lazy(() => import('./HandsetProcessManager'))
+const UsageReports = React.lazy(() => import('./UsageReports'))
 const PageManager = React.lazy(() => import('./PageManager'))
 
 type BuiltInScreenProps = {
@@ -39,6 +40,7 @@ export default function BuiltInScreen({ pageConfig, urlParams, onStartProcessInV
     handset_sessions: () => <HandsetSessions />,
     handset_apps: () => <HandsetProcessManager onStartProcessInVirtualHandset={onStartProcessInVirtualHandset} />,
     page_manager: () => <PageManager onNavigateToPage={openPage} routeParams={urlParams} />,
+    usage_reports: () => <UsageReports />,
     api_schema: () => embed('/api/swagger'),
     api_schema_engine: () => embed('/api/swagger-engine'),
   }

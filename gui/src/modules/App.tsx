@@ -48,6 +48,7 @@ import ChangePasswordModal from './ChangePasswordModal'
 import ChooseOwnPassword from './ChooseOwnPassword'
 import UserSettingsPage from './UserSettingsPage'
 import OperationsLaunchpad from './OperationsLaunchpad'
+import UsageReportNotice from '../components/UsageReportNotice'
 import { canUseDesignMode, DEFAULT_DESIGN_MODE, resolveDesignMode } from '../lib/designMode'
 import PageAssistant from '../components/PageAssistant'
 import DesignModeActions from '../components/DesignModeActions'
@@ -1028,6 +1029,7 @@ function AppContent() {
               )}
             </div>
           </div>
+          {user?.roles?.includes('admin') && !user.force_password_change && <UsageReportNotice />}
           <div
             data-page-canvas
             data-preview-draft={assistantDraft?.previewDraftId}

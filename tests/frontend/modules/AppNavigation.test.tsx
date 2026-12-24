@@ -46,6 +46,9 @@ vi.mock("../../../gui/src/modules/Login", () => ({ default: () => null }));
 vi.mock("../../../gui/src/modules/ChangePasswordModal", () => ({
   default: () => null,
 }));
+vi.mock("../../../gui/src/components/UsageReportNotice", () => ({
+  default: () => null,
+}));
 vi.mock("../../../gui/src/components/AccountMenu", () => ({
   default: ({ onDesignModeChange }: any) => (
     <button onClick={() => onDesignModeChange(true)}>Enter Design mode</button>
