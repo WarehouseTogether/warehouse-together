@@ -1,9 +1,11 @@
-# Push a tag such as v0.1.0 to test, publish and deploy that version.
+# Tests, publishes and deploys the version named in VERSION. Start it with Actions > Release > Run workflow,
+# which makes the tag at the end of the checks, or by pushing a tag such as v0.1.0.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,19 +17,35 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - name: Check that the tag, VERSION and CHANGELOG agree
+        id: version
         run: |
-          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          tag="v$(cat VERSION)"
           grep -qF "## [$(cat VERSION)]" CHANGELOG.md
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Choose the main branch, or push a tag to release anything else."
+              exit 1
+            fi
+            if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+              echo "::error::$tag is already released. Raise VERSION and add it to CHANGELOG.md first."
+              exit 1
+            fi
+          else
+            test "$GITHUB_REF_NAME" = "$tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: version
     uses: ./.github/workflows/ci.yml
 
   publish:
-    needs: checks
+    needs: [version, checks]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -45,14 +63,23 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          # The release exists already when its tag was made on GitHub's "New release" page.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file notes.md
+            gh release upload "$TAG" release/* --clobber
+          else
+            # --target only matters when the tag does not exist yet.
+            gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: release
           path: release/
 
   demo:
-    needs: publish
+    needs: [version, publish]
     if: ${{ vars.DEMO_HOST != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -76,6 +103,7 @@ jobs:
       - name: Check the public site
         env:
           DEMO_HOST: ${{ vars.DEMO_HOST }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "https://$DEMO_HOST/health" | tee health.json
-          test "v$(jq -r .version health.json)" = "$GITHUB_REF_NAME"
+          test "v$(jq -r .version health.json)" = "$TAG"
