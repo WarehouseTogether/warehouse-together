@@ -125,6 +125,8 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
         </p>
         <a
           href={CONTACT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="mt-4 block rounded-xl bg-indigo-600 px-4 py-2.5 text-center font-medium text-white hover:bg-indigo-700"
         >
           Talk about your warehouse

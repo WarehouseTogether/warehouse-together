@@ -78,7 +78,12 @@ export default function DemoGuide({ onStartTour, onClose }: DemoGuideProps) {
       </a>
       <p className="mt-4 border-t border-slate-100 pt-3">
         Could this run your warehouse?{' '}
-        <a href={CONTACT_URL} className="font-medium text-indigo-600 hover:text-indigo-800">
+        <a
+          href={CONTACT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-indigo-600 hover:text-indigo-800"
+        >
           Talk to us
         </a>
       </p>
