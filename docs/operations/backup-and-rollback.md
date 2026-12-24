@@ -17,7 +17,7 @@ Assign a retention owner and monitor storage. The script never deletes local or 
 Restore is destructive and requires an explicit confirmation flag:
 
 ```bash
-./warehouse-together restore /backups/warehouse-together-0.2.1-TIMESTAMP.dump --confirm
+./warehouse-together restore /backups/warehouse-together-0.3.0-TIMESTAMP.dump --confirm
 ```
 
 Use trusted archives only. Verify the host and database in `.env`, then run the command with `--verify-only` in place of `--confirm`. Use the matching application release and migration revision. The wrapper verifies the archive before stopping services. It refuses a different database name on a populated target. It creates a safety backup for an existing installation, enables maintenance, and runs `pg_restore --clean --if-exists --single-transaction`. Keep external database clients disconnected until health checks and reconciliation pass.
