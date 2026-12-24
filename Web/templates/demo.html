@@ -1,27 +1,54 @@
-{% extends "security/base.html" %}
-
-{% block title %}Demo - Warehouse Together{% endblock %}
-{% block header %}Try the demo warehouse{% endblock %}
-
-{% block content %}
-  {% if busy %}
-    <p class="text-sm text-slate-700" role="alert">
-      The demo is full at the moment. Please try again in a little while.
-    </p>
-  {% else %}
-    <form action="{{ url_for('demo.start') }}" method="post" class="space-y-5">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <p class="text-sm text-slate-700">
-        Look around a working warehouse with sample stock, orders and people. You don't need an account.
-      </p>
-      <p class="text-sm text-slate-700">
-        Other visitors share this warehouse and can see what you type, so please don't enter anything private.
-        Everything is reset each night.
-      </p>
-      <button type="submit"
-        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
-        Open the demo
-      </button>
-    </form>
-  {% endif %}
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo - Warehouse Together</title>
+  <link rel="icon" href="{{ url_for('static', filename='theme/images/favicon.png') }}">
+  {# The first page a visitor sees, so its styles do not depend on another site being reachable. #}
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: #f8fafc; color: #334155; font: 16px/1.55 Inter, system-ui, sans-serif; }
+    main { width: 100%; max-width: 30rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 32px; box-shadow: 0 12px 32px rgb(15 23 42 / .08); }
+    img { display: block; height: 40px; }
+    h1 { margin: 24px 0 8px; color: #0f172a; font-size: 1.6rem; line-height: 1.25; }
+    p { margin: 0 0 16px; }
+    a { color: #4338ca; }
+    .button { display: block; width: 100%; padding: 13px 16px; border: 1px solid #4f46e5; border-radius: 12px; background: #4f46e5; color: #fff; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+    .button:hover { background: #4338ca; }
+    .button:focus-visible, a:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+    .small-screen { display: none; margin: 0 0 16px; padding: 16px; border-radius: 12px; background: #eef2ff; }
+    .small-screen strong { color: #0f172a; }
+    .guide { margin: 16px 0 0; text-align: center; }
+    .note { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: .875rem; }
+    @media (max-width: 1023px) {
+      .small-screen { display: block; }
+      .small-screen .button { margin-top: 12px; }
+      form .button { background: #fff; color: #4338ca; }
+    }
+    @media (max-width: 480px) { main { padding: 24px 20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="{{ url_for('static', filename='theme/images/logo-small.PNG') }}" alt="Warehouse Together">
+    <h1>Try the demo warehouse</h1>
+    {% if busy %}
+      <p role="alert">{{ busy }}</p>
+      <p>Meanwhile, you can read the <a href="{{ guide_url }}">getting started guide</a>.</p>
+    {% else %}
+      <p>Receive a delivery, put it away and follow an order in a working warehouse with sample data. You don't need an account.</p>
+      <div class="small-screen">
+        <strong>Best on a computer.</strong> You will use the desktop screens and a handset side by side.
+        <a class="button" href="mailto:?subject=Warehouse%20Together%20demo&amp;body={{ ('Open this on a computer: ' ~ url_for('demo.welcome', _external=True)) | urlencode }}">Email myself the link</a>
+      </div>
+      <form action="{{ url_for('demo.start') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="button">Open the demo</button>
+      </form>
+      <p class="guide">New here? You can also read the <a href="{{ guide_url }}" target="_blank" rel="noopener">getting started guide</a>.</p>
+      <p class="note">Other visitors share this warehouse and can see what you type, so please don't enter anything private. Everything is reset each night.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

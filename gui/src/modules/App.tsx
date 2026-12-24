@@ -11,6 +11,7 @@ import {
   ChevronDown,
   RefreshCw,
   Smartphone,
+  BookOpen,
   Loader2,
   Menu as MenuIcon,
   X,
@@ -44,6 +45,8 @@ import Login from './Login'
 import AdminApp from './AdminApp'
 import { PageGuidancePreferencesProvider } from '../providers/PageGuidancePreferences'
 import AccountMenu from '../components/AccountMenu'
+import DemoGuide, { isDemoVisitor, rememberDemoGuideClosed, wasDemoGuideClosed } from '../components/DemoGuide'
+import DemoTour from '../components/DemoTour'
 import ChangePasswordModal from './ChangePasswordModal'
 import ChooseOwnPassword from './ChooseOwnPassword'
 import UserSettingsPage from './UserSettingsPage'
@@ -258,6 +261,18 @@ function AppContent() {
       setLoadedConfig(null)
     }
   }, [dynamicPageName])
+
+  // Public demo only: where a first-time visitor begins.
+  const demoVisitor = isDemoVisitor(user)
+  const [showDemoGuide, setShowDemoGuide] = useState(false)
+  const [showDemoTour, setShowDemoTour] = useState(false)
+  useEffect(() => {
+    if (user && isDemoVisitor(user)) setShowDemoGuide(!wasDemoGuideClosed(user))
+  }, [user])
+  const closeDemoGuide = () => {
+    if (user) rememberDemoGuideClosed(user)
+    setShowDemoGuide(false)
+  }
 
   // Virtual handset state
   const [showVirtualHandset, setShowVirtualHandset] = useState(false)
@@ -985,6 +1000,22 @@ function AppContent() {
               >
                 <RefreshCw className={cls('h-5 w-5', dashboardBusy && 'motion-safe:animate-spin')} />
               </button>
+              {demoVisitor && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDemoTour(false)
+                    if (showDemoGuide) closeDemoGuide()
+                    else setShowDemoGuide(true)
+                  }}
+                  aria-expanded={showDemoGuide}
+                  aria-label="Getting started guide"
+                  className="flex items-center gap-2 rounded-lg p-2 font-medium text-indigo-600 transition-colors hover:bg-indigo-50"
+                >
+                  <BookOpen className="h-5 w-5" />
+                  <span className="hidden sm:inline">Guide</span>
+                </button>
+              )}
               {authChecked && user && (
                 <button
                   onClick={() => {
@@ -1099,6 +1130,16 @@ function AppContent() {
             }}
           />
         )}
+        {demoVisitor && showDemoGuide && (
+          <DemoGuide
+            onClose={closeDemoGuide}
+            onStartTour={() => {
+              closeDemoGuide()
+              setShowDemoTour(true)
+            }}
+          />
+        )}
+        {demoVisitor && showDemoTour && <DemoTour onClose={() => setShowDemoTour(false)} />}
         {/* Virtual Handset */}
         {showVirtualHandset && (
           <React.Suspense fallback={null}>
