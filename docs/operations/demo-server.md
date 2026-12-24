@@ -83,6 +83,8 @@ A reset stops without changing anything if `WT_DEMO_MODE` is off, or if the data
 
 `.github/workflows/release.yml` runs when a tag such as `v0.1.0` is pushed. It runs every check, publishes the package as a GitHub release, then installs it on the demo server. The demo step is skipped until `DEMO_HOST` is set.
 
+You can also start it in the browser: on the repository's **Releases** page choose **Draft a new release**, create a tag that matches `VERSION`, such as `v0.1.0`, on `main`, and choose **Publish release**. The pipeline adds the notes and the package.
+
 The pipeline signs in with a key that can only run one script, so the key cannot be used to open a session on the server.
 
 1. On the server, copy the script out of the project folder, because that folder is replaced by each release:

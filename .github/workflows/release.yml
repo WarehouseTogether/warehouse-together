@@ -1,4 +1,4 @@
-# Push a tag such as v0.1.0 to test, publish and deploy that version.
+# Push a tag such as v0.1.0, or publish a release with that tag on GitHub, to test, publish and deploy that version.
 name: Release
 
 on:
@@ -45,7 +45,14 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          # The release exists already when its tag was made on GitHub's "New release" page.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: release
