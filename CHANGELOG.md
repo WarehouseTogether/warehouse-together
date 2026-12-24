@@ -4,6 +4,18 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- Public demo: the welcome page and a panel inside the demo point first-time visitors to the getting started guide, and recommend a computer to anyone on a small screen.
+- Public demo: a click-by-click tour. It dims the screen and points at each button while the visitor opens an order, receives a delivery on the handset, puts it away and finds both movements in the stock history.
+
+### Fixed
+
+- Public demo: receiving stopped at **Print New Container Label** because the sample warehouse had no printer. It now has `PRINTER-1`.
+- Public demo: once one visitor had received a purchase order, nobody else could. `PO-10490` now has enough for about 200 visitors a day.
+
 ## [0.2.1] - 2026-12-23
 
 ### Fixed

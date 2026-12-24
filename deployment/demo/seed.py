@@ -46,6 +46,7 @@ from Web.models import (
     User,
     Waves,
 )
+from Web.printing.models import Printer
 
 DEMO_MARKER = "demo_warehouse"
 AISLES, BAYS, LEVELS, POSITIONS = "ABCD", 8, "ABCD", 2
@@ -257,6 +258,13 @@ def add_locations() -> None:
     )  # fmt: skip
 
 
+def add_printer() -> None:
+    # No print worker runs on the demo, so labels wait in the queue. Without a printer the handset cannot go on.
+    db.session.add(Printer(code="PRINTER-1", name="Goods in label printer", kind="label", connection_type="network",
+                           driver="zpl", is_active=True))  # fmt: skip
+    db.session.commit()
+
+
 def add_staff() -> list[int]:
     insert("labour_teams", [{"id": code, "name": name, "active": True} for code, name in
                             [("INBOUND", "Goods in"), ("OUTBOUND", "Pick and pack"), ("STOCK", "Stock control")]])  # fmt: skip
@@ -389,6 +397,8 @@ def add_inbound() -> None:
     # PO-10482 and IN-2408 are the references used in the website's recording.
     orders = [
         ("PO-10482", "NORTHGATE", "KILNWORKS", 0, [("MUG-WHT-350", 240)]),
+        # The getting started guide has every visitor receive 24 of these, so there must be plenty to go round.
+        ("PO-10490", "NORTHGATE", "KILNWORKS", 0, [("MUG-BLU-350", 4800)]),
         ("PO-10483", "NORTHGATE", "KILNWORKS", 0, [("PLATE-WHT-27", 180), ("PLATE-WHT-20", 180), ("BOWL-WHT-16", 144)]),
         ("PO-10484", "NORTHGATE", "LOOMFIELD", 1, [("TOWEL-TEA-3", 300), ("APRON-NVY", 120), ("THROW-CRM", 60)]),
         ("PO-10485", "NORTHGATE", "BRIGHTPAN", 2, [("PAN-FRY-28", 96), ("PAN-SAUCE-18", 96)]),
@@ -634,6 +644,7 @@ def seed() -> dict[str, int]:
     random.seed(20)  # The same warehouse every night.
     add_master_data()
     add_locations()
+    add_printer()
     people = add_staff()
     add_stock()
     add_inbound()

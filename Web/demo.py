@@ -24,6 +24,9 @@ VISITOR_ROLE = "superuser"  # Everything except the admin tools, which can run S
 VISIT_LENGTH = timedelta(hours=4)
 MAX_VISITORS = 500
 START_PAGE = "/ui#/pages/warehouse_control"
+GUIDE_URL = "https://warehousetogether.com/docs/first-steps/"  # Also in gui/src/components/DemoGuide.tsx.
+FULL = "The demo is full at the moment. Please try again in a little while."
+TOO_MANY_VISITS = "The demo has been opened many times from your network. Please try again in an hour."
 # A visitor has no password to change, and a changed one would outlive the visit.
 CLOSED_TO_VISITORS = {
     "session.ChangePassword",
@@ -72,11 +75,20 @@ def _create_visitor() -> User | None:
     return visitor
 
 
+def _welcome_page(busy: str | None = None):
+    return render_template("demo.html", busy=busy, guide_url=GUIDE_URL)
+
+
+@demo_bp.errorhandler(429)
+def too_many_visits(_error):
+    return _welcome_page(TOO_MANY_VISITS), 429
+
+
 @demo_bp.get("/demo")
 def welcome():
     if current_user.is_authenticated:
         return redirect(START_PAGE)
-    return render_template("demo.html", busy=False)
+    return _welcome_page()
 
 
 @demo_bp.post("/demo")
@@ -86,7 +98,7 @@ def start():
         return redirect(START_PAGE)
     visitor = _create_visitor()
     if visitor is None:
-        return render_template("demo.html", busy=True), 503
+        return _welcome_page(FULL), 503
     login_user(visitor)
     return redirect(START_PAGE)
 

@@ -70,6 +70,13 @@ def test_visitor_gets_own_account_without_admin_access(app):
         assert all([role.name for role in visitor.roles] == ["superuser"] for visitor in visitors)
 
 
+def test_welcome_page_points_to_the_guide_and_a_computer(app):
+    page = app.test_client().get("/demo").text
+    assert demo.GUIDE_URL in page
+    assert "Best on a computer." in page
+    assert "https://cdn." not in page
+
+
 def test_visitor_cannot_change_password(app):
     client = app.test_client()
     client.post("/demo")
@@ -94,5 +101,6 @@ def test_old_visits_end_and_make_room(app, monkeypatch):
 
 
 def test_one_address_cannot_fill_the_demo(app):
-    codes = [app.test_client().post("/demo").status_code for _ in range(11)]
-    assert codes == [302] * 10 + [429]
+    responses = [app.test_client().post("/demo") for _ in range(11)]
+    assert [response.status_code for response in responses] == [302] * 10 + [429]
+    assert demo.TOO_MANY_VISITS in responses[-1].text
