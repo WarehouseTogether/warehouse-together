@@ -7,7 +7,8 @@ import json
 import os
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import combinations
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -464,6 +465,55 @@ def _ensure_install_roles(
             db.session.add(HandsetProcessInstallRoles(install_id=install_id, role_id=role.id))
 
 
+def _live_process(db, db_process, install, process: DiscoveredProcess, supplied_by_setup: bool) -> DiscoveredProcess:
+    """Read back what this catalog owns.
+
+    It owns the process row, and the install it created. Where the engine setup supplies
+    the installs, that setup owns them and this catalog owns only the process row.
+    """
+    live = DiscoveredProcess(
+        name=str(db_process.name or ""),
+        description=str(db_process.description or ""),
+        category=str(db_process.category or ""),
+        default_menu_path=process.default_menu_path,
+        script_location=str(db_process.script_location or ""),
+        process_key=str(db_process.process_key or ""),
+        settings=dict(db_process.settings or {}),
+        active=bool(db_process.active),
+        is_template=bool(db_process.is_template),
+        is_library=bool(db_process.is_library),
+        sort_order=process.sort_order,
+    )
+    if supplied_by_setup:
+        live.default_menu_path = str(db_process.default_menu_path or "")
+        live.sort_order = _sort_order(live.default_menu_path)
+        live.roles = process.roles
+    elif install is not None:
+        live.name = str(install.display_name or "")
+        live.default_menu_path = str(install.menu_path)
+        live.settings = dict(install.settings)
+        live.active = bool(install.active)
+        live.sort_order = int(install.sort_order)
+        live.roles = _role_names_for_install(db, int(install.id))
+    return live
+
+
+def _matches_apart_from_roles(live: DiscoveredProcess, applied_hash: str, builtin_roles: Iterable[str]) -> bool:
+    """Compare a process row with its recorded hash, which also covers roles.
+
+    The row does not store roles, and the engine setup replaced those on the install. The
+    recorded ones were some of the built-in groups, with or without the site's own groups.
+    """
+    builtin = sorted(builtin_roles)
+    custom = [name for name in live.roles if name not in builtin]
+    return any(
+        _metadata_hash(replace(live, roles=sorted([*granted, *extra], key=str.casefold))) == applied_hash
+        for size in range(len(builtin) + 1)
+        for granted in combinations(builtin, size)
+        for extra in ([], custom)
+    )
+
+
 def sync_catalog(
     manifest_path: Path = MANIFEST_PATH,
     *,
@@ -473,6 +523,7 @@ def sync_catalog(
     catalog_version = str(manifest.get("catalog_version") or "unknown")
     processes = discover_processes(manifest_path=manifest_path)
     runtime = _load_runtime()
+    from deployment.engine_setup.core import load_supplied_install_hashes, supplied_installs_edited
     from Web.permissions import BUILTIN_ROLE_NAMES, LEGACY_ROLE_MAPPING
 
     managed_role_names = BUILTIN_ROLE_NAMES | LEGACY_ROLE_MAPPING.keys()
@@ -496,6 +547,7 @@ def sync_catalog(
         if apply:
             _ensure_state_table(db)
         state = _load_state(db) if _state_table_exists(db) else {}
+        supplied_hashes = load_supplied_install_hashes(db)
 
         for process in processes:
             state_row = state.get(process.script_location)
@@ -519,30 +571,23 @@ def sync_catalog(
                 custom_roles = set(_role_names_for_install(db, int(existing_install.id))) - managed_role_names
                 process.roles = sorted(set(process.roles) | custom_roles, key=str.casefold)
             metadata_hash = _metadata_hash(process)
+            installs_edited = (
+                supplied_installs_edited(db, int(db_process.id), supplied_hashes) if db_process is not None else None
+            )
+            supplied_by_setup = installs_edited is not None
 
             if db_process is not None and state_row is not None:
-                live_process = DiscoveredProcess(
-                    name=str(existing_install.display_name if existing_install is not None else db_process.name or ""),
-                    description=str(db_process.description or ""),
-                    category=str(db_process.category or ""),
-                    default_menu_path=str(
-                        existing_install.menu_path if existing_install is not None else process.default_menu_path
-                    ),
-                    script_location=str(db_process.script_location or ""),
-                    process_key=str(db_process.process_key or ""),
-                    settings=dict(
-                        existing_install.settings if existing_install is not None else db_process.settings or {}
-                    ),
-                    active=bool(existing_install.active if existing_install is not None else db_process.active),
-                    is_template=bool(db_process.is_template),
-                    is_library=bool(db_process.is_library),
-                    sort_order=int(existing_install.sort_order if existing_install is not None else process.sort_order),
-                    roles=_role_names_for_install(db, int(existing_install.id)) if existing_install is not None else [],
-                )
+                live_process = _live_process(db, db_process, existing_install, process, supplied_by_setup)
                 applied_hash = str(state_row.get("metadata_hash") or "")
                 live_hash = _metadata_hash(live_process)
+                if supplied_by_setup:
+                    unchanged = not installs_edited and _matches_apart_from_roles(
+                        live_process, applied_hash, BUILTIN_ROLE_NAMES
+                    )
+                else:
+                    unchanged = live_hash == applied_hash
                 # A separately published process may already match this catalog.
-                if live_hash not in (applied_hash, metadata_hash):
+                if not unchanged and live_hash != metadata_hash:
                     if metadata_hash != applied_hash and keep_local:
                         keep_process(process, metadata_hash, db_process, existing_install)
                     elif metadata_hash != applied_hash:
@@ -559,24 +604,7 @@ def sync_catalog(
                     continue
 
             if db_process is not None and state_row is None and not os.getenv("WT_CATALOG_BOOTSTRAP"):
-                live_process = DiscoveredProcess(
-                    name=str(existing_install.display_name if existing_install is not None else db_process.name or ""),
-                    description=str(db_process.description or ""),
-                    category=str(db_process.category or ""),
-                    default_menu_path=str(
-                        existing_install.menu_path if existing_install is not None else process.default_menu_path
-                    ),
-                    script_location=str(db_process.script_location or ""),
-                    process_key=str(db_process.process_key or ""),
-                    settings=dict(
-                        existing_install.settings if existing_install is not None else db_process.settings or {}
-                    ),
-                    active=bool(existing_install.active if existing_install is not None else db_process.active),
-                    is_template=bool(db_process.is_template),
-                    is_library=bool(db_process.is_library),
-                    sort_order=int(existing_install.sort_order if existing_install is not None else process.sort_order),
-                    roles=_role_names_for_install(db, int(existing_install.id)) if existing_install is not None else [],
-                )
+                live_process = _live_process(db, db_process, existing_install, process, supplied_by_setup)
                 live_hash = _metadata_hash(live_process)
                 if live_hash != metadata_hash:
                     if keep_local:
@@ -614,7 +642,8 @@ def sync_catalog(
             else:
                 changes = []
                 for field_name, desired_value in process_fields.items():
-                    if field_name == "settings":
+                    # The site's own values are on the installs when the engine setup supplies them.
+                    if field_name == "settings" and not supplied_by_setup:
                         desired_value = _merge_settings(getattr(db_process, field_name), desired_value)
                     if getattr(db_process, field_name) != desired_value:
                         changes.append(field_name)
@@ -624,7 +653,7 @@ def sync_catalog(
                     result.add("update_process", process.script_location, ",".join(changes))
 
             install = existing_install
-            if not process.is_library:
+            if not process.is_library and not supplied_by_setup:
                 if install is None:
                     result.add("create_install", process.script_location, process.default_menu_path)
                     if apply:

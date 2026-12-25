@@ -4,6 +4,10 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Upgrades no longer report handset processes as changed by you when only our own setup had changed them. A conflict now means that you changed the process or one of its supplied menu entries. This also corrects installs of 0.2.0 to 1.0.0.
+
 ## [1.0.0] - 2026-12-25
 
 The first stable release. From now on, [versions and compatibility](docs/operations/versioning.md) says what stays the same between releases.
