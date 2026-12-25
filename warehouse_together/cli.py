@@ -373,8 +373,13 @@ def check_dump_version(connection):
 
 
 def create_backup(config: DatabaseConfig, destination: str | None = None) -> Path:
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    path = Path(destination) if destination else BACKUP_DIR / f"warehouse-together-{release_version()}-{timestamp}.dump"
+    if destination:
+        path = Path(destination)
+    else:
+        # Before an upgrade the data still belongs to the previous release, which is the one that can restore it.
+        installed = current_status(config).get("current_version") or release_version()
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = BACKUP_DIR / f"warehouse-together-{installed}-{timestamp}.dump"
     path.parent.mkdir(parents=True, exist_ok=True)
     sidecar = Path(str(path) + ".json")
     if path.exists() or sidecar.exists():
