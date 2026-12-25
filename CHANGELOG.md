@@ -7,6 +7,12 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 ### Fixed
 
 - Upgrades no longer report handset processes as changed by you when only our own setup had changed them. A conflict now means that you changed the process or one of its supplied menu entries. This also corrects installs of 0.2.0 to 1.0.0.
+- Giving your own group access to a handset process no longer makes a later upgrade report a conflict. The access is kept.
+- A new handset process that comes with its own menu entry can no longer stop an upgrade partway through.
+
+### Changed
+
+- If you have not changed a handset process, an upgrade now also gives it the new default values of its settings. Before, it kept the old values and could report a conflict in the next release.
 
 ## [1.0.0] - 2026-12-25
 

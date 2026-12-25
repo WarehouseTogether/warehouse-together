@@ -7,8 +7,9 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
+from itertools import chain, combinations, islice
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence
 
 from sqlalchemy import inspect, text
 
@@ -668,6 +669,25 @@ def _live_install_payload(install: Mapping[str, Any], roles: List[str], has_cate
     return payload
 
 
+def load_site_groups(db) -> List[str]:
+    """Groups the site created, as opposed to the supplied ones."""
+    names = (str(row[0]) for row in db.session.execute(text("SELECT name FROM public.role")).fetchall())
+    return sorted((name for name in names if name not in MANAGED_ROLE_NAMES), key=str.casefold)
+
+
+def recorded_role_lists(live_roles: Iterable[str], site_groups: Sequence[str]) -> Iterator[List[str]]:
+    """Role lists that a recorded hash may cover if only the site's own groups changed since.
+
+    Those groups are always kept, so granting or removing one never competes with a release.
+    A hash holds the groups of its time, so try the likely sets first, then the smallest.
+    """
+    live = list(live_roles)
+    supplied = [name for name in live if name in MANAGED_ROLE_NAMES]
+    subsets = chain.from_iterable(combinations(site_groups, size) for size in range(1, len(site_groups) + 1))
+    for groups in chain(([], [name for name in live if name not in MANAGED_ROLE_NAMES]), islice(subsets, 1024)):
+        yield sorted([*supplied, *groups], key=str.casefold)
+
+
 def load_supplied_install_hashes(db) -> Dict[str, set[str]]:
     """Recorded hashes of the installs this setup wrote, by menu path.
 
@@ -686,7 +706,9 @@ def load_supplied_install_hashes(db) -> Dict[str, set[str]]:
     return hashes
 
 
-def supplied_installs_edited(db, process_id: int, supplied_hashes: Dict[str, set[str]]) -> Optional[bool]:
+def supplied_installs_edited(
+    db, process_id: int, supplied_hashes: Dict[str, set[str]], site_groups: Sequence[str]
+) -> Optional[bool]:
     """Say whether the site edited an install this setup wrote; None if it wrote none for this process."""
     rows = db.session.execute(
         text("SELECT * FROM engine.handset_process_installs WHERE process_id = :process_id"),
@@ -697,12 +719,11 @@ def supplied_installs_edited(db, process_id: int, supplied_hashes: Dict[str, set
         return None
     for install in supplied:
         roles = _install_role_names(db, int(install["id"]))
-        # Extra site groups are always kept, so granting one is not a competing edit.
-        live_hashes = {
-            _metadata_hash(_live_install_payload(install, names, "category" in install))
-            for names in (roles, [name for name in roles if name in MANAGED_ROLE_NAMES])
-        }
-        if not live_hashes & supplied_hashes[install["menu_path"]]:
+        recorded = supplied_hashes[install["menu_path"]]
+        if not any(
+            _metadata_hash(_live_install_payload(install, names, "category" in install)) in recorded
+            for names in recorded_role_lists(roles, site_groups)
+        ):
             return True
     return False
 
@@ -757,10 +778,13 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
         result.add("missing_table", "engine.handset_process_installs")
         return
 
+    from Handset_Server.process_catalog.core import created_install_unchanged
+
     desired_install_ids: set[int] = set()
     managed_process_ids: set[int] = set()
     has_category = _column_exists(db, ENGINE_SCHEMA, "handset_process_installs", "category")
     json_columns = {"settings"}
+    site_groups = load_site_groups(db)
 
     for install_row in manifest.get("handset_process_installs") or []:
         process_id = _find_process_id(db, install_row)
@@ -801,8 +825,13 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
             desired_hash = _metadata_hash(desired_payload)
             live_hash = _metadata_hash(_live_install_payload(existing, existing_roles, has_category))
             applied_hash = _catalog_state_hash(db, STATE_ITEM_HANDSET_INSTALL, item_key)
+            # The process catalog creates a menu entry for each new process. If the site has not
+            # edited it, this setup may take it over.
             unmanaged_conflict = (
-                applied_hash is None and not os.getenv("WT_CATALOG_BOOTSTRAP") and live_hash != desired_hash
+                applied_hash is None
+                and not os.getenv("WT_CATALOG_BOOTSTRAP")
+                and live_hash != desired_hash
+                and not created_install_unchanged(db, int(existing["id"]), site_groups)
             )
             divergent_conflict = (
                 applied_hash is not None

@@ -62,4 +62,7 @@ continue to require review.
 - For a process without a supplied menu entry, this catalog also owns the entry it created.
 
 A process counts as changed by the site when its row differs from the last sync, or when
-one of its supplied menu entries differs from what the engine setup recorded.
+one of its supplied menu entries differs from what the engine setup recorded. Granting or removing one of the site's own groups does not count.
+
+Settings nobody edited take the new defaults from the source. The engine setup takes over
+the menu entry this catalog created for a process, unless the site has edited it.

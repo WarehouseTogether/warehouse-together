@@ -39,6 +39,8 @@ The upgrade compares supplied pages and handset processes with your copies.
 | Changed | Not changed | Your copy is kept |
 | Changed | Changed | The upgrade stops and lists the conflict |
 
+For a handset process, your copy includes its menu entries and their settings. If you have changed none of them, the upgrade also applies new default values. If you want to keep a value whatever the default becomes, compare the settings before you upgrade. Giving one of your own groups access to a process does not count as a change, and the access is kept.
+
 A dry run finds conflicts before anything is stopped or changed. To resolve them, compare both versions of each listed page or process, on the test system first. Then choose:
 
 - **Keep yours.** Copy across any part of the new version that you want, then run the upgrade with `--keep-local-changes`:
