@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.models import Equipment, EquipmentTypes, Locations, User
 from .auth_utils import require_session_or_api_key, require_operational_access, check_operational_access
 from Web.api.schemas import (
@@ -177,7 +178,7 @@ class EquipmentView(MethodView):
             abort(422, message="Integrity error during creation")
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(new_equipment), 201
 
@@ -247,7 +248,7 @@ class EquipmentDetailView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(equipment)
 
@@ -286,7 +287,7 @@ class EquipmentLogonView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
             
         return wrap_data(equipment)
 
@@ -319,7 +320,7 @@ class EquipmentLogoffView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
             
         return wrap_data(equipment)
 
@@ -388,7 +389,7 @@ class EquipmentTypeView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(new_type), 201
 
@@ -427,7 +428,7 @@ class EquipmentTypeDetailView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(equipment_type)
 

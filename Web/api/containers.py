@@ -12,6 +12,7 @@ from Web.api.fields import WholeQuantity
 from Web.engine.packing import close_carton, CartonCloseConflict
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.engine.integration.requests import RequestConflict, stock_command
 from Web.models import Allocations, Containers, ContainerTypes, Inventory
 from Web.engine.inventory.service import assert_container_attachment_colocated
@@ -392,7 +393,7 @@ class ContainersView(MethodView):
             abort(422, message="Integrity error during creation")
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(new_container), 201
 
@@ -473,7 +474,7 @@ class ContainerDetailView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(container)
 
@@ -556,7 +557,7 @@ class ContainerTypeView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(new_type), 201
 
@@ -610,6 +611,6 @@ class ContainerTypeDetailView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(container_type)

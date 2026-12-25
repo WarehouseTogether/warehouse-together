@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 from Web.models import Products, UOM, ProductUOM, ProductBarcode  # Adjust the import statement according to your project structure
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.engine.inventory.traceability import validate_product_traceability_configuration
 from Web.engine.ownership import resolve_client
 
@@ -288,7 +289,7 @@ class UOMView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return {"data": new_uom}, 201
 
@@ -327,7 +328,7 @@ class UOMDetailView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return {"data": uom}
 
@@ -367,7 +368,7 @@ def create_product(new_product_data):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        abort(400, message=str(e))
+        abort(400, message=public_error_text(e))
 
     return {"data": new_product}, 201
 
@@ -402,7 +403,7 @@ def update_product(update_data, product_id):
         return {"data": product}
     except Exception as e:
         db.session.rollback()
-        abort(400, message=str(e))
+        abort(400, message=public_error_text(e))
 
 
 @blp.route('/products')
@@ -542,7 +543,7 @@ def create_product_uom(new_data, product_id):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        abort(400, message=str(e))
+        abort(400, message=public_error_text(e))
 
     return {"data": new_mapping}, 201
 
@@ -566,7 +567,7 @@ def update_product_uom(update_data, product_id, uom_code):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        abort(400, message=str(e))
+        abort(400, message=public_error_text(e))
 
     return {"data": mapping}
 

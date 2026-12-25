@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.models import Journeys
 from Web.engine.journeys import (
     create_journey,
@@ -113,12 +114,12 @@ class JourneysView(MethodView):
             _handle_value_error(exc)
         except IntegrityError as exc:
             db.session.rollback()
-            abort(409, message=str(exc))
+            abort(409, message=public_error_text(exc))
         except HTTPException:
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:journey_id>")
@@ -150,12 +151,12 @@ class JourneyDetailView(MethodView):
             _handle_value_error(exc)
         except IntegrityError as exc:
             db.session.rollback()
-            abort(409, message=str(exc))
+            abort(409, message=public_error_text(exc))
         except HTTPException:
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:journey_id>/transitions", methods=["POST"])
@@ -183,7 +184,7 @@ class JourneyTransitionsView(MethodView):
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:journey_id>/container-movements", methods=["POST"])
@@ -218,4 +219,4 @@ class JourneyContainerMovementsView(MethodView):
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))

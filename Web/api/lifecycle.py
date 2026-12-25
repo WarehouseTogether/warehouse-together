@@ -24,6 +24,7 @@ from flask_smorest import Blueprint, abort
 from werkzeug.exceptions import HTTPException
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.engine.lifecycle import (
     DEFAULT_LIFECYCLE_CONFIG,
     diagnose_order,
@@ -143,7 +144,7 @@ class LifecycleConfigView(MethodView):
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
         return _config_envelope(updated)
 
 
@@ -157,7 +158,7 @@ class LifecycleConfigResetView(MethodView):
             reset_lifecycle_config()
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
         return _config_envelope(get_lifecycle_config())
 
 
@@ -236,7 +237,7 @@ class LifecycleRecomputeWaveView(MethodView):
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
         return {"id": wave_id, "status": new_status}
 
 
@@ -256,7 +257,7 @@ class LifecycleRecomputeOrderView(MethodView):
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
         return {"id": order_id, "status": new_status}
 
 
@@ -271,5 +272,5 @@ class LifecycleRecomputeAllView(MethodView):
             db.session.commit()
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
         return counts

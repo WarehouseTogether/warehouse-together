@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 import re
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.models import SequenceRegistry
 from .auth_utils import require_session_or_api_key
 from Web.api.schemas import (
@@ -233,10 +234,10 @@ class SequencesView(MethodView):
 
         except IntegrityError as e:
             db.session.rollback()
-            abort(409, message=f"Database error: {str(e)}")
+            abort(409, message=f"Database error: {public_error_text(e)}")
         except Exception as e:
             db.session.rollback()
-            abort(500, message=f"Failed to create sequence: {str(e)}")
+            abort(500, message=f"Failed to create sequence: {public_error_text(e)}")
 
 
 @blp.route('/<string:code>')
@@ -301,7 +302,7 @@ class SequenceView(MethodView):
                 db.session.execute(text(alter_sql))
             except Exception as e:
                 db.session.rollback()
-                abort(500, message=f"Failed to alter sequence: {str(e)}")
+                abort(500, message=f"Failed to alter sequence: {public_error_text(e)}")
 
         # Update registry fields (non-sequence parameters)
         if 'description' in update_data:
@@ -322,7 +323,7 @@ class SequenceView(MethodView):
             return wrap_data(seq.to_dict())
         except Exception as e:
             db.session.rollback()
-            abort(500, message=f"Failed to update sequence: {str(e)}")
+            abort(500, message=f"Failed to update sequence: {public_error_text(e)}")
 
     @require_session_or_api_key
     @roles_required('admin')
@@ -340,7 +341,7 @@ class SequenceView(MethodView):
             return '', 204
         except Exception as e:
             db.session.rollback()
-            abort(500, message=f"Failed to deactivate sequence: {str(e)}")
+            abort(500, message=f"Failed to deactivate sequence: {public_error_text(e)}")
 
 
 @blp.route('/<string:code>/state')
@@ -362,7 +363,7 @@ class SequenceStateView(MethodView):
             last_value = result[0] if result else None
             is_called = result[1] if result else False
         except Exception as e:
-            abort(500, message=f"Failed to query sequence state: {str(e)}")
+            abort(500, message=f"Failed to query sequence state: {public_error_text(e)}")
 
         state_data = seq.to_dict()
         state_data['last_value'] = last_value
@@ -400,7 +401,7 @@ class SequenceNextView(MethodView):
             result = db.session.execute(text(next_sql), {'count': count})
             values = [row[0] for row in result]
         except Exception as e:
-            abort(500, message=f"Failed to get next values: {str(e)}")
+            abort(500, message=f"Failed to get next values: {public_error_text(e)}")
 
         formatted = None
         if do_format:
@@ -444,7 +445,7 @@ class SequenceSetView(MethodView):
             return wrap_data({'message': f"Sequence '{code}' set to {value}"})
         except Exception as e:
             db.session.rollback()
-            abort(500, message=f"Failed to set sequence value: {str(e)}")
+            abort(500, message=f"Failed to set sequence value: {public_error_text(e)}")
 
 
 @blp.route('/<string:code>/restart')
@@ -471,4 +472,4 @@ class SequenceRestartView(MethodView):
             return wrap_data({'message': f"Sequence '{code}' restarted at {start_value}"})
         except Exception as e:
             db.session.rollback()
-            abort(500, message=f"Failed to restart sequence: {str(e)}")
+            abort(500, message=f"Failed to restart sequence: {public_error_text(e)}")

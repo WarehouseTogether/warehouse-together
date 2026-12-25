@@ -8,6 +8,7 @@ import marshmallow as ma
 from marshmallow import ValidationError, fields, validates_schema
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.engine.allocation.immediate import reallocate_orderlines
 from Web.models import Locations, LocationTypes, Zones, Areas, AreaZones
 from Web.engine.location_lock import apply_location_lock, unlock_locations
@@ -169,7 +170,7 @@ def create_location(new_data):
         abort(422, message="Integrity error during creation")
     except Exception as e:
         db.session.rollback()
-        abort(400, message=str(e))
+        abort(400, message=public_error_text(e))
 
     return wrap_data(new_location), 201
 
@@ -210,7 +211,7 @@ def update_location(update_data, location_id):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        abort(400, message=str(e))
+        abort(400, message=public_error_text(e))
 
     return wrap_data(location)
 
@@ -464,7 +465,7 @@ class LocationLockResource(MethodView):
             abort(400, message=str(e))
         except Exception as e:
             db.session.rollback()
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 
 @blp.route('/location-locks/release', methods=['POST'])
@@ -486,7 +487,7 @@ class LocationUnlockResource(MethodView):
             abort(400, message=str(e))
         except Exception as e:
             db.session.rollback()
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 
 @blp.route('/location-types')
@@ -543,7 +544,7 @@ class LocationTypeView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(new_type), 201
 
@@ -593,6 +594,6 @@ class LocationTypeDetailView(MethodView):
             db.session.commit()
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
         return wrap_data(location_type)

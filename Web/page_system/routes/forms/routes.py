@@ -16,6 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, OperationalError, ProgrammingError
 
 from Web.database import db
+from Web.error_text import admin_error_text
 from Web.page_system.access import (
     get_live_version,
     get_page_by_name,
@@ -543,8 +544,9 @@ def gui_form_load(page_name):
         return jsonify({"values": values, "autocomplete_texts": autocomplete_texts})
 
     except Exception as e:
+        db.session.rollback()
         current_app.logger.exception("Error loading form data")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": admin_error_text(e, "Unable to load this form")}), 500
 
 
 @forms_bp.route('/gui/page/<page_name>/form/preview-load')
@@ -604,7 +606,7 @@ def gui_form_preview_load(page_name):
     except Exception as e:
         db.session.rollback()
         current_app.logger.exception("Error previewing form load_sql")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": admin_error_text(e, "Unable to preview this form")}), 500
 
 
 @forms_bp.route('/gui/page/<page_name>/form/submit', methods=['POST'])

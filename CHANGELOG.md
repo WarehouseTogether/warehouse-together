@@ -31,6 +31,8 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 ### Fixed
 
 - The Allocation Queue Manager job used the replenishment template on a new install, so it could allocate eCom orders from reserve. It now allocates the same way as the Queue Allocation button. Upgrading corrects existing installs.
+- Database errors showed SQL and its values to people who are not administrators. They now see a plain message, and the detail goes to the server log.
+- A link to the API description page could make it load another site's description.
 - Planning: deleting a skill failed on new installations.
 - The backup made before an upgrade was named after the new release. It now carries the name of the release that can restore it.
 

@@ -6,6 +6,7 @@ from marshmallow import Schema, fields, validate
 from marshmallow.exceptions import ValidationError
 from werkzeug.exceptions import HTTPException
 from Web.database import db
+from Web.error_text import public_error_text
 from sqlalchemy.exc import SQLAlchemyError
 from Web.engine.movement.generate_replenishments import (
     calculate_replenishments_by_product_and_location,
@@ -107,10 +108,10 @@ class CalculateReplenishmentResource(MethodView):
             abort(400, message=str(e))
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback in case of error
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             # Handle other exceptions/errors
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 @blp.route('/generate-min-max', methods=['POST'])
 class GenerateMinMaxReplenishmentsResource(MethodView):
@@ -139,7 +140,7 @@ class GenerateMinMaxReplenishmentsResource(MethodView):
         except HTTPException:
             raise
         except Exception as e:
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 
 @blp.route('/generate-dynamic', methods=['POST'])
@@ -174,4 +175,4 @@ class GenerateDynamicReplenishmentsResource(MethodView):
         except HTTPException:
             raise
         except Exception as e:
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
