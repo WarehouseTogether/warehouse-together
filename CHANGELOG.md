@@ -2,6 +2,8 @@
 
 All notable changes are documented here. Versions follow Semantic Versioning.
 
+The public releases start at 0.2.0. Earlier versions were private, and most were numbered afterwards, in December 2026, from the project's Git history. Their dates are when the work was saved.
+
 ## [Unreleased]
 
 ## [1.0.0] - 2026-12-25
@@ -124,6 +126,55 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 
 - Apply migrations `20261223_120001`, `20261223_130001` and `20261223_140001` before restarting the web server, and install the new `openpyxl` requirement.
 
+## [0.1.3] - 2026-11-15
+
+Follow single units by serial number.
+
+### Added
+
+- Serial number tracking, with serials scanned as stock is received and picked.
+- Orders that could not be allocated are tried again.
+
+### Fixed
+
+- Faults in stock counts, stock adjustments and stock moves.
+
+## [0.1.2] - 2026-10-17
+
+Check stock on arrival, build products, and load in the right order.
+
+### Added
+
+- Inspections, with their own setup pages and a handset screen.
+- Stock conditions, which say whether stock can be used.
+- Kitting and manufacturing: product recipes and production orders.
+- Journeys, and a handset screen that directs the loading of a vehicle.
+- Stock Enquiry, Inbound Arrival, Print Label and Close Purchase Order on the handset.
+- Agreed formats for connecting other systems.
+
+### Changed
+
+- The built-in permission groups were combined into a smaller set.
+
+## [0.1.1] - 2026-08-26
+
+Handle returns, and keep tasks and stock in step.
+
+### Added
+
+- Returns: create, receive and close them, and look back at past returns.
+- Suspense Workbench, for stock that needs a decision.
+- Workbench pages, which keep the actions for one job together.
+
+### Changed
+
+- Wave names must be unique.
+- An order line can be split into quantities, and each quantity followed separately.
+
+### Fixed
+
+- The same stock could be allocated twice, or a task finished without all its work.
+
 ## [0.1.0] - 2026-07-19
 
 ### Added
@@ -133,3 +184,173 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 - Upgrade locking, maintenance mode, catalog conflict previews, verified backups, and deployment history.
 - Reproducible frontend build and CI release checks.
 
+## [0.0.15] - 2026-05-13
+
+Ship orders, and trace where stock came from.
+
+### Added
+
+- Outbound shipments: create one, add containers and ship it from the handset.
+- Carrier accounts and services.
+- A schedule of delivery slots for goods in.
+- Clients and stock owners, so one warehouse can hold stock for several businesses.
+- Units of measure, such as each and case.
+- Stock traceability from receipt to shipment.
+- Bulk Picking, stock adjustments and location counts on the handset, with reason codes.
+- Location locks.
+
+## [0.0.14] - 2026-03-08
+
+Suggest where stock should go, and print labels.
+
+### Added
+
+- Directed putaway: rules suggest a location for each pallet.
+- Allocation search rules, which choose where stock is picked from.
+- Label and report designers.
+- Label printing in ZPL, the language most label printers use.
+- Inventory transaction log, which records every change to stock.
+
+## [0.0.13] - 2026-02-16
+
+Group picking work, and pack orders at a bench.
+
+### Added
+
+- Clustering, which groups the orders in a wave into pick tasks.
+- Container Picking, trolley picking and Move Loose Stock on the handset.
+- Packing bench.
+- The first user guide, which can be read inside the application.
+
+### Removed
+
+- The first AI assistant.
+
+## [0.0.12] - 2025-09-28
+
+A new web interface.
+
+### Added
+
+- Web interface rebuilt in React, with new tables, forms and page editors.
+- A handset that runs in the browser.
+- Wave profiles, an allocation queue and API keys.
+- User settings, including the page to open first.
+
+## [0.0.11] - 2025-05-17
+
+Run jobs automatically.
+
+### Added
+
+- Scheduler, with jobs that allocate orders, create pick tasks and create replenishments.
+- The first dashboards.
+
+## [0.0.10] - 2025-04-30
+
+Pick orders on the handset.
+
+### Added
+
+- Picking an order into a container.
+- Receiving a purchase order on the handset.
+- A new form editor.
+- Automations, which run when something changes.
+- Tools that copy settings from one installation to another.
+- An install script.
+
+## [0.0.9] - 2024-12-23
+
+Find things faster, and control how stock is allocated.
+
+### Added
+
+- Table filters.
+- Allocation templates.
+
+### Fixed
+
+- Receiving a delivery now updates the right purchase order line.
+
+## [0.0.8] - 2024-07-28
+
+Move stock around the warehouse.
+
+### Added
+
+- Pallet moves and bin-to-bin moves on the handset.
+- Replenishment of pick locations.
+- Areas and zones.
+- Purchase orders.
+
+## [0.0.7] - 2024-01-07
+
+Edit pages in the browser.
+
+### Added
+
+- Pages are kept in the database and changed with an editor.
+- Inbound shipments, with receiving by delivery on the handset.
+- User and role management.
+
+## [0.0.6] - 2023-11-05
+
+Work with large amounts of data.
+
+### Added
+
+- Tables that load rows as they are needed.
+- APIs for orders, products and allocation.
+- Sample data.
+
+## [0.0.5] - 2023-09-26
+
+The web application, rebuilt on Flask.
+
+### Added
+
+- Pages built from configuration files, with buttons and actions.
+- Pages for stock, items, orders and waves.
+- Sign-in.
+- A handset session continues after the connection is lost.
+
+## [0.0.4] - 2023-04-24
+
+The first handset.
+
+### Added
+
+- Handset server.
+- Blind receiving, which records a delivery without a purchase order.
+- Stock moves and stock counts.
+
+## [0.0.3] - 2022-08-28
+
+A fresh start as a warehouse management system. Today's version grew from this one.
+
+### Added
+
+- The first records of products and locations.
+- An API to create a product, read one and list them all.
+
+## [0.0.2] - 2021-08-29
+
+Teams share their work. This was the last version of the Django application.
+
+### Added
+
+- Task lists for teams.
+- Administrators choose which depots each person can use.
+
+### Changed
+
+- Sign-in was rebuilt to be more reliable.
+
+## [0.0.1] - 2020-11-01
+
+The first commit: a web application written in Django. None of its code is used today.
+
+### Added
+
+- Accounts for organisations, with depots and teams.
+- Docker setup.
