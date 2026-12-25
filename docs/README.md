@@ -8,6 +8,9 @@ This directory is the canonical source for Warehouse Together documentation.
 - [Warehouse setup](user-guide/warehouse-setup.md)
 - [Products, locations, and containers](user-guide/master-data.md)
 - [Shift review and handover](user-guide/daily-checks.md)
+- [Staff planning](user-guide/planning/README.md)
+- [Dashboards and reports](user-guide/dashboards-and-reports.md)
+- [Administration](user-guide/admin/overview.md)
 - [Warehouse terms](user-guide/warehouse-terms.md)
 - [3D warehouse view](user-guide/warehouse-layout.md)
 - [End-to-end operations](warehouse-processes/README.md)
@@ -28,24 +31,31 @@ mobile process used on the warehouse floor.
 
 ## Installation and operation
 
+- [Plan your rollout](getting-started/plan-your-rollout.md)
 - [Installation](getting-started/installation.md)
 - [Architecture](getting-started/architecture.md)
 - [Deployment and configuration](operations/deployment.md)
 - [Public demo server](operations/demo-server.md)
 - [Backup and rollback](operations/backup-and-rollback.md)
+- [Versions and compatibility](operations/versioning.md)
 - [Migration policy](operations/migration-policy.md)
+- [Acceptance tests](operations/acceptance-tests.md)
+- [Go-live checklist](operations/go-live-checklist.md)
+- [Production readiness](operations/production-readiness.md)
 - [Release checklist](operations/release-checklist.md)
 - [Troubleshooting](operations/troubleshooting.md)
 
 ## Components and features
 
+- [API quick start](components/api-quick-start.md)
 - [API conventions](components/api-conventions.md)
 - [Integration API and compatibility](components/integration-api.md)
 - [GUI](components/gui/index.md)
 - [Scheduler](components/scheduler/overview.md)
 - [Print Worker](components/print-worker/overview.md)
-- [Retired AI functionality](components/ai-agent/overview.md)
+- [AI features](components/ai-agent/overview.md)
 - [Logging](features/logging.md)
+- [Write a handset process](components/handset/writing-a-process.md)
 - [Handset prompt authoring](components/handset/prompt-authoring.md)
 - [Receipt submissions and retries](components/receipt-retries.md)
 - [Handset persistence consolidation proposal](features/handset-persistence-consolidation.md)

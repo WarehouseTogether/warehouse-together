@@ -14,7 +14,7 @@ For each execution record capture: case ID; configuration variant; tester and ro
 
 ## Preparation and test data
 
-1. Freeze the target application build, database migrations, live page versions, handset installations/settings, lifecycle rules, and scheduler jobs. Current checkout has substantial local changes; record the actual tested build separately.
+1. Freeze the target application build, database migrations, live page versions, handset installations/settings, lifecycle rules, and scheduler jobs. Record the version you test.
 2. Agree launch scope: receipt methods, picking methods, packing variants, standalone or journey dispatch, returns/QC, count modes, integrations, and printing. Record the responsible operational owner for each.
 3. Use separate accounts for receiver, inventory controller, replenisher, picker, packer, shipper, supervisor, configurator, and administrator. Configure handset permissions independently of desktop roles.
 4. Prepare two clients; two owners for one client and an owner for the other; inactive references; ordinary, lot-tracked, expiry-tracked and receipt-tracked products; multiple barcodes/UOMs; valid cube data; and a deliberately invalid configuration set.
@@ -165,7 +165,7 @@ Owner: supervisor. Sources: [waves](../warehouse-processes/outbound/waves-and-al
 
 | ID | Priority | Task / scenario | Expected business result |
 | --- | --- | --- | --- |
-| WAV-01 | P1 | Create profiles/waves with filters and order/line/unit limits; select eligible orders. | Selection and limits match the configured profile and chosen business references. |
+| WAV-01 | P1 | Create profiles and waves with and without Selection SQL; include a rule that returns part of a line. | The orders and quantities offered match the configured profile and chosen business references. |
 | WAV-02 | P0 | Try empty-wave actions, ineligible/already assigned orders and repeated add actions. | No invalid membership or duplicate demand; unavailable actions are explained. |
 | WAV-03 | P1 | Fill waves from profiles with none, some and all of the automatic steps ticked; include one that is short of stock. | Ticked steps happen without a click, unticked steps wait for their button, and the short wave waits for stock or a deferral. **[C]** |
 | WAV-04 | P0 | Remove an order before release; repeat after picks exist or release. | Permitted removal releases relevant reservations/queue work; prohibited removal cannot strand live pick work. |

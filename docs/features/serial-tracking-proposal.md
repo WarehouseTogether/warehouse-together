@@ -392,7 +392,7 @@ All serial lookups go through one module, `Web/engine/inventory/serials.py`. Not
 
 Using the latest event means a returned serial counts as in the warehouse again after its return receipt. An unpick shows as `IN_WAREHOUSE`, because its latest event is the pack.
 
-Each lookup uses the indexes on all four tables, so checking one serial is fast. Bulk reports across many serials should be tested on production-sized data. If they're slow, add the serial master table (see [Later: serial master table](#later-serial-master-table)).
+Each lookup uses the indexes on all four tables, so checking one serial is fast. Bulk reports across many serials should be tested on production-sized data. If they're slow, add the serial master table (see [Serial master table](#serial-master-table)).
 
 Other functions in the module: `normalise_serial`, `serial_key` and `stamp_serial`.
 

@@ -1,55 +1,131 @@
 # Loading and dispatch
 
-The shipper prepares actual departing containers and confirms their stock issue. Use **Shipping → Outbound Shipping Overview** for orientation and **Load & Ship** for shipment and journey pages.
+The shipper prepares the containers that will leave, then confirms that the stock has gone. This guide covers a standalone shipment from start to finish.
 
-Two flows are available in the current source: standalone shipments and journey-controlled directed loading. Journey functionality must be installed in the deployed release; the presence of this guide does not certify a site's configuration. The [directed loading plan](../../features/directed-loading-plan.md) contains technical design and scope details.
+There are two ways to ship:
+
+| Use | When |
+| --- | --- |
+| A standalone shipment, on this page | A collection or parcel run where nobody needs to check the loading order |
+| A [journey](journeys-and-directed-loading.md) | A vehicle with one or more drops, a confirmed dock, and loading by scan |
+
+**Load & Ship → Outbound Shipping Overview** links to the pages for both.
 
 ## Before shipping
 
-Confirm picked/packed contents, product and owner, physical quantities, completed tasks, and container location. Review unresolved shorts. Agree carrier paperwork and booking separately: carrier/account/service records and a tracking field do not establish an integrated carrier booking service.
+- The cartons are closed and at the packing destination.
+- Pick tasks for the containers are complete.
+- Shorts are settled.
+- The order is not on hold.
+- The containers are in a location whose type allows shipping.
+- The carrier is booked and its paperwork is ready. The carrier and tracking fields are records only. They do not book anything.
 
 ## Ship a standalone shipment
 
-1. Create or select an open shipment in **Load & Ship → Shipments**, or use handset **Shipping → Create Shipment**.
-2. Use handset **Add Containers To Shipment**. Select the shipment and scan the intended containers. Check the accepted contents against the physical load.
-3. Review the shipment lines and open quantities on the platform. Resolve wrong containers, blocked work, or missing stock before confirmation.
-4. When the shipment is physically ready to leave, open **Ship Shipment** and review its reference, open containers, lines, and quantity. Enter tracking information where available.
-5. Select **Confirm Ship**, or use the handset **Ship Shipment** confirmation.
-6. Verify shipment status, shipped line quantities, inventory transactions, and the linked order status.
+You can do every step on the handset. Or use the web pages to create and confirm the shipment, and the handset to scan the containers.
 
-Shipping decrements inventory and closes the open shipment lines. Merely creating a shipment or adding containers is not stock issue. A journey-controlled shipment must depart through journey dispatch; the ordinary single-shipment action cannot bypass that control.
+### Step 1: create the shipment
+
+On the web, open **Load & Ship → Shipping → Shipments** and select **Create Shipment**. On the handset, use **Ship → Create Shipment** and enter or scan a reference.
+
+| Field | Notes |
+| --- | --- |
+| **Reference** | Required. The handset can generate one if your site turns that on. |
+| **Type** | **Order**, **Transfer** or **Return**. |
+| **Journey**, **Delivery Sequence** | Leave blank for a standalone shipment. |
+| **Consignment Reference** | The carrier's or your own consignment number. |
+| **Consignee**, **Delivery Address** | Where the goods are going. |
+| **Delivery Window Start**, **Delivery Window End** | The agreed delivery time. |
+| **Carrier**, **Service** | Must be compatible with the service on the orders. |
+| **Tracking Reference** | Can also be added when you ship. |
+| **Notes** | Anything the shipper should know. |
+
+### Step 2: add the containers
+
+1. On the handset, open **Ship → Add Containers To Shipment**.
+2. Scan or enter the shipment.
+3. Scan each container. Its contents are added to the shipment.
+4. Select **done** when all are scanned.
+
+This does not move the goods or reduce stock. If the contents of a container change afterwards, scan it to the shipment again.
+
+### Step 3: check it
+
+On **Shipments**, select the shipment and open **View Lines**. Compare the order, product, quantity and container with the real load. Count the containers.
+
+### Step 4: ship it
+
+Do this only when the goods are leaving.
+
+1. On the web, select **Ship Standalone**. On the handset, use **Ship → Ship Shipment**.
+2. Check the open containers, lines and quantity.
+3. Enter the tracking reference if you have it.
+4. Select **Confirm Ship** and confirm again.
+
+The stock leaves the system and the lines close. You cannot undo this. If goods come back, use a [return](../returns/README.md).
+
+### Example
+
+Two cartons for one order hold 7 and 3 units. The figures are examples.
+
+| Step | Open containers | Open quantity | Stock on hand |
+| --- | --- | --- | --- |
+| Create the shipment | 0 | 0 | 50 |
+| Add both cartons | 2 | 10 | 50 |
+| Confirm the shipment | 0 | 0 | 40 |
+
+The shipment line quantities add up to 10 and the order becomes `SHIPPED`.
+
+## Shipping rules
+
+| Message or rule | What to do |
+| --- | --- |
+| A container holds stock not allocated to an order | Take that stock out of the container, or allocate it, before you scan. |
+| "Complete the outstanding pick work in these containers before shipping" | Finish the pick task. |
+| "Wave stock must be picked before it can be shipped" | Pick it first. Reserved stock on a shelf cannot be shipped. |
+| "Order … is on hold and cannot be shipped" | Take the order off hold, or leave its container behind. |
+| The location cannot ship | Move the container to a location whose type allows shipping. |
+| Stock from different clients | Use one shipment for each client. |
+| "Journey-controlled shipments must be loaded through directed loading" | Follow [journeys and directed loading](journeys-and-directed-loading.md). |
 
 ## Plan a journey
 
-The supervisor prepares the plan; the loading operator executes it.
-
-1. In **Load & Ship → Journeys**, select **Create Journey** and record the reference, departure and vehicle/trailer details, and dock assignment.
-2. Create or edit the journey's shipments, including their delivery sequence and destination information.
-3. Use **Assign Work to Shipment** to assign whole order IDs before clustering where practical, or eligible root container IDs after work exists. A root container is the top-level container, including any nested containers.
-4. Review **Unplanned Outbound Work** and **View Load Plan**. Confirm that actual final shipping containers have the intended shipment; planning is not proof of loading.
-5. Confirm the dock in the journey configuration, then use **Change Status → Release** when ready. A provisional dock is insufficient for loading.
-6. Print **Loading Worksheet** if used. Check its plan version; loading always uses the current live plan.
+Create the journey, add a shipment for each drop, and assign the final cartons. [Journeys and directed loading](journeys-and-directed-loading.md#plan-the-journey) has the steps.
 
 ## Load on the handset
 
-1. Open **Shipping → Directed Loading** and scan/select the journey.
-2. Check and confirm the displayed dock and vehicle/trailer against the physical operation.
-3. Follow the offered shipment group and container list. Loading normally proceeds in reverse delivery sequence; equal-sequence shipments share a group.
-4. Place the planned root container at the confirmed dock as part of the physical loading operation, then scan it. The scan submits the load immediately; there is no separate placement-confirmation prompt. A successful load moves the recorded hierarchy to the dock and creates shipment content together. Check the success message before continuing.
-5. Repeat for the remaining planned containers. Follow the configured strict-selection and sequence-override rules.
-6. If a loaded container must be removed, use **unload**, scan the destination, and provide the requested reason. Confirm both the physical move and removal from open shipment content. Partial unloading leaves the journey in `LOADING`. Unloading the last loaded container returns it to `RELEASED` and the handset returns to journey selection; the supervisor can correct the dock before the operator starts loading again.
-7. Use **done** to reconcile and close loading, then hand the journey to the authorised dispatcher.
+A journey is loaded with **Directed Loading**, one container scan at a time. See [load on the handset](journeys-and-directed-loading.md#load-on-the-handset). A standalone shipment has no loading step. Adding a container records what will go. It does not prove that the container is on the vehicle.
 
 ## Reconcile and dispatch
 
-Review expected, loaded, and missing containers in the load plan. With left-offs disabled, loading cannot close while planned containers remain missing. If the site's authorised left-off option is used, unloaded work is detached for deliberate replanning; its inventory stays behind. Review **Unplanned Outbound Work** and assign responsibility for that work.
+After shipping, check that:
 
-The journey progresses through `PLANNED`, `RELEASED`, `LOADING`, `LOADED`, and `DISPATCHED`. From **Journeys → Change Status**, use **Dispatch** only after loading is closed and departure is authorised. Resolve empty shipments and blocking work when reported. Dispatch issues the loaded shipment content together; loaded stock remains warehouse inventory until that action succeeds.
+1. The shipment on **Shipments** is no longer open.
+2. **View Lines** shows the shipped time and the right quantity on every line.
+3. The order is `SHIPPED`, or `SHIPPED_WITH_SHORTS` if a short was accepted.
+4. **Stock → Inventory → Inventory Transactions** shows the issue.
+5. Nothing is left at the packing or shipping location that should have gone.
+6. Any connected system has the confirmation. See [integration handoffs](../../user-guide/integrations.md).
 
-Confirm the journey is dispatched, all departing shipment quantities agree with the physical load, and affected orders show the appropriate shipped or shipped-with-shorts outcome. Send or reconcile external confirmation using the [integration guide](../../user-guide/integrations.md).
+If an order was split across waves, it stays open until the balance ships. See [split orders across waves](split-orders-across-waves.md).
 
 ## Exceptions
 
-A wrong journey, stale plan, location lock, conflicting assignment, or active task must be corrected before loading. Refresh a changed plan before retrying. Use the explicit unload/reopen workflow for corrections before dispatch; do not edit status or inventory to simulate a reversal.
+| Problem | What to do |
+| --- | --- |
+| The answer was lost after **Confirm Ship** | Open the shipment and check its status before you do anything else. Confirming the same shipment again does not issue the stock twice. |
+| The wrong container was added | Do not ship. The standard screens have no button to take a container off an open standalone shipment. Ask an administrator or integrator to remove its lines through the API. |
+| The shipment was created by mistake | Use **Remove** if it is open and has nothing on it. Or set its status to **Cancelled** in **Edit Details**. |
+| The wrong goods have gone | Record what left. Use a return and an approved stock correction. Do not edit the shipment to hide it. |
 
-If dispatch's response is lost, read the journey, shipments, and transactions before taking another action. After dispatch, use the agreed returns or correction process; ordinary editing is not an unship procedure. Route optimisation, carrier booking/rating, proof of delivery, and offline loading are outside this guide's supported flow.
+## Limits
+
+- No carrier booking, rates or carrier labels.
+- No proof of delivery.
+- No undo after shipping.
+
+## Related guides
+
+- [Packing](packing.md)
+- [Journeys and directed loading](journeys-and-directed-loading.md)
+- [Exceptions](../exceptions.md)

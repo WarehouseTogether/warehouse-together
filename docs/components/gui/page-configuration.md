@@ -1,109 +1,402 @@
-# Dynamic page configuration
+# Page configuration reference
 
-Page configurations use one nested action contract. The page-system validator is shared by the page editor save route, internal page tools, catalog validation, and activation/revert of saved versions. Invalid publication returns field/action-specific errors before changing the live version.
+Most screens in Warehouse Together are pages, and each page is described by one JSON document. The document says what the page shows, where its data comes from and what its buttons do. Change the document and the screen changes. You do not need to build or restart anything.
 
-## Forms
+This reference is for administrators and developers who are comfortable with JSON and SQL. To create, copy or publish pages on screen, and to give people access to them, see [pages](../../user-guide/admin/pages.md).
+
+A page's queries and buttons run against the live database. Work on a test system or on a copy of the page.
+
+## Contents
+
+- [How a page is built](#how-a-page-is-built)
+- [Worked example](#worked-example)
+- [Page types](#page-types)
+- [Parameters, filters and dates](#parameters-filters-and-dates)
+- [Forms](#forms)
+- [Field types](#field-types)
+- [Tables](#tables)
+- [Actions](#actions)
+- [Values passed to links and actions](#values-passed-to-links-and-actions)
+- [Conditional behaviour](#conditional-behaviour)
+- [Dashboards and widgets](#dashboards-and-widgets)
+- [Timelines](#timelines)
+- [Matrices](#matrices)
+- [Workbenches](#workbenches)
+- [Reports and labels](#reports-and-labels)
+- [Write page SQL](#write-page-sql)
+- [Validation and publishing](#validation-and-publishing)
+- [Move pages between systems](#move-pages-between-systems)
+- [Problems and what to do](#problems-and-what-to-do)
+
+## How a page is built
+
+Every document can have these parts:
+
+| Key | Meaning |
+| --- | --- |
+| `type` | The [page type](#page-types). |
+| `header` | `{"title": "Carriers"}`. The title at the top of the page. |
+| `parameters` | Values that the page takes from its address or shows as filters. |
+
+The rest depends on the type. A table has `elements.table`, a form has `form_structure` and `form_layout`, and a dashboard has `dashboard`.
+
+A page also has a **name**, which is its fixed identifier, and an **alias**, which is its label in the menu. Links use the name. Neither is part of the JSON.
+
+## Worked example
+
+This example builds a list of carriers with a search box, a status badge, and buttons to edit and delete. The supplied **Configuration → Carriers** page does much the same, so you can compare them. The page names `my_carriers` and `my_carrier_edit` are examples.
+
+### 1. Create the list
+
+In **Admin → Page Manager**, create a page called `my_carriers` with the type **Table**. Open its **JSON** tab and enter:
+
+```json
+{
+  "type": "Table",
+  "header": {"title": "My carriers"},
+  "parameters": {},
+  "elements": {
+    "table": {
+      "sql": "SELECT code, name, adapter_key, active FROM wms.carriers ORDER BY name, code",
+      "search_columns": ["code", "name"],
+      "columns": {
+        "code": {"title": "Code", "type": "text", "visible": true, "sort_order": 1},
+        "name": {"title": "Carrier", "type": "text", "visible": true, "sort_order": 2},
+        "adapter_key": {"title": "Adapter", "type": "text", "visible": true, "sort_order": 3},
+        "active": {
+          "title": "Status",
+          "type": "bool",
+          "visible": true,
+          "sort_order": 4,
+          "display_type": "status",
+          "status_values": {
+            "true": {"label": "Active", "severity": "success"},
+            "false": {"label": "Not in use", "severity": "neutral"}
+          }
+        }
+      },
+      "buttons": {
+        "edit": {
+          "title": "Edit",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 1,
+          "link": {
+            "link_page": "my_carrier_edit",
+            "open_mode": "modal",
+            "parameters": {"code": {"type": "table_column", "value": "code"}}
+          }
+        },
+        "delete": {
+          "title": "Delete",
+          "colour": "#dc2626",
+          "display_mode": "LINE_SELECTED",
+          "sort_order": 2,
+          "disabled_when": {"source": "row", "field": "active", "op": "eq", "value": true},
+          "disabled_reason": "Make the carrier inactive first.",
+          "action": {
+            "type": "sql",
+            "selection": "single",
+            "confirm": "Delete carrier {row.name}?",
+            "sql": "DO $$ BEGIN IF EXISTS (SELECT 1 FROM wms.carrier_accounts WHERE carrier_code = :code) THEN RAISE EXCEPTION 'Carrier % is used by carrier accounts and cannot be deleted.', :code; END IF; DELETE FROM wms.carriers WHERE code = :code; END $$",
+            "on_success": {"message": "Carrier {row.name} deleted", "refresh": "table"}
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+### 2. Create the form
+
+Create a second page called `my_carrier_edit` with the type **Form**:
 
 ```json
 {
   "type": "Form",
-  "header": {"title": "Example"},
-  "parameters": {},
-  "load_sql": "",
+  "header": {"title": "Edit carrier"},
+  "parameters": {"code": {"type": "string"}},
+  "load_sql": "SELECT code, name, adapter_key, active FROM wms.carriers WHERE code = :code",
   "form_layout": {
     "mode": "grid",
-    "columns": {"md": 1, "xl": 1},
+    "columns": {"md": 1, "xl": 2},
     "gap": "normal",
-    "label_position": "side"
+    "label_position": "top"
   },
   "form_structure": [
-    {"type": "number", "name": "quantity", "label": "Quantity", "required": true, "min": 1},
+    {"type": "text", "name": "code", "label": "Code", "readOnly": true, "autoPopulateColumn": "code"},
+    {"type": "text", "name": "name", "label": "Name", "required": true, "maxlength": 60, "autoPopulateColumn": "name"},
+    {
+      "type": "text",
+      "name": "adapter_key",
+      "label": "Adapter",
+      "required": true,
+      "help": "The name of the carrier connection.",
+      "autoPopulateColumn": "adapter_key"
+    },
+    {"type": "checkbox", "name": "active", "label": "Active", "autoPopulateColumn": "active"},
     {
       "type": "button",
-      "id": "preview_quantity",
-      "button_label": "Preview",
+      "id": "save",
+      "button_label": "Save changes",
+      "variant": "primary",
       "action": {
         "type": "sql",
-        "sql": "SELECT :quantity AS quantity",
-        "confirm": "Preview this quantity?",
-        "on_success": {"message": "Preview complete", "refresh": "none"}
+        "sql": "UPDATE wms.carriers SET name = :name, adapter_key = lower(:adapter_key), active = :active WHERE code = :code",
+        "on_success": {"message": "Carrier {form.name} saved", "refresh": "close_and_refresh"}
       }
     }
   ]
 }
 ```
 
-All forms use the same responsive renderer. One-column grids with side labels retain the earlier vertical arrangement; existing multi-column layouts retain their placement. Phones stack to one column. The layout editor no longer switches to a separate legacy renderer.
+### 3. Publish and try it
 
-Field names must be unique. Button IDs must be stable and unique. Editor-only `_id` values are stripped before saving; explicit button IDs are preserved rather than silently renamed. Select/radio options use `value` and `label`. Field settings are direct properties; defaults use `defaultValue`, not a nested `properties` object or `default`.
+1. Save both pages. Assign the same groups to both on the **Permissions** tab.
+2. Open **My carriers**. Type part of a code in the search box. The list shows only the matching rows.
+3. Select one carrier and press **Edit**. The form opens over the list with the carrier's details.
+4. Untick **Active** and press **Save changes**. The form closes, a message appears and the badge changes to **Not in use**.
+5. Select the same carrier. **Delete** is now available.
+6. Press **Delete** and confirm. If the carrier has an account, the page shows the message from the SQL and deletes nothing.
 
-## Actions
+### What each part does
 
-Forms store actions on button fields; tables store actions on their existing button entries. Both use the same `action` object:
+| Part | Effect |
+| --- | --- |
+| `:code` in the form's `load_sql` | Takes its value from the page address. The **Edit** link put it there from the selected row. |
+| `autoPopulateColumn` | Fills a field from a column of that query. |
+| `:name` in the save SQL | Takes the value the user typed. |
+| `disabled_when` | Greys out **Delete** while the carrier is active, with a reason. |
+| `RAISE EXCEPTION` | Stops the deletion and shows your message. |
+| `close_and_refresh` | Closes the form and reloads the list. |
 
-- `type: "sql"` with `sql` runs configured SQL.
-- `type: "request"` with `request` calls an existing endpoint. Request settings include `method`, `url`, and optional `json_mapping`, `query_mapping`, and `path_mapping`.
-- A SQL action may also contain `request` when its SQL result supplies the request payload. This preserves existing service-backed workflows and their transaction behavior.
-- `type: "operation"` with `operation` names an existing whitelisted service operation.
-- `type: "navigate"` requires `on_success.navigate` and changes page without pretending to save a record or validating unrelated inputs.
+## Page types
 
-Optional `selection` is `none`, `single`, or `multiple`. `input` contains value mappings. `confirm` contains the confirmation message. `on_success` contains `message`, `refresh`, and/or `navigate`. Navigation uses `page`, `params`, and `open_mode` (`direct`, `modal`, or `side`).
+These are all the types a page can have. The first group is for pages you design.
 
-### Success messages with values, and dialogs
+| Type in JSON | Name on screen | Use it for |
+| --- | --- | --- |
+| `Table` | Table | A list from a query, with filters and buttons. |
+| `Form` | Form | Entering or changing one record. |
+| `workbench` | Workbench (Form + Table) | A form and a related list on one screen. |
+| `dashboard` | Dashboard | Up to 24 widgets together. |
+| `widget` | Widget | One number, chart or short list. |
+| `timeline` | Timeline | People or places down the side and time across. |
+| `matrix` | Matrix | A grid of values to edit together. |
+| `report` | Report | A printable document. |
+| `label` | Label | A label for a ZPL printer. |
 
-`on_success.message` may contain placeholders filled on the server after the action runs:
+The second group holds special screens. The layout and behaviour are built in, and the JSON changes only some settings. The simplest way to make one is to copy the supplied page.
 
-- `{result.key}`: a value from the action result (the SQL row, the request's JSON, or the operation's return value). Dotted paths reach into objects: `{result.key.id}`.
-- `{form.field}`: a submitted form value.
-- `{row.column}`: the selected table row (the first one when several are selected).
-- `{params.name}`: a page URL parameter.
+| Type in JSON | Name on screen | Use it for |
+| --- | --- | --- |
+| `inbound_schedule` | Inbound Schedule | Booking deliveries into receiving slots. |
+| `packing_bench` | Pack Bench | Packing. |
+| `wave_order_selection` | Wave Screen | Choosing orders for a wave. |
+| `inspection` | Inspection | Recording an inspection. |
+| `process_flow` | Process Flow Diagram | A diagram of a process. |
+| `warehouse_3d` | Warehouse 3D | The warehouse model. Its settings are `source_page`, `edit_page` and `units`. |
+| `builtin` | Built-in Screen | A fixed administration screen, chosen with `builtin.screen`. |
 
-A missing value renders as empty text and never fails the action. Lists of plain values render as `a, b`; objects as JSON. Other braces are left as written. Publishing rejects placeholders with another prefix (for example `{results.key}`).
+`builtin.screen` can be `operations`, `scheduler`, `logs`, `handset_sessions`, `handset_apps`, `page_manager`, `api_schema` or `api_schema_engine`.
 
-`on_success.message_mode: "dialog"` shows the message in a dialog the user must close, instead of a toast. The dialog has a **Copy** button; `on_success.copy` (same placeholders, dialog only) sets what it copies, otherwise it copies the whole message. The form or table waits for the dialog to close before refreshing, closing or navigating.
+## Parameters, filters and dates
+
+A parameter is a named value that the page's SQL, buttons and links can use. It comes from the page address, from the link that opened the page, or from a filter.
 
 ```json
-"on_success": {
-  "message": "Key created: {result.raw_key}. Copy it now; it is not shown again.",
-  "message_mode": "dialog",
-  "copy": "{result.raw_key}",
-  "refresh": "page"
+"parameters": {
+  "day": {"type": "date", "label": "Day", "default": "today"},
+  "team": {"type": "string", "label": "Team", "lookup_source": "planning_teams"}
 }
 ```
 
-`on_success.acknowledge` (dialog only) adds a tick box with that text, and the dialog cannot be closed until it is ticked. Use it for a value that cannot be shown again, for example `"acknowledge": "I have stored this key"`.
+| Setting | Meaning |
+| --- | --- |
+| `type` | Required. `string`, `number`, `date`, `boolean`, `int`, `integer`, `bigint`, `float` or `decimal`. |
+| `default` | The value to use when none is given. |
+| `label` | Shows the parameter as a filter. Works on tables, matrices, timelines and dashboards. |
+| `options` | A fixed list of `{"value": ..., "label": ...}` for the filter. |
+| `lookup_source` | A lookup source that fills the filter. Use this or `options`, not both. Both need a `label`. |
+| `sort_order` | The order of the filters. |
 
-The filled message travels only in the action's response body. It is not put in a URL, browser storage or a log, so it is suitable for a secret shown once, such as a new API key.
+A name starts with a letter or underscore, and then has letters, numbers and underscores only. `current_user_id` and `current_user_email` are reserved.
 
-Flat `action_sql`, `action_rest`, `on_success_forward`, and `on_success_modal_refresh` properties and top-level action lists are no longer supported. The runtime does not convert old page JSON. Historical versions must be updated before reactivation if they fail the current schema.
+When someone changes a filter, the page reloads its data. A `date` filter also has buttons for the previous and next day.
 
-### Clear errors from SQL actions
+A date default can be `today`, `tomorrow`, `monday` (this week's) or `next_monday`. They also work as the `defaultValue` of a date or datetime field. The SQL always receives the actual date.
 
-For business rules, use PostgreSQL `RAISE EXCEPTION` with an operator-facing message inside the action SQL:
+Lookup sources are named lists, kept under **Admin → Global Settings → Lookup Sources**.
 
-```sql
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM wms.product_uoms WHERE uom_code = :code) THEN
-        RAISE EXCEPTION 'UOM % is used by an item and cannot be deleted.', :code;
-    END IF;
-    -- Perform the action after all dependency checks pass.
-END $$;
+## Forms
+
+A form needs `form_structure`, a list of fields and buttons, and `form_layout`.
+
+### Layout
+
+```json
+"form_layout": {
+  "mode": "grid",
+  "columns": {"md": 1, "xl": 2},
+  "gap": "normal",
+  "label_position": "top"
+}
 ```
 
-The shared form/table action handler recognizes the default PostgreSQL `P0001` exception, rolls back the transaction, and returns HTTP 400 with `code: "action_validation_failed"` and the message in `error`. The UI displays that error and skips success messages, refreshes, navigation, and any follow-up request. Include every relevant dependency check; the UOM master checks both item UOM settings and item conversion records. Use bind parameters for values.
+| Setting | Values |
+| --- | --- |
+| `mode` | Always `grid`. |
+| `columns.md`, `columns.xl` | 1 to 6 columns on medium and extra-large screens. The default is 2, and `xl` follows `md`. Phones always use one column. |
+| `gap` | `compact`, `normal` or `spacious`. |
+| `label_position` | `top` or `side`. |
 
-Check and exclusion constraints can carry their own message. Write it as the constraint's comment, and forms, tables, matrices and timelines show it when a save breaks that constraint. Without a comment they show a general message.
+A field can set its own width with `"layout": {"xl": {"span": 2, "start": 1}}`. `span` is a number of columns or `"full"`. `start` is a column number or `"auto"`.
 
-```sql
-COMMENT ON CONSTRAINT labour_shifts_check ON wms.labour_shifts IS 'The end must be after the start';
+### Load the values
+
+Fill the form in one of two ways:
+
+- `load_sql` is a query that returns one row. Each field takes the column named in its `autoPopulateColumn`.
+- `load_source` names a page operation, for example `{"type": "operation", "operation": "lifecycle.config"}`. It returns an object, and the fields are filled in the same way.
+
+Set one, not both. In the form editor, the **Values from** setting on the **Load SQL** tab switches between them.
+
+## Field types
+
+### Inputs
+
+| Type | What it is | Its own settings |
+| --- | --- | --- |
+| `text` | One line of text | `minlength`, `maxlength`, `pattern` |
+| `textarea` | Several lines of text | `rows` |
+| `number` | A number | `min`, `max`, `step` |
+| `date` | A date | `min`, `max`, each an ISO date or `today` |
+| `datetime` | A date and time | |
+| `checkbox` | A tick box. Its value is `true` or `false` | |
+| `radio` | A choice shown as buttons | `options` |
+| `select` | A choice from a fixed list | `options`, `multiple` |
+| `model_select` | A choice from a lookup source | `lookup_source` (required), `lookup_params`, `multiple` |
+| `autocomplete` | Suggestions from a lookup source as the user types | `lookup_source` (required), `lookup_params` |
+| `password` | Hidden text | `minlength`, `pattern` |
+| `code` | An editor for SQL, JSON, Python or text | `language`, `rows` |
+| `file` | A file to send | `accept`, `max_size_mb` |
+| `guid` | A unique identifier, filled in when the form opens | |
+| `autogen_id` | A unique identifier, created by the server when none is sent | |
+| `hidden` | A value the user does not see | |
+
+### Display only
+
+These are not sent with the form and need no `name`.
+
+| Type | What it shows | Its own settings |
+| --- | --- | --- |
+| `header` | A section heading | `label` |
+| `alert` | A coloured note | `text`, and `alertType`: `info`, `success`, `warning` or `danger` |
+| `button` | A button | `id` (required), `button_label`, `variant`, `action` |
+| `image` | A picture | `source_field` |
+| `label_preview` | A drawing of a ZPL label | `source_field`, `media_field` |
+
+A button's `variant` is `primary`, `secondary` or `danger`.
+
+### Settings for every input
+
+| Setting | Meaning |
+| --- | --- |
+| `name` | Required, and unique on the form. The SQL uses it as `:name`. |
+| `label` | The text beside or above the field. |
+| `required` | A value must be present. `0` and an unticked box count as values. Spaces alone do not. |
+| `readOnly` | Shows the value but does not let the user change it. |
+| `placeholder` | Example text in an empty field. |
+| `help` | A short line under the field. |
+| `defaultValue` | The starting value. |
+| `autoPopulateColumn` | The column that fills the field when the form loads. |
+| `visible_when`, `required_when`, `disabled_when` | See [conditional behaviour](#conditional-behaviour). |
+| `layout` | The field's place in the grid. |
+
+Write settings directly on the field. The keys `default` and `properties` are refused.
+
+### Choices and lookups
+
+Give fixed choices as `{"value": "EA", "label": "Each"}`.
+
+`lookup_params` passes values to a lookup source, so that one choice can narrow another. Each entry names a field on the form, or a page parameter with `url:` in front:
+
+```json
+{
+  "type": "model_select",
+  "name": "account_id",
+  "label": "Account",
+  "lookup_source": "example_accounts",
+  "lookup_params": {"carrier": "carrier_code", "client": "url:client_id"}
+}
 ```
 
-A conditional `DELETE` or `UPDATE` that affects zero rows still executes successfully. If that means the requested action could not be completed, explicitly raise an exception. After a statement, `IF NOT FOUND THEN RAISE EXCEPTION ...; END IF;` can report a missing or no-longer-eligible record. Keep validation and changes in the same SQL action so a failure rolls back the entire SQL transaction. Configure `on_success.message` separately for actual success.
+When a value it depends on changes, a `model_select` is cleared, because the old choice may no longer apply.
 
-## Sorting a column of words
+With `"multiple": true`, a `select` or `model_select` shows tick boxes and its value is a list. `required` then means at least one.
 
-A column that shows a value as words, such as `Mon 04 Jan`, sorts alphabetically. Return the real value as another column and name it in `sort_by`:
+- `load_sql` can fill it from a PostgreSQL array or a JSON array.
+- A `sql` action receives an array: `WHERE role = ANY(:roles)`.
+- A `request` action sends a JSON array.
+
+### Code fields
+
+`language` is `sql`, `json`, `python` or `text`. `rows` is from 2 to 60, and the default is 10. The value is plain text.
+
+```json
+{"type": "code", "name": "sql_query", "label": "SQL", "language": "sql", "rows": 14, "autoPopulateColumn": "sql_query"}
+```
+
+### Password fields
+
+A password field always starts empty. It cannot have `autoPopulateColumn` or `defaultValue`. You cannot put its value in an address, a message or a confirmation. Send it in the body of a `request` action, through `json_mapping`, to a route that stores it safely.
+
+### Files
+
+A file reaches the action as an object with `name`, `size` and `content`, where `content` is base64. Pass it to an operation:
+
+```json
+{"type": "file", "name": "sheet", "label": "File", "accept": ".xlsx,.csv", "max_size_mb": 10}
+```
+
+An operation can also return a file. A result with `"download": {"name": ..., "type": ..., "content": ...}` is saved by the browser.
+
+### Pictures and label previews
+
+- `image` shows the picture whose address is in the field named by `source_field`. Only `http`, `https` and relative addresses are shown. Anything else shows "No image".
+- `label_preview` draws the ZPL held in the field named by `source_field`. `media_field` can name a field that holds the label size as JSON, with `width_mm`, `height_mm`, `dpmm`, `dpi` or `orientation`. Missing values come from the ZPL, and then from a 100 × 150 mm label.
+
+## Tables
+
+A table is described under `elements.table`.
+
+| Setting | Meaning |
+| --- | --- |
+| `sql` | The query that supplies the rows. |
+| `source` | A page operation that supplies the rows. Use this or `sql`, not both. |
+| `columns` | The columns, by name. |
+| `buttons` | The buttons, each under its own key. |
+| `search_columns` | Adds one search box over these columns. |
+| `refresh` | Reloads the rows every so many seconds. `0` is off. Otherwise use 5 to 86400. |
+| `export` | `false` removes the download button and refuses downloads. |
+
+### Columns
+
+| Setting | Meaning |
+| --- | --- |
+| `title` | The heading. |
+| `type` | The data type, such as `text`, `integer` or `date`. It decides which filter is shown. |
+| `visible` | `false` hides the column but keeps its value for links and buttons. |
+| `sort_order` | The position. |
+| `link` | Makes the value a link to another page. |
+| `display_type` | `text`, `number`, `percentage`, `date`, `datetime` or `status`. |
+| `decimal_places` | 0 to 6, for numbers. |
+| `show_progress_bar` | Draws a bar behind a percentage. |
+| `date_style` | `short`, `medium`, `long` or `full`. |
+| `time_style` | `short`, `medium` or `long`. |
+| `sort_by` | Another column to sort on. |
+
+A column that shows a date as words, such as `Mon 04 Jan`, sorts alphabetically. Return the real date as a second, hidden column and name it in `sort_by`:
 
 ```json
 {
@@ -112,12 +405,13 @@ A column that shows a value as words, such as `Mon 04 Jan`, sorts alphabetically
 }
 ```
 
-## Status and exception badges
+### Status badges
 
-Table columns can use `display_type: "status"` with an explicit `status_values` map:
+Set `display_type` to `status` and describe each value:
 
 ```json
 {
+  "title": "Status",
   "display_type": "status",
   "status_values": {
     "PROCESSING": {"label": "Processing", "severity": "info"},
@@ -127,164 +421,162 @@ Table columns can use `display_type: "status"` with an explicit `status_values` 
 }
 ```
 
-In the table editor, select **Status badge** as the column display type, then add the exact data values, readable labels and severities. The five severities are `neutral`, `info`, `success`, `warning` and `danger`; each has a consistent color and icon alongside its text. Mapping is case-sensitive and uses the string representation of the underlying value (including `true` and `false` for booleans). Unmapped values show their original text with neutral styling; missing values show an em dash. Filtering, sorting, links and actions retain the original data values.
+The severities are `neutral`, `info`, `success`, `warning` and `danger`. Each has its own colour and icon. Values must match exactly, including capitals. For a yes or no column, use `true` and `false`. A value you have not listed shows its own text with a neutral badge. An empty value shows a dash.
 
-An individual mapping may set `icon_only: true` to show just its icon, retaining the label for screen readers and hover text. Success uses a plain tick in this mode. Badge typography inherits the surrounding table cell. The location-lock page uses compact ticks for allowed inbound/outbound movement and keeps blocked states labelled.
+`"icon_only": true` on a value shows only the icon. The label is still available on hover and to screen readers. Filters and actions use the original value.
 
-Publishing rejects malformed maps, blank labels and unsupported severities. Allocation queue, location lock status and outbound shipments include starter mappings in the catalog.
+### Buttons
 
-## Code fields
+| Setting | Meaning |
+| --- | --- |
+| `title` | The text on the button. |
+| `display_mode` | When to show it: `ALWAYS`, `LINE_SELECTED` or `LINE_UNSELECTED`. |
+| `sort_order` | The position. |
+| `colour` | A colour code, such as `#dc2626` for a dangerous action. Leave it out for the standard colour. |
+| `link` | Opens another page. |
+| `action` | Does something. See [actions](#actions). |
+| `visible_when`, `disabled_when`, `disabled_reason` | See [conditional behaviour](#conditional-behaviour). |
 
-`type: "code"` is a monospace editor for SQL, JSON, Python or plain text. `language` is `sql`, `json`, `python` or `text` (default `text`); `rows` sets the visible lines (2 to 60, default 10). The value is a plain string: `autoPopulateColumn` fills it from `load_sql` and actions receive it like a text field. The form designer lists it as **Code**.
+A link has a `link_page`, an `open_mode` and `parameters`. The open mode is `direct`, `modal` (over the page) or `side` (a panel at the side).
+
+### Search, selection and reloads
+
+- The search box finds rows where any of the `search_columns` contains the text, in any mixture of capitals. It works together with the column filters.
+- Automatic refresh keeps filters, sorting and page number. It stops while the browser tab is hidden.
+- After a reload, selected rows stay selected if they are still there. They are matched on the `id` column, so return a unique `id`.
+- Changing page, sort order or filter clears the selection.
+
+To open a table with filters already applied, save a global view and mark it as the default. See [working with data](../../user-guide/working-with-data.md).
+
+### Rows from an operation
 
 ```json
-{"type": "code", "name": "sql_query", "label": "SQL", "language": "sql", "rows": 14, "autoPopulateColumn": "sql_query"}
+"source": {"type": "operation", "operation": "lookups.preview"}
 ```
 
-## Multi-selects
+The operation receives the page's parameters and returns a list of rows. Filters, sorting, search and paging work as they do for SQL. Operations are Python functions registered in `Web/page_system/admin_operations/` or `Web/page_system/rendering/helpers/page_operations.py`. Adding one needs a developer.
 
-`select` (with `options`) and `model_select` (with `lookup_source`) accept `multiple: true`. The field shows a list of tick boxes and its value is an array of option values. Saved values that are not among the loaded options stay listed and ticked. `required` means at least one value.
+## Actions
 
-- `load_sql` may return a Postgres array or a JSON array (as either a native or a text column).
-- `sql` actions receive a Python list, which binds as a Postgres array: `WHERE role = ANY(:roles)` or `CAST(:roles AS text[])`.
-- `request` actions send it as a JSON array.
+A button on a form or table does its work through `action`.
+
+| `type` | What it does | Needs |
+| --- | --- | --- |
+| `sql` | Runs SQL in one transaction. | `sql` |
+| `request` | Calls a route in this application. | `request` |
+| `operation` | Runs a registered page operation. | `operation` |
+| `navigate` | Goes to another page without saving. | `on_success.navigate` |
+
+| Other setting | Meaning |
+| --- | --- |
+| `selection` | How many table rows are needed: `none`, `single` or `multiple`. |
+| `input` | Extra named values to pass in. |
+| `confirm` | A question to ask first. |
+| `on_success` | What to do afterwards. |
+
+**Prefer `request` or `operation` for anything that moves stock.** They go through the application's own checks. SQL that changes stock tables directly skips those checks and can leave stock wrong.
+
+### Call a route
 
 ```json
-{"type": "model_select", "name": "roles", "label": "Roles", "lookup_source": "roles", "multiple": true, "autoPopulateColumn": "roles"}
-```
-
-## Table rows from a page operation
-
-A table page may take its rows from a registered page operation instead of SQL:
-
-```json
-"elements": {
-  "table": {
-    "source": {"type": "operation", "operation": "lookups.preview"},
-    "columns": {"id": {"title": "ID", "type": "integer"}, "name": {"title": "Name", "type": "text"}},
-    "buttons": {}
-  }
+"action": {
+  "type": "request",
+  "selection": "single",
+  "confirm": "Cancel print job {row.id} for {row.printer_name}?",
+  "request": {
+    "method": "POST",
+    "url": "/api/printing/jobs/{id}/cancel",
+    "path_mapping": {"id": {"type": "table_column", "value": "id"}}
+  },
+  "on_success": {"message": "Print job cancelled", "refresh": "table"}
 }
 ```
 
-The operation (from `PAGE_OPERATIONS` in `page_operations.py` or an `OPERATIONS` dict in `Web/page_system/admin_operations/`) is called with the page's URL parameters, cast by `parameters`, and returns a list of row objects or `{"rows": [...]}`. Column filters, sorting and paging are applied in Python with the same meaning as for SQL (see `Web/page_system/table_rows.py`), and the data endpoint returns the same response, so the table and its saved views work unchanged. Set `sql` or `source`, not both; publishing rejects both. In the table editor, the SQL tab's **Rows from** setting switches between them.
+| Setting | Meaning |
+| --- | --- |
+| `method` | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. The default is `POST`. |
+| `url` | A path in this application. |
+| `path_mapping` | Values for the names in braces in the path. |
+| `query_mapping` | Values for the query string. |
+| `json_mapping` | Values for the body. |
 
-## Password fields
+The call waits up to 15 seconds.
 
-`type: "password"` renders `<input type="password" autocomplete="new-password">` and validates like text (`required`, `minlength`, `pattern`). Its value is never filled: `load_sql` and `load_source` skip it, and publishing rejects `autoPopulateColumn` or `defaultValue` on it. It travels only in the action's request body. Publishing rejects mapping it into `request.query_mapping`, `request.path_mapping` or `on_success.navigate.params` (they end up in URLs), and using `{form.<password>}` in a message or confirm text. Action debug logs mask it. Send it to an endpoint that hashes it, through a `request` action's `json_mapping`.
+A `sql` action can also have a `request`. The SQL runs first and its result can supply the request's values. The SQL is saved before the request is sent, so a failed request does not undo it.
 
-```json
-{"type": "password", "name": "password", "label": "New password", "minlength": 12, "help": "Leave blank to keep the current password."}
-```
+### After it works
 
-## Help text
+| Setting in `on_success` | Meaning |
+| --- | --- |
+| `message` | The text to show. |
+| `message_mode` | `toast`, which fades, or `dialog`, which the user must close. |
+| `copy` | For a dialog, what its **Copy** button copies. Without it, the whole message is copied. |
+| `acknowledge` | For a dialog, a tick box that must be ticked before it closes. |
+| `refresh` | `none`, `page`, `table` or `close_and_refresh`. |
+| `navigate` | The next page, with `page`, `params` and `open_mode`. |
 
-Any form input (and an image preview) may set `help`, a short line shown under the field. The form designer edits it as **Help text**.
-
-## Image previews
-
-`{"type": "image", "label": "Logo", "source_field": "logo_url"}` shows the image whose URL is in another field (`source_field` must name one). It is read-only, not submitted, and needs no `name`. Only `http(s)` and relative URLs are shown; anything else (`javascript:`, `data:`, `//host`) shows "No image".
-
-## File uploads
-
-`{"type": "file", "name": "sheet", "label": "File", "accept": ".xlsx,.csv", "max_size_mb": 10}` sends the chosen file with the form as `{"name", "size", "content"}`, with `content` in base64. Pass it to an operation with a `form_field` input. An operation can answer with a file too: a result holding `"download": {"name", "type", "content"}` is saved by the browser.
-
-## Label previews
-
-`{"type": "label_preview", "label": "Label", "source_field": "zpl", "media_field": "label_media"}` draws the ZPL held in another field. It is read-only and not submitted. `media_field` is optional and names a field holding JSON with any of `width_mm`, `height_mm`, `dpmm`, `dpi` and `orientation`; missing values come from the ZPL's `^PW`/`^LL`, then a 100 × 150 mm label.
-
-## Selected rows and reloads
-
-When a table reloads the same view, after an action or on its `refresh` timer, selected rows stay selected if they are still there. Rows are matched on the `id` column, so select a unique `id`. Changing page, sort order or filter clears the selection.
-
-## Form values from a page operation
-
-Instead of `load_sql`, a form may load its values from a registered page operation (from `PAGE_OPERATIONS` or `Web/page_system/admin_operations/`), as a table's `source` does:
+Use a dialog for something the user must not miss, such as a key that is shown once:
 
 ```json
-"load_source": {"type": "operation", "operation": "lifecycle.config"}
-```
-
-It is called with the page's cast URL parameters and returns an object whose keys fill fields by `autoPopulateColumn`, exactly like a `load_sql` row. A `ValueError` from the operation is shown to the user (HTTP 400). Set `load_sql` or `load_source`, not both. In the form editor, the Load SQL tab's **Values from** setting switches between them.
-
-## Link targets from values and app routes
-
-Wherever a link target is set (a table column or button `link.link_page`, and a button's `on_success.navigate.page`) it may be:
-
-- a page name: `"edit_label"`;
-- an app route inside the GUI, starting with `#/`: `"#/admin/pages?type=label"`. Only the app's own hash routes are accepted (letters, digits, `_-./`, a plain query; no `//` or `..`), so `javascript:` and external URLs are refused when publishing and in the browser. App routes always open directly, never in a popover;
-- a value, with the same source shapes as link parameters: `{"type": "table_column", "value": "page_name"}`. Links resolve `table_column` and `url_param` in the browser; `on_success.navigate.page` resolves `table_column`, `form_field`, `url_param` and `action_result` on the server after the action runs. The resolved value must be a page that exists or an app route.
-
-```json
-"link": {"link_page": {"type": "table_column", "value": "page_name"}, "parameters": {"id": {"type": "table_column", "value": "id"}}}
-```
-
-Mapped parameters are added to the target's query in all three cases. An empty `link_page` still means "no link". The link editor's **Target** setting picks a page, an app route, or a page named by a value.
-
-## Confirm text with values
-
-An action's `confirm` text takes the placeholders of `on_success.message`: `{row.column}` (the selected row), `{form.field}` and `{params.name}`. They are filled in the browser just before asking (`{result.x}` is empty, as nothing has run yet). Publishing checks them as it does messages.
-
-```json
-"action": {"type": "request", "selection": "single", "confirm": "Cancel print job {row.id} for {row.printer_name}?", "request": {"method": "POST", "url": "/api/printing/jobs/{id}/cancel", "path_mapping": {"id": {"type": "table_column", "value": "id"}}}}
-```
-
-## Table auto-refresh
-
-`"refresh": 10` on `elements.table` reloads the rows every 10 seconds, the same name and approach as a dashboard's `refresh`. It is `0` (off, the default) or 5 to 86400 seconds. It pauses while the browser tab is hidden and refreshes once on return; a tick is skipped while a row request is still running, so requests never stack. Timed reloads keep the rows on screen without the loading overlay, and keep filters, sorting and paging. Previews and layout editing do not refresh. Set it in the table editor's General tab.
-
-## Table search box
-
-Every table has a download button. `"export": false` on `elements.table` removes it and refuses the request.
-
-`"search_columns": ["code", "description"]` on `elements.table` adds one search box to the table toolbar. Typing (after a 300 ms pause) returns rows where any of those columns contains the text, case-insensitively, and goes back to page 1. It combines with the column filters. SQL tables apply `CAST(column AS TEXT) ILIKE` (wildcards in the term are escaped); operation sources apply the same match in Python. Names must be table columns. Choose the columns in the table editor's General tab. The term is sent as the `search` data parameter and is not kept in the URL.
-
-## The current user in page SQL
-
-Table SQL, form `load_sql` and action SQL (and their editor previews) can use `:current_user_id` and `:current_user_email`. The server sets them from the signed-in session, after every URL parameter, form value and row value, so none of those can replace them; publishing rejects page `parameters` with those names. Page operations are not given them.
-
-```sql
-SELECT id, name, (created_by = :current_user_id) AS is_mine FROM wms.saved_reports
-```
-
-Conditions (`visible_when`, `disabled_when`) compare form, row and parameter values with literals, so to depend on the current user, select a value with the bind and condition on it: a table row's `is_mine` column (`{"source": "row", "field": "is_mine", "op": "eq", "value": true}`), or a hidden form field filled by `load_sql`. The server re-checks button conditions with the same values.
-
-## Page filters and dates
-
-A page parameter with a `label` appears as a filter above a table, matrix, timeline or dashboard. Changing it reloads the page's data, and its value reaches the page SQL, buttons and links. A `date` parameter also gets previous and next day buttons.
-
-```json
-"parameters": {
-  "day": {"type": "date", "label": "Day", "default": "today"},
-  "team": {"type": "string", "label": "Team", "lookup_source": "planning_teams"}
+"on_success": {
+  "message": "Key created: {result.raw_key}. Copy it now; it is not shown again.",
+  "message_mode": "dialog",
+  "copy": "{result.raw_key}",
+  "acknowledge": "I have stored this key",
+  "refresh": "page"
 }
 ```
 
-`today`, `tomorrow`, `monday` (this week's) and `next_monday` work as the `default` of a date parameter and the `defaultValue` of a date or datetime field. SQL always receives the actual date.
+### Values in messages
 
-## Timeline pages
+| Placeholder | Value |
+| --- | --- |
+| `{result.key}` | From the result of the action. `{result.key.id}` reaches further in. |
+| `{form.field}` | What the user entered. |
+| `{row.column}` | From the selected row, or the first of several. |
+| `{params.name}` | A page parameter. |
 
-A `timeline` page shows people or places down the side and time across, for a day or a week. The agreed column names, and the values that links, buttons and `move_action` can read, are listed at the top of `Web/page_system/timelines.py`. Items may be marked `locked` so they cannot be dragged. The URL holds the date and view, so Back, refresh and links keep the reader's place.
+`message`, `copy` and `confirm` accept them. In `confirm`, nothing has run yet, so `{result...}` is empty. A missing value shows as nothing. Any other prefix is refused when you save.
 
-## Default table filters
+## Values passed to links and actions
 
-There is no separate page setting. A **global saved view** marked default already applies its filters (and sorting and hidden columns) whenever the URL has no filters or view; a user's own default view takes precedence. Admins create it from the table's view menu. Saved views are stored per installation, not in the catalog.
+Links, `input` and the request mappings all use the same form, `{"type": ..., "value": ...}`:
 
-## Validation
+| Type | Value |
+| --- | --- |
+| `literal` | The value itself. |
+| `form_field` | A field on the form. |
+| `url_param` | A page parameter. |
+| `table_column` | A column of the selected row. |
+| `selected_rows` | All the selected rows. |
+| `action_result` | A value from the result, for use after the action. |
 
-Browser and server run a shared set of expected input/output fixtures covering required values, length limits, patterns, finite decimal numbers, numeric boundaries, real calendar dates, and minimum/maximum date boundaries. `today` uses the submitting browser's IANA timezone on the server. Required means a value is present: `0` and checkbox `false` count as values; whitespace-only strings do not. Structural headings and alerts are not submitted inputs.
+A link target can be:
 
-Publishing checks configuration shape, field/button uniqueness, constraints, grid bounds, action types, request settings, and form/URL parameter references in action mappings. Existing catalog checks additionally enforce page hashes, roles and supported composition references. These checks do not attempt to parse SQL or replace domain-service authorization, concurrency or business rules. Use SQL previews and workflow tests for those.
+- the name of a page, such as `"my_carrier_edit"`
+- a screen in the application, starting with `#/`, such as `"#/admin/pages?type=label"`
+- one of the values above, when the target differs by row.
 
-## September 2026 cleanup
+```json
+"link": {
+  "link_page": {"type": "table_column", "value": "page_name"},
+  "parameters": {"id": {"type": "table_column", "value": "id"}}
+}
+```
 
-The source catalog and stored development pages were migrated before removing adapters. A temporary export retained the original live configs; 113 stored pages changed and every saved config was read back for equality. Concurrent changes were checked before each save.
+Links to other websites and to scripts are refused.
 
-The audit also corrected dropdown option labels and empty homepage request mappings. The location menu's navigation-only buttons are now executable. The bulk-location page had no creation implementation; its inert submit control was replaced by an explanatory message and navigation to single-location creation.
+## Conditional behaviour
 
-## Conditional behavior
+Three rules change a field or button while the user works.
 
-Fields and buttons support `visible_when` and `disabled_when`; form inputs also support `required_when`. Permanent `required` and `readOnly` settings still apply. `disabled_reason` supplies a short explanation on disabled buttons. Both editors provide a **Conditional behavior** section with value selectors, comparisons and nested All/Any/Not groups.
+| Rule | Works on | Effect |
+| --- | --- | --- |
+| `visible_when` | Fields and buttons | Shows it only when the rule is true. |
+| `disabled_when` | Fields and buttons | Stops changes to a field, or presses of a button. |
+| `required_when` | Input fields | Makes the field compulsory. |
+
+`disabled_reason` explains a disabled button. In the editors, the same settings are under **Conditional behavior**.
 
 ```json
 {
@@ -296,12 +588,267 @@ Fields and buttons support `visible_when` and `disabled_when`; form inputs also 
 }
 ```
 
-Each comparison names one source and a literal value. Forms use `form` (named inputs, including loaded hidden values) and `params` (URL parameters). Table buttons use `row` (exactly one selected row), `selection` with field `count`, and `params`. A row reference is missing when zero or multiple rows are selected; use selection-count comparisons for batch actions. Parameter conditions use the supplied URL values, not database lookups.
+| Source | Available on | Meaning |
+| --- | --- | --- |
+| `form` | Forms | A field's current value. |
+| `row` | Table buttons | A column of the selected row, when exactly one is selected. |
+| `selection` | Table buttons | The field `count`, the number of rows selected. |
+| `params` | Both | A page parameter. |
 
-Operators are `eq`, `ne`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `empty` and `not_empty`. Equality is case-sensitive using scalar text, so a checkbox boolean matches `true` and an HTML input matches its numeric string. Numeric ordering accepts finite decimal numbers and numeric input strings; booleans are not numbers. Membership takes an array of literal values. Empty checks omit `value` and match null, missing or whitespace-only strings; zero and false are present. Other comparisons return false for missing/blank values. Use an explicit `not` group to invert an entire rule, including missing-value results.
+| Operator | True when |
+| --- | --- |
+| `eq`, `ne` | The value is, or is not, equal. Capitals matter. |
+| `in`, `not_in` | The value is, or is not, in a list. |
+| `gt`, `gte`, `lt`, `lte` | The number is greater or less. |
+| `empty`, `not_empty` | The value is missing, or present. These take no `value`. |
 
-Combine predicates as `{"all": [...]}`, `{"any": [...]}` or `{"not": {...}}`. Groups must be nonempty, nesting is limited to five levels, and publication validates references, operators, value types and a maximum of 100 nodes per element. There are no expressions, scripts, asynchronous lookups or cascading value assignments.
+Apart from `empty` and `not_empty`, a comparison with a missing value is false, including `ne` and `not_in`.
 
-Hidden fields retain their values and remain in the action payload, but skip input validation while hidden. Disable makes inputs read-only; their values still validate and submit. Conditions always read the current values directly, avoiding a dependency-evaluation loop. Form validation and action availability are checked again by the existing server action handler. These are presentation and workflow conveniences: client-provided field and row values do not replace domain-service authorization, database state checks or transaction guards.
+Combine rules with `{"all": [...]}`, `{"any": [...]}` and `{"not": {...}}`. You can nest them five deep, with up to 100 parts for each field or button.
 
-Starter configurations disable Apply Location Lock until a direction is selected, hide an empty current-lock reason, and disable shipment actions whose existing prerequisites cannot be met. Existing SQL/service validation remains authoritative.
+A hidden field keeps its value and still sends it, but it is not checked. The server checks the rules again when a button is pressed. Even so, treat them as help for the user, not as security. The database or service must still refuse work that is not allowed.
+
+## Dashboards and widgets
+
+A widget shows one thing from one query. A dashboard arranges widgets, and each widget is its own page. In this example, the widget page is called `my_carrier_kpi`:
+
+```json
+{
+  "type": "widget",
+  "header": {"title": "Carriers not in use"},
+  "parameters": {},
+  "widget": {
+    "kind": "kpi",
+    "sql": "SELECT count(*) AS value FROM wms.carriers WHERE NOT active",
+    "value": "value",
+    "warning": 1,
+    "critical": 5
+  }
+}
+```
+
+| Widget setting | Meaning |
+| --- | --- |
+| `kind` | `kpi`, `progress`, `bar`, `line`, `donut` or `table`. |
+| `sql` | A query that only reads. It may take 2.5 seconds and the widget shows up to 100 rows. |
+| `value`, `label`, `target` | The columns to use. |
+| `prefix`, `suffix` | Text around the number. |
+| `color` | The colour. |
+| `warning`, `critical` | Numbers at which the widget changes colour. |
+| `link` | The page to open when it is pressed. |
+| `linkField`, `linkParam` | The column to pass to that page, and the parameter to pass it as. Set both or neither. |
+
+```json
+{
+  "type": "dashboard",
+  "header": {"title": "Carrier overview"},
+  "parameters": {},
+  "dashboard": {
+    "refresh": 60,
+    "widgets": [{"page": "my_carrier_kpi", "width": 3, "height": 1}]
+  }
+}
+```
+
+`width` is 3, 4, 6, 8, 9 or 12 of 12 columns, and the default is 6. `height` is 1, 2 or 3. `refresh` is `0` or 15 to 86400 seconds. A reader sees "Widget unavailable or access denied." for a widget page that their group cannot open, so give the groups access to the widgets as well.
+
+## Timelines
+
+A timeline shows a day or a week. The supplied rota is one. It uses two queries that return columns with fixed names.
+
+| Setting | Meaning |
+| --- | --- |
+| `lanes_sql` | The rows. Returns `id`, `title` and, if you like, `group_title`. |
+| `items_sql` | The blocks. Returns `id`, `lane_id`, `start_at`, `end_at` and `title`. It can also return `subtitle`, `status`, `locked` and `link_page`. |
+| `lane_heading` | The heading over the rows. |
+| `day_start`, `day_end` | The hours shown, as `HH:MM`. The defaults are `06:00` and `18:00`. |
+| `default_view` | `day` or `week`. |
+| `status_values` | Colours for statuses, as for [status badges](#status-badges). |
+| `summary` | A line of totals, with a `title` and a `sql` that returns `start_at` and `value`. |
+| `item_link` | What opens when a block is pressed. |
+| `create_link` | What opens for an empty space. |
+| `move_action` | A `sql` or `operation` action that saves a dragged block. |
+| `buttons` | Buttons, as on a table. |
+
+The queries can use `:range_start` and `:range_end` for the period on screen, as well as the page's parameters. A block with no `lane_id` appears in an **Unassigned** row. A block with `locked` set to true cannot be dragged.
+
+Links, buttons and `move_action` can use the block's own columns, or `lane_id`, `start_at` and `end_at` for an empty space. They can also use `start_local`, `end_local`, `date` and `week_start`.
+
+A timeline shows up to 500 rows and 2,000 blocks. Each query may take 5 seconds. The date and view are in the page address, so a link returns to the same place.
+
+## Matrices
+
+A matrix is a grid in which people edit many values and save them together.
+
+| Setting | Meaning |
+| --- | --- |
+| `sql` | One row for each cell. Returns `row_key`, `row_title`, `col_key`, `col_title` and `value`. It can also return `parent_key` and `editable`. |
+| `row_heading` | The heading over the row titles. |
+| `cell` | `{"type": "number", "min": 0, "max": 100, "step": 1}`, or `{"type": "select"}` with `options`, a `lookup_source` or both. |
+| `show_totals` | Shows totals. Only for number cells. |
+| `save_action` | Required. A `sql` or `operation` action. |
+| `buttons` | Buttons with a `title` and a `link`. |
+
+Rows and columns appear in the order in which the query first returns them. A row named as the `parent_key` of others is a total. Typing into it spreads the number over its children. `editable` set to false makes a row read-only.
+
+A `sql` save runs once for each changed cell, with `:row_key`, `:col_key` and `:value`. An `operation` runs once with all of them. Either way, one error undoes the whole save. A matrix holds up to 20,000 cells, and one save can change up to 5,000.
+
+## Workbenches
+
+A workbench joins an existing form page and an existing table page:
+
+```json
+{
+  "type": "workbench",
+  "header": {"title": "Carrier and accounts"},
+  "parameters": {"code": {"type": "string"}},
+  "workbench": {
+    "form": {
+      "page": "my_carrier_edit",
+      "title": "Carrier",
+      "parameters": {"code": {"type": "url_param", "value": "code"}}
+    },
+    "table": {
+      "page": "my_carrier_accounts",
+      "title": "Accounts",
+      "show_actions": true,
+      "parameters": {"code": {"type": "url_param", "value": "code"}}
+    },
+    "validation": {
+      "source": "form_load",
+      "child": "form",
+      "field": "code",
+      "matches_parent_parameter": "code",
+      "message": "Carrier was not found. Open it from the list."
+    },
+    "layout": {"desktop": "rows", "form_content_width": "full", "show_section_headers": true}
+  }
+}
+```
+
+- `parameters` for each part take a `url_param` or a `literal`.
+- `validation` checks that the form found the right record before it shows the page.
+- `layout.desktop` is `rows` or `columns`. On small screens the form is always above the table.
+- `layout.section_style` is `card` or `flat`, and `form_content_width` is `contained` or `full`.
+- `table.show_actions` shows or hides the table's buttons.
+
+Users need access to all three pages.
+
+## Reports and labels
+
+Both fill a template with data from named queries, called datasets. Templates use Jinja, such as `{{ data.Order.id }}`.
+
+| Report setting | Meaning |
+| --- | --- |
+| `report.datasets` | Named queries. Each has `sql` and a `mode`: `one` row, `many` rows or a `scalar` value. The default is `many`. |
+| `report.template_html` | The HTML of the document. |
+| `report.styles_css` | Its styles, including the paper size with `@page`. |
+
+| Label setting | Meaning |
+| --- | --- |
+| `label.template_zpl` | The ZPL. |
+| `label.datasets` | Named queries, as for reports. |
+| `label.media` | `width_mm`, `height_mm`, `dpmm` (printer dots for each millimetre) and `orientation`. |
+| `label.printing` | The usual `printer_code` and `copies`. |
+
+Page parameters are available as `params`, for example `{{ params.container_id }}`. You can also design labels on screen. See [labels and printers](../../user-guide/admin/labels-and-printers.md).
+
+## Write page SQL
+
+### Use named values
+
+Write `:name` for every value. Never build SQL by joining text. Parameters, fields and columns of the selected row can all be used this way.
+
+### Know who is using the page
+
+`:current_user_id` and `:current_user_email` hold the signed-in user. The server sets them, and no address or field can change them.
+
+```sql
+SELECT id, name, (created_by = :current_user_id) AS is_mine
+FROM wms.saved_reports
+```
+
+Table SQL, `load_sql` and action SQL can use them. Page operations do not receive them. To show a button only to a record's owner, return a column like `is_mine` and use it in `visible_when`.
+
+### Refuse an action with a clear message
+
+Raise an exception with a message for the user:
+
+```sql
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM wms.product_uoms WHERE uom_code = :code) THEN
+        RAISE EXCEPTION 'UOM % is used by an item and cannot be deleted.', :code;
+    END IF;
+    -- Make the change here, after every check has passed.
+END $$;
+```
+
+The page shows the message and undoes the whole action. It skips the success message, refresh, navigation and any request that would have followed.
+
+An `UPDATE` or `DELETE` that finds no rows still counts as a success. If that means the work was not done, follow it with `IF NOT FOUND THEN RAISE EXCEPTION ...; END IF;`.
+
+A check or exclusion constraint can carry its own message in its comment:
+
+```sql
+COMMENT ON CONSTRAINT example_dates_check ON wms.example IS 'The end must be after the start';
+```
+
+Forms, tables, matrices and timelines show that text when a save breaks the constraint. Without a comment they show a general message.
+
+## Validation and publishing
+
+Saving a page makes a new version and puts it live at once. Only administrators can save. The server checks the document first and refuses one that is not valid.
+
+| It checks | It does not check |
+| --- | --- |
+| The page has the parts its type needs | That the SQL is correct |
+| Field names and button identifiers are unique | That a linked page or lookup source exists |
+| Field, action, layout and refresh settings are allowed | That the user has permission in a service the page calls |
+| Mappings name real fields and parameters | That the page does what you meant |
+
+Use the editor's preview for SQL, and try every button on a test system.
+
+Page settings from other sources may use top-level `action_sql`, `action_rest`, `on_success_forward` or `actions`. These are refused. Put the action on its button, under `action`.
+
+If somebody else saved the page after you opened it, your save is refused. Reload it and make your change again. To go back to an earlier version, see [pages](../../user-guide/admin/pages.md#go-back-to-an-earlier-version).
+
+The browser and the server apply the same rules to what users enter. The server uses the user's own time zone to decide what `today` means.
+
+## Move pages between systems
+
+The supplied pages are stored as files in `Web/page_system/catalog/`. Developers use these commands from the root of the source, in an environment that can reach the database:
+
+| Command | What it does |
+| --- | --- |
+| `python -m Web.page_system.catalog validate` | Checks every page file. |
+| `python -m Web.page_system.catalog diff` | Lists what a synchronisation would change. |
+| `python -m Web.page_system.catalog sync` | Previews the synchronisation. |
+| `python -m Web.page_system.catalog sync --apply` | Applies it to the database. |
+| `python -m Web.page_system.catalog export-all` | Writes every live page to the files. |
+
+An installation or upgrade runs the synchronisation for you. If a page was changed on your system and also in the files, it is reported as a conflict and is not overwritten. `sync --apply --force` overwrites your changes, so export or copy them first.
+
+For one page, the simplest way is to copy its **JSON** from one system's editor to the other.
+
+## Problems and what to do
+
+| Problem | What to do |
+| --- | --- |
+| "Table pages require elements.table" | The table settings are in the wrong place. |
+| "form_layout.mode must be 'grid'" | Every form needs a `form_layout`. |
+| "use defaultValue and direct field properties" | Replace `default` or `properties`. |
+| "unknown form field" or "unknown URL parameter" | A mapping has a name that is not on the page. |
+| "status_values requires display_type='status'" | Add the display type to the column. |
+| A field is empty when the form opens | Check that `autoPopulateColumn` matches a column in the query, and that the link passes the parameter. |
+| A button is missing | Check its `display_mode` and `visible_when`, and select a row. |
+| A page works for you but not for others | Assign their group to it, and to every page it opens or contains. |
+| An action says it worked but changed nothing | The SQL found no rows. Add a check, as in [write page SQL](#refuse-an-action-with-a-clear-message). |
+| A page is slow | Return fewer rows and columns, or add a filter. |
+
+## Related guides
+
+- [Pages](../../user-guide/admin/pages.md)
+- [Dashboards and reports](../../user-guide/dashboards-and-reports.md)
+- [Labels and printers](../../user-guide/admin/labels-and-printers.md)
+- [Browser interface](index.md), for changing the source code

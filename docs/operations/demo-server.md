@@ -83,7 +83,7 @@ A reset stops without changing anything if `WT_DEMO_MODE` is off, or if the data
 
 ## Deploy releases automatically
 
-To release the version named in `VERSION`, open **Actions → Release** on GitHub, choose **Run workflow** and keep the `main` branch. `.github/workflows/release.yml` runs every check, publishes the package as a GitHub release with its tag, such as `v0.1.0`, then installs it on the demo server. The demo step is skipped until `DEMO_HOST` is set.
+To release the version named in `VERSION`, open **Actions → Release** on GitHub, choose **Run workflow** and keep the `main` branch. `.github/workflows/release.yml` runs every check, publishes the package as a GitHub release with its tag, such as `v1.0.0`, then installs it on the demo server. The demo step is skipped until `DEMO_HOST` is set.
 
 `VERSION` and `CHANGELOG.md` must name a version that has not been released yet. Pushing the tag yourself, or publishing a release for it on GitHub's **Releases** page, starts the same pipeline.
 

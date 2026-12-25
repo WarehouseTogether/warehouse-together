@@ -1,37 +1,77 @@
 # Kits and work orders
 
-Kitting uses ordinary products and inventory. A released bill of materials (BOM) defines the quantities needed for a batch. A work order fixes the recipe, stock owner, kitting location and quantity. Recording a **work order completion** consumes components and creates finished inventory at that location in one transaction.
+For step-by-step instructions, see the [kits and work orders guide](../warehouse-processes/kitting.md).
 
-The [database design and endpoint list](kitting-api-and-schema-proposal.md) includes the schema diagram. Implementation is in `Web/engine/production/service.py`; the shared UI/integration API is in `Web/api/production.py`.
+Kitting turns component stock into finished stock. A **bill of materials (BOM)** is the recipe. A **work order** says how many to make, for which owner and at which location. Recording a **completion** removes the components and adds the finished stock in one step.
+
+This page covers the rules and the API. For the screens step by step, see [kitting](../warehouse-processes/kitting.md) in the warehouse guides.
+
+## Who does what
+
+| Work | Page | Built-in groups that see the page |
+| --- | --- | --- |
+| Create, release and retire recipes | **Manufacturing → Bills of Materials** | Superuser |
+| Create work orders and record completions | **Manufacturing → Work Orders** | Shift Manager, Stock Control, Superuser |
+
+Administrators see every page. The API checks permission separately from the page: recipes need the configurator or supervisor permission, and work orders need the inventory controller or supervisor permission. An API key needs `production:read` and `production:write`.
 
 ## Operator workflow
 
-1. In **Manufacturing → Bills of Materials**, create a BOM for the finished product. Set its output batch quantity and add component products in base units. Release the recipe once it is correct. To change a released recipe, use **Create New Revision**.
-2. In **Manufacturing → Work Orders**, create an order using the released recipe, owner, kitting location and quantity. Edit the draft if needed, then release it.
-3. Use the existing move processes to bring components to the kitting location. **Component Requirements** shows total demand, actual consumption, remaining demand and staged availability. Availability is indicative; completion also rechecks holds, containers and traceability.
-4. Record the quantity actually completed. Partial completions are supported. Supply a finished lot when the product requires one, an expiry when needed, and optionally an existing output container at the kitting location.
-5. Review **Completion History → Stock Transactions**. Move the finished stock away using the normal move processes.
+1. In **Manufacturing → Bills of Materials**, choose **Create BOM**. Enter the code, finished product and output quantity. Add the components in base units, then choose **Release BOM** in **BOM Details**.
+2. In **Manufacturing → Work Orders**, choose **Create Work Order**. Select the released BOM, stock owner, kitting location and quantity. Choose **Release Work Order** in **Details**.
+3. Move the components to the kitting location with the normal move processes. **Component Requirements** shows what is required, consumed, remaining, staged and short.
+4. Choose **Record Completion** and enter the quantity that was really made. Add a finished lot, an expiry date or an output container when needed. You can record several part completions.
+5. Check **Completion History → Stock Transactions**. Then move the finished stock away with the normal move processes.
 
-Work orders become `IN_PROGRESS` after partial production and `COMPLETED` when the ordered quantity is reached. A draft or released order with no production can be cancelled with a reason. An in-progress order can be closed short with a reason. Closure does not move or dispose of remaining staged components.
+## Worked example
 
-BOM pages and APIs accept the existing `configurator`, `inventory_controller` and `supervisor` roles. Work-order execution accepts `inventory_controller` and `supervisor`, with existing administrator/API authentication conventions. Page permissions do not replace server-side command checks.
+A `REPAIR-KIT` is made from 2 `LEVER` and 1 `PATCH`. A work order asks for 10 kits. These numbers are examples.
+
+| Step | `LEVER` at the kitting location | `PATCH` at the kitting location | `REPAIR-KIT` made | Work order |
+| --- | --- | --- | --- | --- |
+| Components staged | 20 | 10 | 0 | `RELEASED` |
+| 6 kits recorded | 8 | 4 | 6 | `IN_PROGRESS` |
+| 4 kits recorded | 0 | 0 | 10 | `COMPLETED` |
+
+If only 6 can be made, close the order short with a reason. The 8 levers and 4 patches stay at the kitting location until someone moves them.
+
+## Statuses
+
+| BOM status | Meaning |
+| --- | --- |
+| `DRAFT` | Can be edited. Cannot be used on a work order. |
+| `RELEASED` | Fixed, and can be used. To change it, choose **Create New Revision**. |
+| `RETIRED` | Cannot be used for new work. Released orders that already use it can finish. |
+
+| Work order status | Meaning | Can change to |
+| --- | --- | --- |
+| `DRAFT` | Being prepared | `RELEASED`, `CANCELLED` |
+| `RELEASED` | Ready to make. Recipe, owner, location and quantity are fixed. | `IN_PROGRESS`, `COMPLETED`, `CANCELLED` |
+| `IN_PROGRESS` | Some made | `COMPLETED`, `CLOSED_SHORT` |
+| `COMPLETED` | The full quantity is made | None |
+| `CANCELLED` | Stopped before anything was made | None |
+| `CLOSED_SHORT` | Stopped with less than the full quantity | None |
+
+Cancelling and closing short both need a reason.
 
 ## Stock rules
 
-- All quantities are positive whole base units. The exact ratio `completion quantity × component quantity ÷ BOM output quantity` must be integral. There is no rounding, scrap allowance or overproduction.
-- Eligible components come from the order's owner and location. Existing active allocations are deducted. Blocked conditions, expired stock, packed component containers and incomplete required traceability are excluded. Existing location holds apply.
-- Components are selected by earliest expiry, then creation date and inventory ID. Partial stock layers are supported. Empty layers use the existing retirement behavior.
-- Finished inventory uses condition `GOOD` and an internal `PRODUCTION` receipt. This is not an inbound supplier receipt and does not initiate inbound inspection.
-- Kit expiry defaults to the earliest consumed component expiry and cannot exceed it. An expiring component requires expiry tracking on the finished product. Existing minimum-life and lot-attribute rules also apply.
-- Each completion is atomic: receipt, component decreases, finished stock, inventory audit and order progress commit together. Missing or inconsistent production audit causes the entire operation to roll back.
-- Released recipes are immutable. Existing orders can finish against a retired recipe, but new orders/releases cannot use it. Product base units are checked against those captured on the recipe.
-- Components form a shared pool at the kitting location; they are not reserved by work order. Site allocation-query owners remain responsible for excluding staging when required.
+- **Whole units.** Every quantity is a positive whole number of base units. The component quantity must work out exactly. If a recipe makes 10 from 5 of a component, you can record 2 or 4, but not 3.
+- **No overproduction.** You cannot record more than the work order has left. There is no scrap quantity.
+- **Which components can be used.** They must belong to the work order's owner and be at its location. Reserved stock, blocked conditions, expired stock, packed containers and stock without its required lot details are left out.
+- **Which are used first.** The earliest expiry date goes first, then the oldest stock.
+- **Finished stock** has condition `GOOD` and an internal receipt of type `PRODUCTION`. It is not a supplier receipt and does not start a goods-in inspection.
+- **Expiry.** The finished expiry date is the earliest date among the components used, unless you enter an earlier one. If a component expires, the finished product must track expiry too. The product's minimum-life rule still applies.
+- **All or nothing.** The component stock, finished stock, history and order progress are saved together. If one part fails, nothing changes.
+- **Not reserved.** Components at the kitting location are a shared pool. A work order does not reserve them. Set up your allocation rules so that customer orders do not take stock from there.
+- **One client.** All products in a recipe belong to the same client. A product cannot contain itself, directly or through another recipe.
+- **Location locks.** A lock on the kitting location stops the completion.
 
 ## Integration examples
 
-Use the same authenticated APIs as the dynamic pages. Successful single-record results are wrapped in `data`; collection responses use `data` and `meta.page`. Creation returns HTTP 201, including creation/completion replays. Validation returns 400, missing records 404, and stale versions, shortages or conflicting retries 409.
+The pages use the same API. One record is returned in `data`, and lists return `data` and `meta.page`. IDs and quantities below are examples. Send `X-API-Key` as described in the [API quick start](../components/api-quick-start.md).
 
-Create a recipe with two components:
+Create a recipe:
 
 ```http
 POST /api/boms
@@ -49,7 +89,7 @@ Content-Type: application/json
 }
 ```
 
-Release using its returned ID and version:
+Release it with the `id` and `version` from the answer:
 
 ```http
 PATCH /api/boms/1
@@ -58,7 +98,7 @@ Content-Type: application/json
 {"expected_version": 1, "status": "RELEASED"}
 ```
 
-Create and release a work order atomically, or omit `release` to create a draft:
+Create and release a work order in one request. Leave out `release` to create a draft:
 
 ```http
 POST /api/work-orders
@@ -76,7 +116,7 @@ Content-Type: application/json
 }
 ```
 
-Read `/api/work-orders/WO-1001` for the current version, progress and component requirements. Stage components using existing movement APIs, then post a partial completion:
+Read `GET /api/work-orders/WO-1001` for its version, progress and component needs. Stage the components, then record a completion:
 
 ```http
 POST /api/work-orders/WO-1001/completions
@@ -85,39 +125,72 @@ Content-Type: application/json
 {"request_id": "WO-1001-run-1", "expected_version": 1, "quantity": 6}
 ```
 
-This consumes 12 `LEVER` and 6 `PATCH`, produces 6 `REPAIR-KIT`, and returns the completion ID, output receipt/inventory IDs, remaining quantity, order status and new version. Use that new version and a new request ID for the next intentional completion.
+This uses 12 `LEVER` and 6 `PATCH` and makes 6 `REPAIR-KIT`. The answer has the completion, the finished receipt and stock, the remaining quantity, the status and the new version. Use the new version and a new `request_id` for the next completion.
 
-For traced output, add `expiry_date` (`YYYY-MM-DD`), `output_container_id` and/or `lot: {"lot_code": "BATCH-1001", "attributes": {...}}`. Flat `lot_code` and `lot_attributes` are also accepted for configured forms; do not mix the two lot representations. The standard screen collects lot code and expiry. For products with mandatory custom lot attributes, supply them through the API or choose a lot already containing the required attributes.
+### Optional completion fields
 
-**Retries:** keep the same work-order ID and original creation payload after a creation timeout. Keep the same completion request ID and entire payload, including `expected_version`, after a completion timeout. A committed completion returns its stored response without producing stock again. Reusing a key with different data conflicts. Reloading the completion screen creates a new submission identity; inspect history before re-entering a completion whose outcome is uncertain.
+| Field | Use |
+| --- | --- |
+| `expiry_date` | Finished expiry date, as `YYYY-MM-DD` |
+| `output_container_id` | An existing container at the kitting location |
+| `lot` | `{"lot_code": "BATCH-1001", "attributes": {}}` |
+| `lot_code`, `lot_attributes` | The same details as separate fields. Do not mix them with `lot`. |
+| `serial_numbers` | One serial number for each finished unit, when the product records serials on receipt |
+| `component_serials` | Serial numbers used, by component, such as `{"LEVER": ["S1", "S2"]}` |
 
-Administrative edits require `expected_version`. For line deletion, pass it as a query parameter, for example `DELETE /api/boms/1/lines/LEVER?expected_version=2`. Copy a recipe with `POST /api/boms` and `{"copy_from_id":1}`. Released recipes support retirement only; draft headers support output-quantity/instruction edits.
+The screen has fields for the finished lot code and expiry date only. If a product needs serial numbers or extra lot attributes, record the completion through the API. A lot that already has the required attributes can be chosen on the screen.
 
-Work-order PATCH accepts draft recipe/owner/location/quantity edits, notes/due date, and lifecycle transitions. Cancellation and short closure use `status: "CANCELLED"` or `"CLOSED_SHORT"` plus `reason`. Progress is derived from completions and cannot be set by clients.
+### Edit, copy and list
 
-Collection pagination uses `page[number]`, `page[size]` and `sort`. BOM filters are `filter[status]`, `filter[product_id]`, `filter[client_id]`, `filter[code]`; work-order filters are `filter[status]`, `filter[owner_id]`, `filter[product_id]`, `filter[external_reference]`. Completion detail includes linked audit snapshots, including the consumed lot code and attributes as they were at production time.
+- Send `expected_version` with each edit. An old version returns `409`.
+- To delete a component line, put the version in the address: `DELETE /api/boms/1/lines/LEVER?expected_version=2`.
+- To make a new revision, send `POST /api/boms` with `{"copy_from_id": 1}`. A BOM code always makes the same product.
+- Send `external_source` and `external_reference` together, or leave both out.
+- To cancel or close an order, send `status` as `CANCELLED` or `CLOSED_SHORT` with a `reason`. You cannot set progress. It comes from the completions.
 
-## Installation
+| List | Filters |
+| --- | --- |
+| `GET /api/boms` | `filter[status]`, `filter[product_id]`, `filter[client_id]`, `filter[code]` |
+| `GET /api/work-orders` | `filter[status]`, `filter[owner_id]`, `filter[product_id]`, `filter[external_reference]` |
+| `GET /api/work-orders/{id}/completions` | None. Add `/{completion_id}` to read one with its stock transactions. |
 
-For an existing database, apply Alembic revision `20260928_120001` after `20260927_120001` using the normal deployment migration workflow. It adds four tables plus the nullable indexed `inventory_transaction_log.completion_id` foreign key, replaces the existing three audit functions, and updates their saved automation definitions. It does not rewrite stock. Schedule the DDL during the usual maintenance window and retain a verified backup; automatic downgrade intentionally refuses to destroy production history.
+### Errors and retries
 
-After deploying the application and migration, synchronize the page catalog:
+| Status | Meaning |
+| --- | --- |
+| `400` | The data is not valid. Production routes use `400` where most others use `422`. |
+| `404` | The record does not exist |
+| `409` | Out of date version, not enough components, or an ID used again with different data |
 
-```sh
-python -m Web.page_system.catalog sync
-python -m Web.page_system.catalog sync --apply
-```
+After a timeout, send the same request again with the same data:
 
-The dry run identifies local page conflicts. Resolve those without blindly overwriting site customizations. The catalog adds thirteen pages under **Manufacturing**. Audit automation resynchronization and fresh installations load the new canonical functions. Retain production-linked audit records as part of completion history.
+- **Work order:** the same `id` and details return the existing order.
+- **Completion:** the same `request_id` and the same content, including the original `expected_version`, return the saved result. No more stock is made.
 
-Fresh empty databases use the existing `python -m Web.page_system.catalog bootstrap-fresh-db` workflow, followed by normal seed/catalog/automation setup. The historical initial migration chain has an unrelated missing-owner-table dependency when run from an empty database; this feature does not rewrite old migrations.
+A repeat returns `201`, like the first request. The screen creates a new submission reference each time it opens. After an uncertain result, look at **Completion History** before you enter the completion again.
 
-## Verification and first-release limits
+## Problems and what to do
 
-PostgreSQL tests cover partial/full completion, normal moves of finished stock, atomic rollback, existing reservations, stock eligibility, lot/expiry history, immutable recipes, exact batch ratios, stale versions, duplicate requests, concurrent work orders, role checks, audit context isolation and the actual additive migration. Run with `STOCK_POSTGRES_TESTS=1` against a dedicated test database; tests own disposable schemas.
+| Problem | What to do |
+| --- | --- |
+| "Quantity requires fractional base units" | Choose a quantity that uses whole components |
+| "This record changed; refresh and try again" | Reload the work order, check its progress, then record what is left |
+| "Release the work order before recording production" | Release the draft, or check whether the order is closed |
+| Component Requirements shows a shortage, but stock is there | Check the owner, condition, expiry date, reservations and whether the stock is in a packed container |
+| "Base unit changed" | The product's base unit no longer matches the recipe. Create a new revision. |
 
-Browser verification used a separate test database to create/release a recipe and work order and record two completions (six plus four kits) through the dynamic forms. The screens showed the expected component consumption and a completed order with ten finished kits. All 173 targeted feature and surrounding regression tests passed; catalog validation and lint checks passed. The warehouse's existing application database is not migrated by this implementation task.
+## Limits
 
-This release covers physical assembly with manual staging. It does not implement sales-only bundle expansion, directed staging picks, recursive production, work-order reservations, scrap/by-products, production costing, or completion reversal. Completion records cannot be edited/deleted, and reversal payloads are rejected. Existing inventory movements remain the route for staging and putaway.
+- A completion cannot be edited, deleted or reversed. Correct a mistake with stock adjustments and a reason.
+- Work orders do not create tasks to pick the components.
+- A kit that is only a sales bundle is not expanded into its components on a customer order.
+- Making a component through its own work order is a separate step. One work order does not start another.
+- By-products and production cost are not recorded.
+- The link between a component serial number and a finished serial number is not recorded.
 
-The repository-wide Alembic drift check still reports existing differences for `engine.page_catalog_state` and redundant unique IDs on older tables. It reports no kitting-table differences; the targeted migration test passes independently.
+## Related guides
+
+- [Kitting](../warehouse-processes/kitting.md)
+- [Stock adjustments](../warehouse-processes/inventory/adjustments.md)
+- [Serial numbers](../warehouse-processes/inventory/serial-numbers.md)
+- [Integration API](../components/integration-api.md)
