@@ -41,6 +41,8 @@ it("links to the guide and starts the tour", () => {
   const guide = [...container.querySelectorAll("a")].find((a) => a.textContent?.includes("getting started guide"));
   expect(guide?.href).toBe("https://warehousetogether.com/docs/first-steps/");
   expect(guide?.target).toBe("_blank");
+  expect(container.textContent).toContain("We recommend you use a desktop for this.");
+  expect(container.innerHTML).not.toContain("mailto:");
   const button = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Show me, click by click"));
   act(() => button!.click());
   expect(startTour).toHaveBeenCalledOnce();

@@ -1,8 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { TOUR_STEPS, type TourHint, type TourNotes } from '../lib/demoTour'
+import { http } from '../lib/http'
 import { CONTACT_URL, GUIDE_URL } from '../lib/demoLinks'
 
+// Shared by every visitor, so it is only used if the visitor's own order could not be made.
+const SHARED_ORDER = 'PO-10490'
 const CHECK_EVERY_MS = 200
 const CARD_WIDTH = 320
 const GAP = 16
@@ -13,10 +16,13 @@ const boxOf = (element: Element): Box => {
   const { left, top, width, height } = element.getBoundingClientRect()
   return { left, top, width, height }
 }
+const HANDSET = '[aria-label="Handset terminal"]'
+
 /** The part of the target that can be seen: wide tables run on past the edge of the page. */
 function visibleBox(target: HTMLElement): Box | null {
   // The frame around a handset input is drawn by its parent.
-  const box = boxOf(target instanceof HTMLInputElement ? (target.parentElement ?? target) : target)
+  const framed = target instanceof HTMLInputElement && target.closest(HANDSET)
+  const box = boxOf(framed ? (target.parentElement ?? target) : target)
   const canvas = target.closest('[data-page-canvas]')
   const edge = canvas ? boxOf(canvas) : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
   const left = Math.max(box.left, edge.left + GAP / 2)
@@ -28,7 +34,7 @@ function visibleBox(target: HTMLElement): Box | null {
 const sameBox = (a: Box | null, b: Box | null) =>
   a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height)
 
-/** Beside the target, on whichever side has room, without covering the handset window. */
+/** Beside the target, on whichever side has room, without covering the window it is in. */
 function cardPosition(target: Box | null, avoid: Box | null, cardHeight: number) {
   const width = window.innerWidth
   const height = window.innerHeight
@@ -64,6 +70,16 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
   const step = TOUR_STEPS[index]
 
   useEffect(() => {
+    const keepOrder = (order: string) => {
+      notes.current = { ...notes.current, order }
+    }
+    http.post<{ purchase_order: string }>('/demo/delivery').then(
+      delivery => keepOrder(delivery.purchase_order),
+      () => keepOrder(SHARED_ORDER)
+    )
+  }, [])
+
+  useEffect(() => {
     if (!step) return
     let scrolledTo: Element | null = null
     const check = () => {
@@ -76,13 +92,17 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
       const { target } = next
       if (target && target !== scrolledTo) {
         scrolledTo = target
-        if (!step.read) target.scrollIntoView?.({ block: 'nearest' })
+        if (!next.read) target.scrollIntoView?.({ block: 'nearest' })
       }
       const visible = target ? visibleBox(target) : null
-      const handset = target?.closest('[aria-label="Handset terminal"]')
-      const around = handset ? boxOf(handset) : null
+      const container = target?.closest(`${HANDSET}, [role="dialog"], [role="menu"]`)
+      const around = container ? boxOf(container) : null
       // Checked several times a second, so render only when something moved or changed.
-      setHint(old => (old && old.text === next.text && old.target === target && old.value === next.value ? old : next))
+      setHint(old =>
+        old?.text === next.text && old.target === target && old.value === next.value && old.read === next.read
+          ? old
+          : next
+      )
       setBox(old => (sameBox(old, visible) ? old : visible))
       setAvoid(old => (sameBox(old, around) ? old : around))
     }
@@ -121,7 +141,8 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
           {closeButton}
         </div>
         <p className="mt-1">
-          Look around as long as you like. When you are ready, we can help you set this up for your own warehouse.
+          You have received a delivery and put it away. Look around as long as you like. When you are ready, we can help
+          you set this up for your own warehouse.
         </p>
         <a
           href={CONTACT_URL}
@@ -149,9 +170,9 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
     width: box.width + 12,
     height: box.height + 12,
   }
-  // Read-only steps point at something large, so their card goes in the corner.
-  const position = cardPosition(step.read ? null : box, avoid, cardHeight)
-  const { target, value } = hint ?? {}
+  const { target, value, read } = hint ?? {}
+  // There is no room beside a whole table or worksheet, so the card goes in the corner.
+  const position = cardPosition(read && box && box.width > window.innerWidth / 2 ? null : box, avoid, cardHeight)
   return (
     <>
       {highlight && (
@@ -168,6 +189,9 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
         aria-labelledby="demo-tour-title"
         className={cardClass}
         style={{ ...position, width: CARD_WIDTH }}
+        // A filter closes when it notices a press outside it, which would undo "Fill it in".
+        onMouseDown={event => event.stopPropagation()}
+        onTouchStart={event => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -185,7 +209,7 @@ export default function DemoTour({ onClose }: { onClose: () => void }) {
           {value && <strong className="mt-2 block font-mono text-base text-slate-900">{value}</strong>}
         </p>
         <div className="mt-4 flex items-center justify-between gap-3">
-          {step.read ? (
+          {read ? (
             <button
               type="button"
               onClick={() => setIndex(index + 1)}

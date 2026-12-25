@@ -166,7 +166,7 @@
     }
   },
   "header": {
-    "header_text": "heading text",
+    "header_text": "The products on this order, with how many are expected and how many have been received.",
     "title": "Purchase Order Lines"
   },
   "parameters": {

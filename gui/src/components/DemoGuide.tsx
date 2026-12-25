@@ -31,9 +31,6 @@ type DemoGuideProps = {
 
 /** Tells a first-time visitor to the public demo where to begin. */
 export default function DemoGuide({ onStartTour, onClose }: DemoGuideProps) {
-  const emailLink = `mailto:?subject=${encodeURIComponent('Warehouse Together demo')}&body=${encodeURIComponent(
-    `Open this on a computer: ${window.location.origin}`
-  )}`
   return (
     <aside
       aria-labelledby="demo-guide-title"
@@ -52,14 +49,9 @@ export default function DemoGuide({ onStartTour, onClose }: DemoGuideProps) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1 lg:hidden">
-        The demo works best on a computer.{' '}
-        <a href={emailLink} className="font-medium text-indigo-600 hover:text-indigo-800">
-          Email myself the link
-        </a>
-      </p>
+      <p className="mt-1 font-medium text-slate-900 lg:hidden">We recommend you use a desktop for this.</p>
       <p className="mt-1">
-        Receive a delivery, put it away and follow an order. Try anything you like: the warehouse is reset each night.
+        Receive a delivery and put it away. Try anything you like: the warehouse is reset each night.
       </p>
       <button
         type="button"

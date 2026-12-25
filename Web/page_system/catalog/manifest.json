@@ -519,7 +519,7 @@
           "active": true,
           "alias": "Purchase Order Lines",
           "config": "pages/receiving/purchase_order_lines.json",
-          "hash": "sha256:6cbefe44b59f58b7987b8014b3f375b7f11590065322c8728c1f8cf7a13da13b",
+          "hash": "sha256:34d420b146ad35177700b6a5f6f74c514b6778fcf527f9755459828199c79b62",
           "name": "purchase_order_lines",
           "roles": [
             "operative",

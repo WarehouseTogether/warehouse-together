@@ -7,9 +7,11 @@ The demo is a normal installation with sample data, a page that lets anyone in w
 ## What visitors get
 
 - Opening the site shows one button, **Open the demo**. Each visitor gets their own temporary account, which ends after 4 hours.
-- The welcome page and a **Guide** button inside the demo link to the getting started guide on the website. On a small screen both recommend a computer.
-- On a computer, **Show me, click by click** starts a tour that points at each button. `gui/src/lib/demoTour.ts` holds its steps. Check them when a menu name, a page or a handset prompt they use changes.
-- `PO-10490` holds 4,800 mugs so that many visitors can each receive 24, and `PRINTER-1` accepts labels without printing them. The guide and the tour name both, so change them together.
+- The welcome page and a **Guide** button inside the demo link to the getting started guide on the website. On a small screen both recommend a desktop.
+- On a computer, **Show me, click by click** starts a tour of the desktop, the handset, one receipt and its putaway. It points at each button. `gui/src/lib/demoTour.ts` holds its steps. Check them when a menu name, a page, a column title or a handset prompt they use changes.
+- Starting the tour gives the visitor a purchase order of their own for 24 mugs, such as `PO-30012`. Nobody else can use it up, and starting again after receiving it gives a new one.
+- The getting started guide has every reader receive 24 mugs from `PO-10490`. Each new visit reopens it and tops it up if earlier visitors closed it or used it up.
+- `PRINTER-1` accepts labels without printing them. The guide and the tour both name it, so change them together.
 - They can use every page and the handset, except the admin tools. Those can run SQL and change code.
 - Everyone shares one warehouse, so visitors can see each other's changes until the next reset.
 - Up to 500 visitors can be signed in at once. One internet address can start 10 visits an hour.
