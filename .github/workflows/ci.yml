@@ -222,21 +222,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # The previous release is found from the tags.
-      - name: Install the previous release with representative data
+      - name: Install the previous release
         run: |
           previous="$(python3 tests/project/lifecycle/previous_release.py)"
           echo "Upgrading from $previous to $(cat VERSION)" | tee -a "$GITHUB_STEP_SUMMARY"
           git worktree add "$PREVIOUS_DIR" "$previous"
           cd "$PREVIOUS_DIR"
           ./warehouse-together install --generate-secrets
+      # A site that changed nothing must never be told that its changes conflict.
+      - name: Check that an unchanged installation upgrades without conflicts
+        run: |
+          cp -p "$PREVIOUS_DIR/.env" .env
+          ./warehouse-together upgrade --dry-run
+      - name: Add representative data and customisations to the previous release
+        run: |
           docker compose run --rm --entrypoint python lifecycle tests/project/lifecycle/seed_representative_data.py
       # Both folders use the Compose project name in compose.yaml, so this one takes over
       # the running containers and their database, as it does on a real server.
       - name: Upgrade with the current release, twice
         run: |
-          cp -p "$PREVIOUS_DIR/.env" .env
-          ./warehouse-together upgrade --dry-run
-          ./warehouse-together upgrade --target-version "$(cat VERSION)"
+          # The sample data customises a page and a handset process, which this release may have changed too.
+          ./warehouse-together upgrade --dry-run --keep-local-changes
+          ./warehouse-together upgrade --target-version "$(cat VERSION)" --keep-local-changes
           ./warehouse-together upgrade
           ./warehouse-together health
       - name: Check the upgraded data and schema

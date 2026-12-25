@@ -16,6 +16,7 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 - Each wave strategy can use its own allocation template, with the global setting `wave_allocation_templates`.
 - Bulk Picking has a `screen_title` setting, so it can be installed again under another name, such as Store Picking.
 - Delete a unit of measure from an item.
+- `./warehouse-together upgrade --keep-local-changes` keeps your version of any page or handset process that both you and the new release changed. Until now the upgrade stopped there, and the only way on was to overwrite your changes.
 - 25 new guides, including staff planning, administration, an API quick start, writing a handset process, a rollout plan, acceptance tests and a go-live checklist. The existing guides have more detail and worked examples.
 - A compatibility promise for the API, commands, settings, custom pages and upgrades.
 
@@ -38,6 +39,12 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 - Order Flow cut off part of the diagram.
 - Planning: deleting a skill failed on new installations.
 - The backup made before an upgrade was named after the new release. It now carries the name of the release that can restore it.
+
+### Upgrading
+
+- Many supplied pages have new titles and column names. If you changed one of them, the dry run lists it. See [when your changes and ours conflict](docs/operations/migration-policy.md#when-your-changes-and-ours-conflict).
+- Apply migration `20261224_120001` before restarting the web server. `./warehouse-together upgrade` does this for you.
+- If you turn on store or full pallet pick tasks and have saved `excluded_task_subtype` on Container Picking, add `STORE_PICK,FULL_PALLET` to it.
 
 ## [0.3.1] - 2026-12-25
 

@@ -124,7 +124,7 @@ Versions cover the page's configuration only. They do not undo stock or records 
 
 ## Pages and upgrades
 
-Upgrades bring new versions of supplied pages. A page you have changed keeps your version when the supplied page has not changed. If both have changed, the upgrade stops and reports a conflict to review. Changing fewer supplied pages means fewer reviews; consider duplicating a page under a new name for large changes.
+Upgrades bring new versions of supplied pages. A page you have changed keeps your version when the supplied page has not changed. If both have changed, the upgrade stops and lists the page, so you can [choose which to keep](../../operations/migration-policy.md#when-your-changes-and-ours-conflict). Changing fewer supplied pages means fewer reviews; consider duplicating a page under a new name for large changes.
 
 ## Problems and what to do
 

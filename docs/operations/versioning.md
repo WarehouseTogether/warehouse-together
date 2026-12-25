@@ -21,7 +21,7 @@ Versions before 1.0 did not make these promises. Every version is described in t
 | HTTP API | The routes, fields and status codes described in the [API conventions](../components/api-conventions.md), the [integration API](../components/integration-api.md) and the guides they link to, and the other routes on **Admin → Integration → API Schema (WMS)**. |
 | Commands | The `./warehouse-together` commands and options in these guides, such as `install`, `upgrade`, `backup`, `restore`, `status`, `health` and `doctor`. |
 | `.env` settings | The names and meanings of the settings in `.env.example`. A new setting has a default or is optional. |
-| Custom pages | The [page format](../components/gui/page-configuration.md). An upgrade does not overwrite a page you changed. |
+| Custom pages | The [page format](../components/gui/page-configuration.md). An upgrade does not overwrite a page you changed. If the supplied page changed too, [you choose](migration-policy.md#when-your-changes-and-ours-conflict). |
 | Handset process settings | The names and meanings of the settings of supplied processes, and the values you saved. |
 | Upgrades | You can go straight to any 1.x version from any earlier public release, from 0.2.0 onwards. |
 

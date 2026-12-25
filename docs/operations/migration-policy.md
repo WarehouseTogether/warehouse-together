@@ -39,7 +39,19 @@ The upgrade compares supplied pages and handset processes with your copies.
 | Changed | Not changed | Your copy is kept |
 | Changed | Changed | The upgrade stops and lists the conflict |
 
-To resolve a conflict, compare both versions and decide what to keep. Do this on the test system first. Do not force a sync, because that overwrites your work.
+A dry run finds conflicts before anything is stopped or changed. To resolve them, compare both versions of each listed page or process, on the test system first. Then choose:
+
+- **Keep yours.** Copy across any part of the new version that you want, then run the upgrade with `--keep-local-changes`:
+
+  ```bash
+  ./warehouse-together upgrade --dry-run --keep-local-changes
+  ./warehouse-together upgrade --keep-local-changes
+  ```
+
+  This keeps your version of everything on the list. Later upgrades keep it too, and stop again only if the supplied version changes again. You do not get the fixes in the supplied version unless you copy them, so test those pages afterwards.
+- **Take ours.** Make your copy the same as the new version. For a page, paste the new version's **JSON** into the page editor and publish it. Then run the normal upgrade.
+
+Do not force a sync, because that overwrites all your changed pages.
 
 ## Settings to check after an upgrade
 

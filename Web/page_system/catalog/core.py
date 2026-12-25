@@ -600,6 +600,13 @@ def sync_catalog(
     PageVersions = runtime["PageVersions"]
     Role = runtime["Role"]
     result = CatalogSyncResult(apply=apply)
+    keep_local = bool(os.getenv("WT_KEEP_LOCAL_CHANGES"))
+
+    def keep_page(page_name, desired_hash, version):
+        # The supplied version becomes the baseline, so only its next change needs a decision.
+        result.add("keep_local_page", page_name, "the supplied page changed too")
+        if apply:
+            _upsert_state(db, page_name, catalog_version, desired_hash, int(version.id) if version else None)
 
     with app.app_context():
         if apply:
@@ -665,7 +672,9 @@ def sync_catalog(
             # Independently published pages can already match the new catalog.
             # Adopt that shared baseline without replacing the existing version.
             if page and tracked_hash and current_hash not in (tracked_hash, desired_hash) and not force:
-                if desired_hash != tracked_hash:
+                if desired_hash != tracked_hash and keep_local:
+                    keep_page(page_name, desired_hash, live_or_latest)
+                elif desired_hash != tracked_hash:
                     result.conflicts.append(
                         {
                             "page": page_name,
@@ -686,6 +695,9 @@ def sync_catalog(
                 and not force
                 and not os.getenv("WT_CATALOG_BOOTSTRAP")
             ):
+                if keep_local:
+                    keep_page(page_name, desired_hash, live_or_latest)
+                    continue
                 result.conflicts.append(
                     {
                         "page": page_name,

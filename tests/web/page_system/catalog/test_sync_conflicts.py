@@ -184,3 +184,25 @@ def test_unmanaged_local_customization_still_conflicts(catalog):
     assert len(preview.conflicts) == 1
     assert preview.conflicts[0]["reason"] == "unmanaged existing page differs from source catalog"
     assert catalog.db.session.get(Version, 1).data == config("Live")
+
+
+@pytest.mark.parametrize("tracked", [True, False])
+def test_keeping_local_changes_resolves_the_conflict_until_the_source_changes_again(catalog, monkeypatch, tracked):
+    if tracked:
+        track(catalog, "Original")
+    update_source(catalog, "Different source change")
+    monkeypatch.setenv("WT_KEEP_LOCAL_CHANGES", "1")
+
+    assert [action.action for action in core.sync_catalog(catalog.path).actions] == ["keep_local_page"]
+    core.sync_catalog(catalog.path, apply=True)
+
+    assert catalog.db.session.query(Version).count() == 1
+    assert catalog.db.session.get(Version, 1).data == config("Live")
+
+    # Settled: an ordinary upgrade no longer stops here, and still keeps the page.
+    monkeypatch.delenv("WT_KEEP_LOCAL_CHANGES")
+    again = core.sync_catalog(catalog.path, apply=True)
+    assert [action.action for action in again.actions] == ["preserve_local_page"]
+
+    update_source(catalog, "Third source change")
+    assert len(core.sync_catalog(catalog.path).conflicts) == 1

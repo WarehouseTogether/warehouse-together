@@ -136,7 +136,7 @@ See [Print Worker](../components/print-worker/overview.md).
 | Symptom | What to do |
 | --- | --- |
 | `Target ... does not match this checkout/image` | Check out the version you asked for, then run the upgrade again. |
-| The upgrade reports a catalog conflict | A page or handset process was changed at your site and in the new version. Compare the two and merge them. Do not force it. See [conflicts](migration-policy.md#when-your-changes-and-ours-conflict). |
+| The upgrade reports a catalog conflict | A page or handset process was changed at your site and in the new version. Compare the two, then keep yours with `--keep-local-changes` or take the new one. Do not force it. See [conflicts](migration-policy.md#when-your-changes-and-ours-conflict). |
 | `Other transactions are open` | Close other programs connected to the database, then try again. |
 | The upgrade failed | Leave maintenance mode on and keep the messages. Follow [rollback](backup-and-rollback.md#failed-upgrade-rollback). |
 | Pages answer `maintenance_mode` | An upgrade or restore is running, or did not finish. Read `status` and the last messages before doing anything else. |
