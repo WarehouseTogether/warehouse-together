@@ -303,7 +303,7 @@ async def _resolve_directed_destination(
 
 
 async def start(client, user, config: SettingsManager):
-    await client.title("Move License Plate")
+    await client.title("Move Licence Plate")
 
     allowed_container_types = _normalize_csv_upper(
         await _config_get(

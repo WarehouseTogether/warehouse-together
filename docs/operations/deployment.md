@@ -77,12 +77,12 @@ Check out the exact target release, review its changelog, then run:
 
 ```bash
 ./warehouse-together upgrade --dry-run
-./warehouse-together upgrade --target-version 0.3.1
+./warehouse-together upgrade --target-version 1.0.0
 ```
 
 The target must match `VERSION` in the checkout/image. A PostgreSQL advisory lock prevents concurrent lifecycle work. The command checks connectivity and free space, enables maintenance mode, creates and verifies a backup, migrates the schema, previews catalog changes for conflicts, applies non-conflicting catalogs, records the result, recreates services, and verifies all health endpoints. Re-running a successful upgrade is safe.
 
-Catalog-managed pages and handset processes retain a hash of the last applied source value. A local-only edit is preserved when the source catalog is unchanged. If both the local definition and its source definition changed, the upgrade stops and reports a conflict. A differing definition from an older installation with no catalog baseline is also treated as a conflict; review it and reconcile it explicitly rather than forcing the upgrade.
+Catalog-managed pages and handset processes retain a hash of the last applied source value. A local-only edit is preserved when the source catalog is unchanged. If both the local definition and its source definition changed, the upgrade stops and reports a conflict. A differing definition from an older installation with no catalog baseline is also treated as a conflict; review it, then [choose which to keep](migration-policy.md#when-your-changes-and-ours-conflict) rather than forcing the upgrade.
 
 The wrapper checks the new release before stopping writers. Stop external integrations and drain database clients during the change window. A failed preflight leaves services running. After the stop step, services can remain offline even if a backup fails before migration. Confirm the failure stage in the logs. If no migration ran, restart the previous containers with `docker compose start` and confirm health. For a failed migration, keep maintenance enabled and follow [rollback](backup-and-rollback.md). Remove a stale `.warehouse-together.lock` directory only after checking that no lifecycle operation is in progress.
 

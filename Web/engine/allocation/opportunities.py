@@ -21,6 +21,10 @@ that still finds too little stock ends the group, and the rest of the group
 are stamped as evaluated (``last_attempt_at``) without running. So a single
 stock movement never re-runs every line that is short of that product.
 
+The same hand-off moves waves on: a wave that is due its next automatic step
+(``Web.engine.waves.automation``) is registered with ``wave_ids`` and taken
+there after the commit.
+
 Anything the hooks miss (bulk SQL, a missing call, a custom rule that reads
 other data, a web restart losing these in-memory keys) is caught by the
 sweep, ``sweep_failed_requests``, which the scheduled Allocation Queue
@@ -47,6 +51,8 @@ PROBE_BATCH_LIMIT = 50
 # the next change or the sweep.
 MAX_ROWS_PER_GROUP = 500
 MAX_LOG_REASON = 300
+# Handling one change can bring on the next (allocated, so cluster); stop well past any real chain.
+MAX_DRAIN_PASSES = 10
 
 
 # ---------------------------------------------------------------------------
@@ -65,13 +71,15 @@ class _Pending:
         self.locations: Dict[str, str] = {}
         self.templates: Dict[int, str] = {}
         self.queue_ids: Dict[int, str] = {}
+        self.wave_ids: Dict[int, str] = {}
 
     def __bool__(self):
-        return bool(self.products or self.locations or self.templates or self.queue_ids)
+        return bool(self.products or self.locations or self.templates or self.queue_ids or self.wave_ids)
 
     def merge(self, other: "_Pending") -> None:
         for source, target in ((other.products, self.products), (other.locations, self.locations),
-                               (other.templates, self.templates), (other.queue_ids, self.queue_ids)):
+                               (other.templates, self.templates), (other.queue_ids, self.queue_ids),
+                               (other.wave_ids, self.wave_ids)):
             for key, reason in source.items():
                 target.setdefault(key, reason)
 
@@ -85,8 +93,9 @@ def register_allocation_opportunity(
     location_ids: Optional[Iterable[Optional[str]]] = None,
     template_id: Optional[int] = None,
     queue_ids: Optional[Iterable[int]] = None,
+    wave_ids: Optional[Iterable[int]] = None,
 ) -> None:
-    """Record that FAILED requests may now succeed, for handling after commit.
+    """Record that waiting work may now go ahead, for handling after commit.
 
     - ``product_id`` + ``owner_id``: stock of that product and owner was freed
       or became available.
@@ -97,6 +106,7 @@ def register_allocation_opportunity(
       and ERROR rows are reopened.
     - ``queue_ids``: these requests were just queued (or retried); allocate
       them now rather than on the processor's next run.
+    - ``wave_ids``: these waves are due their next automatic step.
     """
     try:
         info = session.info
@@ -119,6 +129,9 @@ def register_allocation_opportunity(
     for queue_id in queue_ids or ():
         if queue_id:
             pending.queue_ids.setdefault(int(queue_id), reason)
+    for wave_id in wave_ids or ():
+        if wave_id:
+            pending.wave_ids.setdefault(int(wave_id), reason)
 
 
 # ---------------------------------------------------------------------------
@@ -244,18 +257,22 @@ def drain_allocation_opportunities() -> Dict[str, int]:
     """Handle every committed opportunity now, in the current session."""
     from Web.database import db
 
-    pending = _take_committed()
-    if not pending:
-        return {"groups": 0, "reopened": 0, "allocated": 0}
+    report = {"groups": 0, "reopened": 0, "allocated": 0, "waves_advanced": 0}
     try:
-        return process_allocation_opportunities(pending)
+        # Allocating can finish a wave, which registers that wave's next step.
+        for _ in range(MAX_DRAIN_PASSES):
+            pending = _take_committed()
+            if not pending:
+                break
+            for name, count in process_allocation_opportunities(pending).items():
+                report[name] += count
     except Exception:
         db.session.rollback()
         logger.exception("Handling allocation opportunities failed; the sweep will catch anything missed")
-        return {"groups": 0, "reopened": 0, "allocated": 0}
     finally:
-        # The worker's own commits register nothing, but never leak keys.
+        # Never leak keys an unfinished transaction registered.
         db.session.info.pop(_SESSION_KEY, None)
+    return report
 
 
 # ---------------------------------------------------------------------------
@@ -315,7 +332,14 @@ def process_allocation_opportunities(pending: _Pending, *, stamp_rest: bool = Tr
     from .requests import reopen_queue_row
 
     session = db.session
-    report = {"groups": 0, "reopened": 0, "allocated": 0}
+    report = {"groups": 0, "reopened": 0, "allocated": 0, "waves_advanced": 0}
+
+    # Waves due a step go first: it is quick, and pickers may be waiting for it.
+    if pending.wave_ids:
+        from Web.engine.waves.automation import advance_wave
+
+        for wave_id in pending.wave_ids:
+            report["waves_advanced"] += advance_wave(wave_id) is not None
 
     # Newly queued requests: allocate them straight away.
     if pending.queue_ids:

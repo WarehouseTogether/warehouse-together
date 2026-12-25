@@ -6,6 +6,7 @@ from .fields import WholeQuantity
 from marshmallow import Schema, fields, validate, validates_schema, ValidationError
 from werkzeug.exceptions import HTTPException
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.engine.allocation.immediate import reallocate_orderlines
 from sqlalchemy.exc import SQLAlchemyError
 from Web.engine.allocation.allocate_orders import allocate_orders
@@ -94,6 +95,8 @@ def _execute(data):
             from Web.engine.allocation.requests import recover_abandoned_requests
             sweep["recovered"] = recover_abandoned_requests(db.session, utc_now() - timedelta(minutes=30))
             db.session.commit()
+            from Web.engine.waves.automation import advance_due_waves
+            sweep["waves_advanced"] = advance_due_waves()
         result = execute_queue(**data, processor=allocate_orders)
         if sweep is not None:
             result['sweep'] = sweep
@@ -463,10 +466,10 @@ class SplitAllocationResource(MethodView):
             abort(422, message="Validation failed", errors={"first_quantity": str(e)})
         except SQLAlchemyError as e:
             db.session.rollback()
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
 
 class CommittedStockParameters(Schema):
@@ -594,10 +597,10 @@ class DeallocateAllocationResource(MethodView):
             abort(409, message=msg)
         except SQLAlchemyError as e:
             db.session.rollback()
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
 
 @blp.route('/deallocate-container', methods=['POST'])
@@ -662,10 +665,10 @@ class DeallocateContainerResource(MethodView):
             abort(409, message=msg)
         except SQLAlchemyError as e:
             db.session.rollback()
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
 
 @blp.route('/<int:allocation_id>/relocate', methods=['POST'])
@@ -805,5 +808,5 @@ class RelocateAllocationResource(MethodView):
             raise e
         except Exception as e:
             db.session.rollback()
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
  

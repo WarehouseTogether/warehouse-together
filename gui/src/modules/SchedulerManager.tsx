@@ -469,9 +469,11 @@ export default function SchedulerManager() {
                   className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all bg-white"
                 >
                   <option value="interval">Interval</option>
-                  <option value="cron" disabled>
-                    Cron (Coming Soon)
-                  </option>
+                  {editJob.trigger !== 'interval' && (
+                    <option value={editJob.trigger} disabled>
+                      {editJob.trigger}
+                    </option>
+                  )}
                 </select>
               </div>
               <div className="space-y-1.5">

@@ -115,7 +115,8 @@ def configure_api(app, csrf) -> Api:
     app.config["OPENAPI_VERSION"] = "3.0.2"
     app.config["OPENAPI_URL_PREFIX"] = "/api/"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/swagger"
-    app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@3.52.5/"
+    # 4.1.3 and later ignore ?url= and ?configUrl=, which let a link load another site's spec here.
+    app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@4.19.1/"
 
     api_key_header = app.config.get("API_KEY_HEADER_NAME", "X-API-Key")
     app.config["API_SPEC_OPTIONS"] = {

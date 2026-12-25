@@ -1007,6 +1007,7 @@ function ProcessFlowViewerInner({ pageName, pageConfig, designMode = false, onOp
             connectionLineType={ConnectionLineType.Bezier}
             connectionLineStyle={{ stroke: '#94a3b8', strokeWidth: 2 }}
             fitView={shouldFitView}
+            minZoom={0.2}
             defaultViewport={flowConfig.viewport || { x: 0, y: 0, zoom: 1 }}
             nodesConnectable={authoringActive}
             nodesDraggable={authoringActive && !textResizeActive}

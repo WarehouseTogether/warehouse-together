@@ -2,7 +2,8 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { http } = vi.hoisted(() => ({
+const { confirmDialog, http } = vi.hoisted(() => ({
+  confirmDialog: vi.fn(async (_message: string) => false),
   http: {
     get: vi.fn(),
     post: vi.fn(),
@@ -13,6 +14,10 @@ const { http } = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../gui/src/lib/http", () => ({ http }));
+vi.mock("../../../gui/src/lib/dialogs", async (original) => ({
+  ...(await original<typeof import("../../../gui/src/lib/dialogs")>()),
+  confirmDialog,
+}));
 
 import WaveOrderSelection from "../../../gui/src/modules/WaveOrderSelection";
 
@@ -145,5 +150,49 @@ describe("WaveOrderSelection loading", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("follows an automatic wave until it is released, then stops", async () => {
+    vi.useFakeTimers();
+    try {
+      const wave = {
+        id: 5, name: "Auto wave", status: "ALLOCATING", priority: 0, wave_profile_id: null,
+        auto_allocate: true, auto_cluster: true, auto_release: true,
+      };
+      const answers = [wave, { ...wave, status: "CLUSTERING" }, { ...wave, status: "RELEASED", released_at: "2026-12-24T10:00:00Z" }];
+      http.get.mockImplementation(async () => ({ success: true, wave: answers.length > 1 ? answers.shift() : answers[0], orders: [] }));
+      act(() => root?.render(<WaveOrderSelection pageName="wave_order_selection" urlParams={new URLSearchParams("wave_id=5")} />));
+      await flushEffects();
+      expect(container?.textContent).toContain("Automatic when allocated");
+      expect(container?.textContent).toContain("Automatic when ready");
+      for (let seconds = 0; seconds < 10; seconds += 2) {
+        await act(async () => { vi.advanceTimersByTime(2000); });
+        await flushEffects();
+      }
+      expect(container?.textContent).toContain("RELEASED");
+      expect(http.get).toHaveBeenCalledTimes(3);
+      expect(http.patch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    [true, true, "Are you sure you want to queue allocation? It is then clustered and released automatically."],
+    [true, false, "Are you sure you want to queue allocation? It is then clustered automatically."],
+    // Release can't follow by itself while clustering waits for a person.
+    [false, true, "Are you sure you want to queue allocation?"],
+  ])("says what one click sets off (cluster %s, release %s)", async (auto_cluster, auto_release, message) => {
+    http.get.mockResolvedValue({
+      success: true,
+      wave: { id: 6, name: "Wave", status: "CREATED", priority: 0, wave_profile_id: null, auto_allocate: false, auto_cluster, auto_release },
+      orders: [{ order_id: "SO-1", line_count: 1 }],
+    });
+    act(() => root?.render(<WaveOrderSelection pageName="wave_order_selection" urlParams={new URLSearchParams("wave_id=6")} />));
+    await flushEffects();
+    const button = [...container!.querySelectorAll("button")].find((b) => b.textContent?.includes("Queue Allocation"));
+    await act(async () => { button!.click(); });
+    expect(confirmDialog).toHaveBeenLastCalledWith(message);
+    expect(http.post).not.toHaveBeenCalled();
   });
 });

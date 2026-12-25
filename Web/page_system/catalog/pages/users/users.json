@@ -21,7 +21,7 @@
         "active": {
           "link": "",
           "sort_order": 3,
-          "title": "active",
+          "title": "Active",
           "type": "bool",
           "visible": true
         },
@@ -56,14 +56,14 @@
         "email": {
           "link": "",
           "sort_order": 2,
-          "title": "email",
+          "title": "Email",
           "type": "varchar",
           "visible": true
         },
         "id": {
           "link": "",
           "sort_order": 1,
-          "title": "id",
+          "title": "User ID",
           "type": "int4",
           "visible": true
         },
@@ -91,21 +91,21 @@
         "role_count": {
           "link": "",
           "sort_order": 11,
-          "title": "role_count",
+          "title": "Number Of Roles",
           "type": "int8",
           "visible": true
         },
         "roles": {
           "link": "",
           "sort_order": 12,
-          "title": "roles",
+          "title": "Roles",
           "type": "text",
           "visible": true
         },
         "username": {
           "link": "",
           "sort_order": 13,
-          "title": "username",
+          "title": "Username",
           "type": "varchar",
           "visible": true
         }

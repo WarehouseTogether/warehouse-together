@@ -35,33 +35,33 @@
           "sort_order": 3,
           "title": "Associated Areas",
           "type": "text",
-          "visible": true
+          "visible": false
         },
         "Edit Link": {
           "link": "",
           "sort_order": 4,
           "title": "Edit Link",
           "type": "text",
-          "visible": true
+          "visible": false
         },
         "View Locations": {
           "link": "",
           "sort_order": 5,
           "title": "View Locations",
           "type": "text",
-          "visible": true
+          "visible": false
         },
         "description": {
           "link": "",
           "sort_order": 2,
-          "title": "description",
+          "title": "Description",
           "type": "text",
           "visible": true
         },
         "id": {
           "link": "",
           "sort_order": 1,
-          "title": "id",
+          "title": "Zone ID",
           "type": "text",
           "visible": true
         }

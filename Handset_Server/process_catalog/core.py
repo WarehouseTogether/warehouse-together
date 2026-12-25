@@ -483,6 +483,14 @@ def sync_catalog(
     HandsetProcesses = runtime["HandsetProcesses"]
     Role = runtime["Role"]
     result = CatalogSyncResult(apply=apply)
+    keep_local = bool(os.getenv("WT_KEEP_LOCAL_CHANGES"))
+
+    def keep_process(process, metadata_hash, db_process, install):
+        # The supplied version becomes the baseline, so only its next change needs a decision.
+        result.add("keep_local_process", process.script_location, "the supplied process changed too")
+        if apply:
+            install_id = int(install.id) if install is not None else None
+            _upsert_state(db, process, catalog_version, metadata_hash, int(db_process.id), install_id)
 
     with app.app_context():
         if apply:
@@ -535,7 +543,9 @@ def sync_catalog(
                 live_hash = _metadata_hash(live_process)
                 # A separately published process may already match this catalog.
                 if live_hash not in (applied_hash, metadata_hash):
-                    if metadata_hash != applied_hash:
+                    if metadata_hash != applied_hash and keep_local:
+                        keep_process(process, metadata_hash, db_process, existing_install)
+                    elif metadata_hash != applied_hash:
                         result.conflicts.append(
                             {
                                 "script_location": process.script_location,
@@ -569,6 +579,9 @@ def sync_catalog(
                 )
                 live_hash = _metadata_hash(live_process)
                 if live_hash != metadata_hash:
+                    if keep_local:
+                        keep_process(process, metadata_hash, db_process, existing_install)
+                        continue
                     result.conflicts.append(
                         {
                             "script_location": process.script_location,

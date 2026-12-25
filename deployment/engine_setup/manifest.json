@@ -50,7 +50,7 @@
     }
   ],
   "catalog_schema": 1,
-  "catalog_version": "2026.10.04",
+  "catalog_version": "2026.12.24",
   "directed_move_rules": [
     {
       "code": "findEmptyPutaway",
@@ -1841,9 +1841,9 @@
       "settings": {
         "allocation_template_id": {
           "default": 0,
-          "description": "Engine allocation template id to stamp onto new queue rows.",
+          "description": "Allocation template id for new queue rows. 0 allocates as the Queue Allocation button does: the template of the wave strategy, or else the pick faces.",
           "type": "Integer",
-          "value": 1
+          "value": 0
         },
         "allocation_type": {
           "default": "PICK",
@@ -1942,7 +1942,7 @@
       "id": "Cluster Wave by Bulk Container",
       "kwargs": {},
       "paused": false,
-      "seconds": 60,
+      "seconds": 5,
       "settings": {
         "allowed_containers": {
           "default": "",
@@ -1954,7 +1954,7 @@
           "default": 10,
           "description": "Maximum number of waves to process in one run",
           "type": "Integer",
-          "value": 1
+          "value": 10
         },
         "created_task_subtype": {
           "default": "BULK_PICK",
@@ -2013,7 +2013,7 @@
       "id": "Cluster Wave by Order Container",
       "kwargs": {},
       "paused": false,
-      "seconds": 60,
+      "seconds": 5,
       "settings": {
         "allowed_containers": {
           "default": "",

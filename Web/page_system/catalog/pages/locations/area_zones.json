@@ -38,28 +38,28 @@
         "area_id": {
           "link": "",
           "sort_order": 1,
-          "title": "area_id",
+          "title": "Area ID",
           "type": "text",
           "visible": true
         },
         "area_name": {
           "link": "",
           "sort_order": 3,
-          "title": "area_name",
+          "title": "Area Name",
           "type": "text",
           "visible": true
         },
         "location_count": {
           "link": "",
           "sort_order": 4,
-          "title": "location_count",
+          "title": "Location Count",
           "type": "int8",
           "visible": true
         },
         "zone_id": {
           "link": "",
           "sort_order": 2,
-          "title": "zone_id",
+          "title": "Zone",
           "type": "text",
           "visible": true
         }

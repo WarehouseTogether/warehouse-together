@@ -4,6 +4,48 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+The first stable release. From now on, [versions and compatibility](docs/operations/versioning.md) says what stays the same between releases.
+
+### Added
+
+- Wave profiles can allocate, cluster and release their waves automatically. Each step has its own tick box, and all are off until you tick them.
+- Full Pallet Picking on the handset: take whole pallets from reserve straight to a marshalling lane.
+- Clustering by order can give each full pallet its own pick task, and can set a task subtype.
+- Each wave strategy can use its own allocation template, with the global setting `wave_allocation_templates`.
+- Bulk Picking has a `screen_title` setting, so it can be installed again under another name, such as Store Picking.
+- Delete a unit of measure from an item.
+- `./warehouse-together upgrade --keep-local-changes` keeps your version of any page or handset process that both you and the new release changed. Until now the upgrade stopped there, and the only way on was to overwrite your changes.
+- 25 new guides, including staff planning, administration, an API quick start, writing a handset process, a rollout plan, acceptance tests and a go-live checklist. The existing guides have more detail and worked examples.
+- A compatibility promise for the API, commands, settings, custom pages and upgrades.
+
+### Changed
+
+- The built-in clustering jobs look for work every 5 seconds instead of every minute, and one wave that cannot be clustered no longer holds up the other bulk waves. Jobs you added yourself keep their own interval.
+- The release package includes the README and all the guides.
+- Every change is now tested by upgrading the previous release with sample data.
+- Clearer page titles and column names, and browser tabs that show the page and Warehouse Together.
+- Page descriptions are hidden until you turn them on in the account menu.
+- The Outbound and Stock dashboards no longer have a client dropdown.
+- The demo warehouse has order profiles for eCom Singles, eCom Multi Line, Store Picks and Transfer Orders, and the Order Flow page shows them. Their waves run from allocation to release automatically.
+
+### Fixed
+
+- The Allocation Queue Manager job used the replenishment template on a new install, so it could allocate eCom orders from reserve. It now allocates the same way as the Queue Allocation button. Upgrading corrects existing installs.
+- Database errors showed SQL and its values to people who are not administrators. They now see a plain message, and the detail goes to the server log.
+- A link to the API description page could make it load another site's description.
+- Filtering Locations by zone failed.
+- Order Flow cut off part of the diagram.
+- Planning: deleting a skill failed on new installations.
+- The backup made before an upgrade was named after the new release. It now carries the name of the release that can restore it.
+
+### Upgrading
+
+- Many supplied pages have new titles and column names. If you changed one of them, the dry run lists it. See [when your changes and ours conflict](docs/operations/migration-policy.md#when-your-changes-and-ours-conflict).
+- Apply migration `20261224_120001` before restarting the web server. `./warehouse-together upgrade` does this for you.
+- If you turn on store or full pallet pick tasks and have saved `excluded_task_subtype` on Container Picking, add `STORE_PICK,FULL_PALLET` to it.
+
 ## [0.3.1] - 2026-12-25
 
 ### Changed

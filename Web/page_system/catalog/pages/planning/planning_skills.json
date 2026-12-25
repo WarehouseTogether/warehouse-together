@@ -58,7 +58,7 @@
             "selection": "single",
             "input": {},
             "confirm": "Delete the selected skill?",
-            "sql": "WITH removed AS (\n  DELETE FROM wms.labour_skills WHERE code = :code\n    AND NOT EXISTS (SELECT FROM wms.user_labour_skills WHERE skill_code = :code)\n    AND NOT EXISTS (SELECT FROM wms.labour_worker_skills WHERE skill_code = :code)\n    AND NOT EXISTS (SELECT FROM wms.labour_activities WHERE required_skill_code = :code)\n  RETURNING 1\n)\nSELECT CASE WHEN EXISTS (SELECT FROM removed) THEN 'Skill deleted.'\nWHEN NOT EXISTS (SELECT FROM wms.labour_skills WHERE code = :code) THEN 'This skill has already been deleted.'\nELSE wms.planning_refuse('This skill is used by an employee or an activity. Remove its assignments first, or mark the skill inactive.') END AS outcome",
+            "sql": "WITH removed AS (\n  DELETE FROM wms.labour_skills WHERE code = :code\n    AND NOT EXISTS (SELECT FROM wms.user_labour_skills WHERE skill_code = :code)\n    AND NOT EXISTS (SELECT FROM wms.labour_activities WHERE required_skill_code = :code)\n  RETURNING 1\n)\nSELECT CASE WHEN EXISTS (SELECT FROM removed) THEN 'Skill deleted.'\nWHEN NOT EXISTS (SELECT FROM wms.labour_skills WHERE code = :code) THEN 'This skill has already been deleted.'\nELSE wms.planning_refuse('This skill is used by an employee or an activity. Remove its assignments first, or mark the skill inactive.') END AS outcome",
             "on_success": {
               "refresh": "table",
               "message": "{result.outcome}"

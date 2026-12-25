@@ -1,53 +1,107 @@
 # Dynamic demand replenishment
 
-Dynamic replenishment is intended for locations that are pickable but do not have a fixed min/max rule. It starts with order demand rather than a stored threshold and creates temporary work into an eligible pickable location.
+Dynamic replenishment brings stock to a pick location because orders need it. It suits products without a permanent pick location. An administrator sets up the job, and shift managers watch the results.
+
+For products with a fixed location and levels, use [min/max replenishment](min-max-replenishment.md).
+
+## Before you start
+
+- You have pick locations with no min/max rule. Their type is marked **Pick From**.
+- Reserve stock is in locations whose type is marked **Replenish From**, or an allocation template covers it.
+- Orders are in waves. The standard setting ignores orders that are not.
+- You have decided whether several products may share a location.
 
 ## How demand is calculated
 
-The generator groups remaining fulfilment quantity by product and owner, after subtracting active allocations and shipped quantities. Cancelled orders and lines with no remaining quantity are excluded. By default it only considers orders that belong to a wave, but it can be configured with order and wave status filters.
+The job groups what is still needed by product and owner. It takes the ordered quantity and subtracts what is already allocated or shipped. Cancelled orders and lines with nothing left are ignored.
 
 It then subtracts:
 
-- stock currently in eligible dynamic pick locations; and
-- open dynamic replenishment quantity already planned into those locations.
+- free stock already in dynamic pick locations; and
+- open dynamic replenishment on its way to them.
 
-If demand remains, the difference becomes the requested replenishment quantity.
+Stock in an OUT-locked location or in a blocked condition does not count as free. If anything is still needed, that is the quantity requested.
 
-Products with a static min/max rule are excluded from this mode. Dynamic destinations must be pickable and must not have a static replenishment trigger.
+A product with a min/max rule for an owner is excluded for that owner. A location with a min/max rule is never used as a dynamic destination.
+
+### Worked example
+
+Orders in waves need 60 units of a product.
+
+| | Units |
+| --- | --- |
+| Ordered and not shipped | 60 |
+| Less already allocated | 15 |
+| Still needed | 45 |
+| Less free stock in dynamic pick locations | 10 |
+| Less open dynamic replenishment | 20 |
+| Requested now | 15 |
+
+If the next run finds the same orders, it sees 35 units of open work and requests nothing more.
 
 ## Choose a destination
 
-The default destination strategy is **TOP_UP_FIRST**:
+A destination must be in a location type marked **Pick From**, have no min/max rule and have no IN lock. If an area is set, it must be in that area.
 
-1. Prefer a location already holding the same SKU.
-2. Otherwise prefer an empty eligible location.
-3. Otherwise use another location within the configured SKU limit.
+The default strategy is **TOP_UP_FIRST**:
 
-Other strategies are:
+1. Prefer a location already holding the same product.
+2. Otherwise prefer an empty location.
+3. Otherwise use another location within the configured product limit.
 
 | Strategy | Effect |
 | --- | --- |
-| `TOP_UP_FIRST` | Prefer the same SKU, then empty locations, then other eligible locations. |
-| `EMPTY_FIRST` | Prefer empty locations, then same-SKU locations, then other eligible locations. |
-| `SORT_SEQUENCE` | Use location sort sequence without prioritising same-SKU or empty locations. |
+| `TOP_UP_FIRST` | Prefer the same product, then empty locations, then other eligible locations. |
+| `EMPTY_FIRST` | Prefer empty locations, then the same product, then other eligible locations. |
+| `SORT_SEQUENCE` | Follow the location sort sequence, with no preference for the same product or empty locations. |
 
-`max_skus_per_location` limits the number of different SKUs recognised in a dynamic destination. The default is one SKU per location. An optional area limits the destination search.
+`TOP_UP_FIRST` keeps a product together. `EMPTY_FIRST` spreads stock out and keeps older stock separate, but uses more locations.
 
-Dynamic selection does not provide a general capacity, dimensions, weight, hazard, or client-compatibility policy. Those requirements must be represented by the location setup or destination rules.
+The destination choice does not consider dimensions, weight, hazards or whether products may be stored together. Use `area_id`, location types and the two limits below to keep unsuitable stock apart.
 
 ## Configuration implications
 
-The dynamic generation scheduler supports:
+An administrator sets these on the **Generate Dynamic Replenishments** job in **Admin → Scheduler**. The job runs every 60 seconds on a standard installation.
 
-- order statuses to consider;
-- whether orders must belong to a wave;
-- wave statuses to consider;
-- destination area;
-- maximum SKUs per location;
-- destination strategy;
-- batch size; and
-- task release status and optional source allocation template.
+| Setting | Standard value | Effect |
+| --- | --- | --- |
+| `only_consider_orders_in_waves` | On | Ignore orders that are not in a wave. |
+| `order_statuses_to_consider` | Blank | Comma-separated order statuses. Blank adds no restriction. |
+| `wave_statuses_to_consider` | Blank | Comma-separated wave statuses. Blank includes all. |
+| `area_id` | Blank | Limit destinations to one area. |
+| `destination_strategy` | `TOP_UP_FIRST` | The strategy above. |
+| `max_skus_per_location` | `99` | How many different products may share a destination. Set `1` to keep one product in each location. |
+| `max_units_per_location` | `0` | Most units of a product to send to one location. The rest goes to the next one. `0` means no limit. |
+| `batch_size` | `500` | Most product and owner groups to handle in one run. |
+| `allocation_template_id` | `0` | The template used to find source stock. `0` uses the default search. |
+| `task_header_status`, `task_detail_status` | `RELEASED` | Use `PLANNED` if someone must release tasks first. |
 
-A blank order-status filter adds no further status restriction beyond the cancellation and remaining-quantity checks. Configure explicit order and wave status lists when only a particular stage of work should drive replenishment.
+Check `max_skus_per_location` before you go live. The standard value of 99 allows many products to be mixed in one location.
 
-Dynamic generation is batch-based, with a default maximum of 500 demand groups per run. A busy or infrequently scheduled job can leave demand uncovered even when stock exists in reserve.
+Set `max_units_per_location` if your pick locations are small. Without it, all the demand for a product can go to one location, however large.
+
+If you want replenishment only for a certain stage of work, list the wave statuses. If you leave them blank, early waves can use pick space needed by urgent ones.
+
+## Check it worked
+
+1. Put an order in a wave for a product that has reserve stock but none in a pick location.
+2. Wait for the next run and open **Replenishment → Replenishment Tasks**.
+3. Check the destination and quantity.
+4. After the task is completed, check that the order can be allocated from the new location.
+
+## Problems and what to do
+
+| Problem | What to do |
+| --- | --- |
+| Demand is ignored | Check that the order is in a wave and that no min/max rule covers the product and owner. |
+| No destination is found | Look for pick locations with no rule and no IN lock, in the right area and within the product limit. |
+| Too much stock is sent to one location | Set `max_units_per_location`. |
+| Products are mixed | Lower `max_skus_per_location`. |
+| Some demand waits for later runs | Raise `batch_size` or check that the job is running on time. |
+| Tasks exist but stock is late | Raise their [priority](../README.md#monitoring-replenishments). |
+
+## Related guides
+
+- [Source allocation and task creation](replenishment-source-allocation.md)
+- [Waves and allocation](../../outbound/waves-and-allocation.md)
+- [Scheduled jobs](../../../user-guide/admin/scheduled-jobs.md)

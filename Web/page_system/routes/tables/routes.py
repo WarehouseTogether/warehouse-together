@@ -12,6 +12,7 @@ from flask import Blueprint, jsonify, request, current_app, abort, send_file
 from flask_security import auth_required
 from werkzeug.exceptions import HTTPException
 from Web.database import db
+from Web.error_text import viewer_is_admin
 from Web.models import Pages, PageVersions
 from Web.page_system.access import user_has_access_to_page
 from .renderer import OperationSourceError, TableRenderer
@@ -72,10 +73,10 @@ def datatables_json(page=None, element=None):
         return jsonify({"error": str(e) or "Invalid request"}), 400
     except Exception as e:
         current_app.logger.error(f"Error handling datatables JSON for page '{page}': {e}", exc_info=True)
-        return jsonify({
-            "error": "Error processing datatables request",
-            "details": str(e),
-        }), 500
+        payload = {"error": "Error processing datatables request"}
+        if viewer_is_admin():
+            payload["details"] = str(e)
+        return jsonify(payload), 500
 
 
 @tables_bp.route('/pages/<page>/table/export/layouts', methods=['GET'])

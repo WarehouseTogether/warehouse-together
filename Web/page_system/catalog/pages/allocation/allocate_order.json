@@ -5,7 +5,7 @@
       "defaultValue": "",
       "label": "Order ID",
       "name": "txt_order_id",
-      "placeholder": "Enter New Text Field",
+      "placeholder": "",
       "readOnly": true,
       "required": false,
       "type": "text"

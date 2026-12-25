@@ -31,14 +31,14 @@
         "created_at": {
           "link": "",
           "sort_order": 3,
-          "title": "created_at",
+          "title": "Created At",
           "type": "unknown",
           "visible": true
         },
         "description": {
           "link": "",
           "sort_order": 2,
-          "title": "description",
+          "title": "Description",
           "type": "unknown",
           "visible": true
         },
@@ -60,7 +60,7 @@
         "updated_at": {
           "link": "",
           "sort_order": 4,
-          "title": "updated_at",
+          "title": "Last Updated",
           "type": "unknown",
           "visible": true
         }

@@ -56,14 +56,14 @@
         "id": {
           "link": "",
           "sort_order": 1,
-          "title": "id",
+          "title": "Area ID",
           "type": "text",
           "visible": true
         },
         "name": {
           "link": "",
           "sort_order": 2,
-          "title": "name",
+          "title": "Name",
           "type": "text",
           "visible": true
         },

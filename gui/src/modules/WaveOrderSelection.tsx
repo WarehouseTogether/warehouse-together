@@ -21,6 +21,8 @@ type Wave = {
   status: string
   priority: number
   auto_allocate: boolean
+  auto_cluster?: boolean
+  auto_release?: boolean
   wave_profile_id: string | null
   wave_strategy_id?: string | null
   released_at?: string | null
@@ -373,6 +375,19 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
     ...(waveConfig.wave_process || {}),
   }
   const automaticActionRef = useRef<Set<string>>(new Set())
+  // The server takes these steps itself, so follow the wave until it needs a person.
+  const waveIsMoving =
+    !!wave &&
+    !wave.released_at &&
+    !wave.closed_at &&
+    !wave.cancelled_at &&
+    !!{
+      ALLOCATING: wave.auto_allocate || wave.auto_cluster,
+      ALLOCATED: wave.auto_cluster,
+      CLUSTERING: wave.auto_cluster || wave.auto_release,
+      CLUSTERED: wave.auto_cluster || wave.auto_release,
+      READY: wave.auto_release,
+    }[wave.status]
 
   useOnClickOutside(filterMenuRef, () => {
     setOpenFilterColumn(null)
@@ -470,8 +485,8 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
   }, [loadWaveData, refreshToken])
 
   useEffect(() => {
-    if (!waveConfig.auto_refresh_enabled) return
-    const intervalSeconds = Number(waveConfig.auto_refresh_interval || 5)
+    if (!waveConfig.auto_refresh_enabled && !waveIsMoving) return
+    const intervalSeconds = waveIsMoving ? 2 : Number(waveConfig.auto_refresh_interval || 5)
     if (!Number.isFinite(intervalSeconds) || intervalSeconds <= 0) return
 
     const intervalId = window.setInterval(() => {
@@ -481,7 +496,7 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
     }, intervalSeconds * 1000)
 
     return () => window.clearInterval(intervalId)
-  }, [actionLoading, loadWaveData, waveConfig.auto_refresh_enabled, waveConfig.auto_refresh_interval])
+  }, [actionLoading, loadWaveData, waveConfig.auto_refresh_enabled, waveConfig.auto_refresh_interval, waveIsMoving])
 
   const toggleOrderSelection = (orderId: string) => {
     const newSelection = new Set(selectedOrderIds)
@@ -541,7 +556,7 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
       }
 
       clearCommand('add', body)
-      if (waveProcess.allocation_queue_mode === 'after_orders_added') {
+      if (waveProcess.allocation_queue_mode === 'after_orders_added' && !wave?.auto_allocate) {
         await runWaveProcessAction('allocate', {
           confirmAction: waveProcess.confirm_allocation,
           silent: true,
@@ -632,10 +647,20 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
       release: 'release this wave',
     }
 
+    // Say so when one click sets off the steps after it.
+    const automaticSteps = (from: typeof action) => {
+      if (wave?.released_at) return ''
+      const steps = [
+        from === 'allocate' && wave?.auto_cluster && 'clustered',
+        from !== 'release' && (from === 'cluster' || wave?.auto_cluster) && wave?.auto_release && 'released',
+      ].filter(Boolean)
+      return steps.length ? ` It is then ${steps.join(' and ')} automatically.` : ''
+    }
+
     if (
       !options.silent &&
       confirmAction &&
-      !(await confirmDialog(`Are you sure you want to ${actionLabels[action]}?`))
+      !(await confirmDialog(`Are you sure you want to ${actionLabels[action]}?${automaticSteps(action)}`))
     ) {
       return false
     }
@@ -707,7 +732,7 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
         : `There is no ${balanceLabel} quantity to defer.`
       if (
         !(await confirmDialog(
-          `${action === 'finish' ? 'Finish this wave and defer' : 'Defer'} its ${balanceLabel} balance?\n\n${detail}\n\nDeferred units stay outstanding on the customer order. No new wave is created.`
+          `${action === 'finish' ? 'Finish this wave and defer its' : "Defer this wave's"} ${balanceLabel} balance?\n\n${detail}\n\nDeferred units stay outstanding on the customer order. No new wave is created.`
         ))
       )
         return
@@ -738,6 +763,7 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
 
     if (
       waveProcess.clustering_mode === 'auto_when_allocated' &&
+      !wave.auto_cluster &&
       currentWaveStatus === 'ALLOCATED' &&
       currentOrdersAllocated &&
       !wave.clustering_requested_at
@@ -752,7 +778,7 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
       }
     }
 
-    if (waveProcess.release_mode === 'auto_when_ready' && currentWaveStatus === 'READY') {
+    if (waveProcess.release_mode === 'auto_when_ready' && !wave.auto_release && currentWaveStatus === 'READY') {
       const key = `${wave.id}:release:${currentWaveStatus}`
       if (!automaticActionRef.current.has(key)) {
         automaticActionRef.current.add(key)
@@ -954,7 +980,11 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
     {
       key: 'allocate' as const,
       label: wave?.released_at ? 'Retry Allocation' : 'Queue Allocation',
-      statusLabel: waveProcess.allocation_queue_mode === 'after_orders_added' ? 'Queues after add' : 'Manual',
+      statusLabel: wave?.auto_allocate
+        ? 'Automatic when orders are added'
+        : waveProcess.allocation_queue_mode === 'after_orders_added'
+          ? 'Queues after add'
+          : 'Manual',
       visible:
         waveProcess.allocation_queue_mode === 'manual' ||
         (!!wave?.released_at && waveProcess.allocation_queue_mode !== 'disabled'),
@@ -970,7 +1000,10 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
     {
       key: 'cluster' as const,
       label: 'Request Clustering',
-      statusLabel: waveProcess.clustering_mode === 'auto_when_allocated' ? 'Auto when allocated' : 'Manual',
+      statusLabel:
+        wave?.auto_cluster || waveProcess.clustering_mode === 'auto_when_allocated'
+          ? 'Automatic when allocated'
+          : 'Manual',
       visible:
         waveProcess.clustering_mode === 'manual' || (!!wave?.released_at && waveProcess.clustering_mode !== 'disabled'),
       enabled:
@@ -986,7 +1019,8 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
     {
       key: 'release' as const,
       label: 'Release Wave',
-      statusLabel: waveProcess.release_mode === 'auto_when_ready' ? 'Auto when ready' : 'Manual',
+      statusLabel:
+        wave?.auto_release || waveProcess.release_mode === 'auto_when_ready' ? 'Automatic when ready' : 'Manual',
       visible: waveProcess.release_mode === 'manual',
       enabled: !waveFinished && !wave?.released_at && statusMatches(waveProcess.release_statuses),
       loadingLabel: 'Releasing...',
@@ -1048,6 +1082,11 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
                 </span>
               )}
             </div>
+            {!isLocked && wave?.auto_allocate && (
+              <div className="mt-2 text-sm text-slate-600">
+                Adding orders starts this wave, so add them all at once.
+              </div>
+            )}
             {isLocked && (
               <div className="mt-2 text-sm text-amber-700">
                 <strong>Note:</strong> Orders cannot be added to this wave because its status is "{wave?.status}".

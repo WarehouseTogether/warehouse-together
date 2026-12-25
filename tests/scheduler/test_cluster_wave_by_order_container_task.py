@@ -71,6 +71,18 @@ class ClusterWaveByOrderContainerTaskTest(unittest.TestCase):
         self.assertEqual(result["waves_processed"], 1)
         self.assertEqual(cluster_mock.call_args.kwargs["created_task_type"], "MOVE")
 
+    def test_subtypes_reach_the_api_when_set(self):
+        config = FakeConfig({
+            "allowed_containers": "CAGE", "created_task_subtype": "store_pick", "full_pallet_subtype": "FULL_PALLET",
+        })
+        with patch.object(task_module, "_discover_waves", return_value=[{"id": 11, "name": "Stores"}]), patch.object(
+            task_module, "_api_request", return_value={"data": {"success": True, "containers_created": 1}},
+        ) as api:
+            self.assertTrue(task_module.cluster_wave_by_order_container(config)["success"])
+        payload = api.call_args.kwargs.get("payload") or api.call_args.args[2]
+        self.assertEqual(payload["created_task_subtype"], "STORE_PICK")
+        self.assertEqual(payload["full_pallet_subtype"], "FULL_PALLET")
+
     def test_discover_waves_uses_pending_clustering_marker(self):
         captured_params = {}
 

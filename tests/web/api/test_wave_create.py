@@ -18,7 +18,8 @@ def test_wave_operator_can_create_a_wave(operational_app, monkeypatch):  # noqa:
     monkeypatch.setattr(waves, '_check_wave_operation', Mock())  # wave page grants are covered elsewhere
     response = submit(operational_app, '/api/waves', {'name': 'W1', 'wave_profile_id': 'multi'}, 'admin')
     assert response.status_code == 200, response.json
-    mutate.assert_called_once_with(waves.create_wave, 'W1', 'multi', priority=0, auto_allocate=False)
+    mutate.assert_called_once_with(waves.create_wave, 'W1', 'multi', priority=0, auto_allocate=None,
+                                   auto_cluster=None, auto_release=None)
 
 
 @pytest.mark.parametrize('role', [None, 'viewer', 'picker'])

@@ -85,7 +85,7 @@
     }
   ],
   "header": {
-    "header_text": "Update header details of an existing Purchase Order",
+    "header_text": "Close this purchase order when nothing more is expected.",
     "title": "Close Purchase Order"
   },
   "load_sql": "SELECT id AS txt_po_number, status AS txt_status, supplier AS txt_supplier, expected_arrival_date AS txt_expected_arrival_date FROM inbound_orders WHERE type = 'PURCHASE_ORDER' AND id = :po_number",

@@ -34,6 +34,24 @@
       "type": "textarea"
     },
     {
+      "label": "Allocate Automatically",
+      "name": "chk_auto_allocate",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "label": "Cluster Automatically",
+      "name": "chk_auto_cluster",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "label": "Release Automatically",
+      "name": "chk_auto_release",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
       "label": "Active",
       "name": "chk_active",
       "required": false,
@@ -47,7 +65,7 @@
       "type": "button",
       "action": {
         "type": "sql",
-        "sql": "INSERT INTO wave_profiles (id, name, description, wave_strategy_id, filter_sql, active) VALUES (:id, :txt_name, :txt_description, :wave_strategy_id, :txt_filter_sql, :chk_active)",
+        "sql": "INSERT INTO wave_profiles (id, name, description, wave_strategy_id, filter_sql, auto_allocate, auto_cluster, auto_release, active) VALUES (:id, :txt_name, :txt_description, :wave_strategy_id, :txt_filter_sql, COALESCE(:chk_auto_allocate, false), COALESCE(:chk_auto_cluster, false), COALESCE(:chk_auto_release, false), :chk_active)",
         "selection": "none",
         "input": {},
         "on_success": {
@@ -58,7 +76,7 @@
   ],
   "header": {
     "title": "Create Wave Profile",
-    "header_text": "Selection SQL returns orderline_id and optionally quantity. Without quantity, the full available balance is assigned. Leave blank to select all available lines."
+    "header_text": "Selection SQL returns orderline_id and optionally quantity. Without quantity, the full available balance is assigned. Leave blank to select all available lines. Automatic steps apply to waves created from now on: allocation starts when orders are added, and each later step starts when the one before it is done."
   },
   "load_sql": "",
   "parameters": {},

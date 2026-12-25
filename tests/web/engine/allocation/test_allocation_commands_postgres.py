@@ -1,4 +1,5 @@
 """Real transaction regressions for generic allocation/wave/task commands."""
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -6,7 +7,7 @@ from threading import Barrier
 
 import pytest
 from sqlalchemy.schema import CreateTable
-from Web.models import AllocationQueue, Allocations, QueueStatus, Waves, WaveOrderlines, TaskHeader, TaskDetail, APIRequest
+from Web.models import AllocationQueue, Allocations, AllocationTemplates, GlobalSettings, QueueStatus, Waves, WaveOrderlines, TaskHeader, TaskDetail, APIRequest
 from Web.engine.allocation.requests import queue_orders, execute_queue
 from Web.engine.waves import commands
 from Web.engine.tasks.priorities import update_priorities
@@ -236,3 +237,30 @@ def test_scheduled_execution_is_also_the_sweep(command_db, command_client):
     current = command_db.get(AllocationQueue, entry.id)
     assert current.status == QueueStatus.COMPLETED
     assert 'Not tried for 60 minutes' in current.log
+
+
+def test_wave_strategy_chooses_the_allocation_template(command_db):
+    session = command_db
+    setting = GlobalSettings(key='wave_allocation_templates', value=json.dumps({'STORE_PICK': 'Store Picking'}))
+    session.add_all([AllocationTemplates(id=5, code='Store Picking'), AllocationTemplates(id=6, code='Other'), setting])
+    for wave_id, strategy in ((1, 'STORE_PICK'), (2, 'SINGLES_BULK')):
+        add_order(session, order_id=f'ORDER-{wave_id}', queue=False)
+        session.add_all([
+            Waves(id=wave_id, name=f'Wave {wave_id}', status='CREATED', wave_strategy_id=strategy),
+            WaveOrderlines(id=wave_id, wave_id=wave_id, orderline_id=f'ORDER-{wave_id}-LINE', quantity=10),
+        ])
+    session.commit()
+
+    def queued_template(wave_id, **options):
+        ids = queue_orders([f'ORDER-{wave_id}'], assignment_ids=[wave_id], **options)['queue_ids']
+        template_id = session.get(AllocationQueue, ids[0]).allocation_template_id
+        session.rollback()
+        return template_id
+
+    assert queued_template(1) == 5
+    assert queued_template(2) is None
+    assert queued_template(1, allocation_template_id=6) == 6  # An explicit choice wins.
+    session.query(GlobalSettings).update({'value': json.dumps({'STORE_PICK': 'Missing'})})
+    session.commit()
+    with pytest.raises(ValueError, match='STORE_PICK uses allocation template Missing'):
+        queued_template(1)

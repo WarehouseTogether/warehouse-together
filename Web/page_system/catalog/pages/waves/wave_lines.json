@@ -5,25 +5,25 @@
       "columns": {
         "alias": {
           "link": "",
-          "title": "alias",
+          "title": "Line",
           "type": "varchar",
           "visible": true
         },
         "allocated_percent": {
           "link": "",
-          "title": "allocated_percent",
+          "title": "Allocated %",
           "type": "numeric",
           "visible": true
         },
         "allocated_quantity": {
           "link": "",
-          "title": "allocated_quantity",
+          "title": "Allocated Quantity",
           "type": "int8",
           "visible": true
         },
         "allocation_status": {
           "link": "",
-          "title": "allocation_status",
+          "title": "Allocation Status",
           "type": "text",
           "visible": true
         },
@@ -35,19 +35,19 @@
         },
         "is_shipped": {
           "link": "",
-          "title": "is_shipped",
+          "title": "Shipped",
           "type": "bool",
           "visible": true
         },
         "order_id": {
           "link": "",
-          "title": "order_id",
+          "title": "Order",
           "type": "varchar",
           "visible": true
         },
         "product_id": {
           "link": "",
-          "title": "product_id",
+          "title": "Product ID",
           "type": "text",
           "visible": true
         },
@@ -59,13 +59,13 @@
         },
         "wave_id": {
           "link": "",
-          "title": "wave_id",
+          "title": "Wave ID",
           "type": "int8",
           "visible": true
         },
         "wave_name": {
           "link": "",
-          "title": "wave_name",
+          "title": "Wave",
           "type": "text",
           "visible": true
         }

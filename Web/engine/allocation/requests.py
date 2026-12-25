@@ -1,7 +1,46 @@
 """Reusable allocation requests and bounded queue execution."""
+import json
+
 from sqlalchemy import func
 from Web.database import db
-from Web.models import ACTIVE_QUEUE_STATUSES, HOLDING_QUEUE_STATUSES, Orders, Orderlines, AllocationQueue, QueueStatus, AllocationTemplates
+from Web.models import (
+    ACTIVE_QUEUE_STATUSES, HOLDING_QUEUE_STATUSES, AllocationQueue, AllocationTemplates, GlobalSettings, Orderlines,
+    Orders, QueueStatus, WaveOrderlines, Waves,
+)
+
+# JSON object: wave strategy ID -> allocation template code. Strategies not
+# named here use the default search of the pick faces.
+WAVE_TEMPLATES_SETTING = "wave_allocation_templates"
+
+
+def wave_template_ids(assignment_ids):
+    """The allocation template each wave assignment's strategy uses, where one is set."""
+    if not assignment_ids:
+        return {}
+    setting = db.session.query(GlobalSettings.value).filter(GlobalSettings.key == WAVE_TEMPLATES_SETTING).scalar()
+    if not str(setting or "").strip():
+        return {}
+    try:
+        codes = json.loads(setting)
+    except ValueError as error:
+        raise ValueError(f"Global setting {WAVE_TEMPLATES_SETTING} is not valid JSON") from error
+    if not isinstance(codes, dict):
+        raise ValueError(f"Global setting {WAVE_TEMPLATES_SETTING} must map wave strategies to allocation templates")
+    strategies = dict(
+        db.session.query(WaveOrderlines.id, Waves.wave_strategy_id)
+        .join(Waves, Waves.id == WaveOrderlines.wave_id)
+        .filter(WaveOrderlines.id.in_(assignment_ids), Waves.wave_strategy_id.in_(list(codes)))
+        .all()
+    )
+    templates = dict(
+        db.session.query(AllocationTemplates.code, AllocationTemplates.id)
+        .filter(AllocationTemplates.code.in_({codes[strategy] for strategy in strategies.values()}))
+        .all()
+    )
+    for strategy in strategies.values():
+        if codes[strategy] not in templates:
+            raise ValueError(f"Wave strategy {strategy} uses allocation template {codes[strategy]}, which was not found")
+    return {assignment_id: templates[codes[strategy]] for assignment_id, strategy in strategies.items()}
 
 
 def queue_orders(order_ids=None, *, orderline_ids=None, assignment_ids=None, priority=50,
@@ -11,7 +50,6 @@ def queue_orders(order_ids=None, *, orderline_ids=None, assignment_ids=None, pri
     Callers own the transaction. Never wait for a worker's queue lock while
     holding an order lock. Assignment requests cannot spill into another wave.
     """
-    from Web.models import WaveOrderlines, Waves
     from Web.engine.waves.demand import assignment_demand, unassigned_demand, validate_line_commitments
 
     if isinstance(priority, bool) or not isinstance(priority, int) or not 0 <= priority <= 32767:
@@ -65,6 +103,8 @@ def queue_orders(order_ids=None, *, orderline_ids=None, assignment_ids=None, pri
         unassigned = unassigned_demand(orderline_ids=list(line_map)).subquery()
         targets += [(row.orderline_id, None, int(row.unallocated_quantity))
                     for row in db.session.query(unassigned).all()]
+    wave_templates = {} if allocation_template_id is not None else wave_template_ids(
+        [assignment_id for _, assignment_id, _ in targets if assignment_id is not None])
     result = {'order_ids': order_ids, 'total_orderlines': len(lines), 'already_queued': 0,
               'newly_queued': 0, 'retried': 0, 'queue_ids': []}
     for line_id, assignment_id, remaining in targets:
@@ -100,15 +140,16 @@ def queue_orders(order_ids=None, *, orderline_ids=None, assignment_ids=None, pri
         line = line_map[line_id]
         if not line.owner_id:
             raise ValueError(f"Order line {line.id} has no stock owner")
+        template_id = allocation_template_id or wave_templates.get(assignment_id)
         row = AllocationQueue(product_id=line.product_id, owner_id=line.owner_id,
             requested_quantity=remaining, orderline_id=line.id, wave_assignment_id=assignment_id,
             allocation_type=allocation_type, priority=priority,
-            allocation_template_id=allocation_template_id, status=QueueStatus.UNPROCESSED)
+            allocation_template_id=template_id, status=QueueStatus.UNPROCESSED)
         db.session.add(row)
         db.session.flush()
         from .allocate_orders import _append_log
         _append_log(row, f"Queued for allocation: {remaining} unit(s), type {allocation_type}, priority {priority}"
-                    + (f", template {allocation_template_id}" if allocation_template_id else ""), flush=False)
+                    + (f", template {template_id}" if template_id else ""), flush=False)
         result['queue_ids'].append(row.id)
         result['newly_queued'] += 1
     db.session.flush()
@@ -328,7 +369,8 @@ def requeue_orderline_shortage(session, *, orderline_id, wave_assignment_id=None
         allocation_type=(source.allocation_type if source is not None and source.allocation_type else "PICK"),
         allocation_template_id=(
             source.allocation_template_id if source is not None and source.allocation_template_id
-            else (int(allocation_template_id) if allocation_template_id else None)
+            else (int(allocation_template_id) if allocation_template_id
+                  else wave_template_ids([wave_assignment_id] if wave_assignment_id else []).get(wave_assignment_id))
         ),
         priority=(source.priority if source is not None and source.priority is not None else (priority or 50)),
         status=QueueStatus.UNPROCESSED,

@@ -170,9 +170,9 @@ it("remembers the pallet, finds it on the desktop and explains the suggested loc
   expect(hint("Find it awaiting putaway", notes).value).toBe("LP00000007");
   goTo("stock_for_putaway" + filteredBy("LP00000007"));
   expect(hint("Find it awaiting putaway", notes).read).toBe(true);
-  handset({ title: "Move License Plate", prompt: "Enter or Scan Container ID", input: "", buttons: ["Continue"] });
+  handset({ title: "Move Licence Plate", prompt: "Enter or Scan Container ID", input: "", buttons: ["Continue"] });
   expect(hint("Put it away", notes).value).toBe("LP00000007");
-  handset({ title: "Move License Plate", prompt: "Enter New Location ID (Suggested: A01B02)", input: "" });
+  handset({ title: "Move Licence Plate", prompt: "Enter New Location ID (Suggested: A01B02)", input: "" });
   expect(hint("Put it away", notes)).toMatchObject({ value: "A01B02", text: expect.stringContaining("Putaway Rules") });
 });
 

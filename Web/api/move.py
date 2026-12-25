@@ -4,6 +4,7 @@ from .auth_utils import require_operational_access
 from .fields import WholeQuantity
 from marshmallow import Schema, ValidationError, fields, validate, validates_schema
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.engine.integration.requests import RequestConflict, stock_command
 from sqlalchemy.exc import SQLAlchemyError
 from Web.engine.inventory.service import (
@@ -113,10 +114,10 @@ class MoveBinResource(MethodView):
             abort(400, message=str(e))
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback in case of error
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             # Handle exceptions/errors
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 @blp.route('/move-loose', methods=['POST'])
 class MoveLooseResource(MethodView):
@@ -163,10 +164,10 @@ class MoveLooseResource(MethodView):
             abort(400, message=str(e))
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback in case of error
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             # Handle exceptions/errors
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 @blp.route('/merge-inventory', methods=['POST'])
 class MergeInventoryResource(MethodView):
@@ -194,10 +195,10 @@ class MergeInventoryResource(MethodView):
             abort(400, message=str(e))
         except SQLAlchemyError as e:
             db.session.rollback()  # Rollback in case of error
-            abort(500, message="Database error: " + str(e))
+            abort(500, message="Database error: " + public_error_text(e))
         except Exception as e:
             # Handle exceptions/errors
-            abort(500, message=str(e))
+            abort(500, message=public_error_text(e))
 
 
 def move_container(

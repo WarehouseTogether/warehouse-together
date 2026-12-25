@@ -238,6 +238,20 @@ def test_existing_archive_or_metadata_never_overwritten(tmp_path):
         candidate.unlink()
 
 
+def test_backup_before_an_upgrade_is_named_after_the_release_that_can_restore_it(tmp_path, monkeypatch):
+    def write(config, path):
+        path.write_text("dump")
+        (path.parent / f"{path.name}.json").write_text("{}")
+
+    monkeypatch.setattr(cli, "BACKUP_DIR", tmp_path)
+    monkeypatch.setattr(cli, "_write_backup", write)
+    monkeypatch.setattr(cli, "verify_backup", lambda path, config: {})
+    monkeypatch.setattr(cli, "release_version", lambda: "1.0.0")
+    for status, version in (({"current_version": "0.3.1"}, "0.3.1"), ({}, "1.0.0")):
+        monkeypatch.setattr(cli, "current_status", lambda config: status)
+        assert cli.create_backup(None).name.startswith(f"warehouse-together-{version}-")
+
+
 def test_recovery_requires_matching_schema():
     with pytest.raises(cli.LifecycleError, match="matching release"):
         cli.check_restore_target(None, dict(release_version=cli.release_version(), schema_version="previous"))

@@ -203,7 +203,7 @@ Warehouse Together deployment lifecycle
 
 Usage:
   ./warehouse-together install [--generate-secrets] [--allow-existing]
-  ./warehouse-together upgrade [--dry-run|--status] [--target-version VERSION]
+  ./warehouse-together upgrade [--dry-run|--status] [--target-version VERSION] [--keep-local-changes]
   ./warehouse-together backup [--output /backups/name.dump]
   ./warehouse-together restore BACKUP_FILE (--verify-only | --confirm)
   ./warehouse-together status

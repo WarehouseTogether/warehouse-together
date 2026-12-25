@@ -373,6 +373,8 @@ class _FakeWave:
         self.released_at = released_at
         self.cancelled_at = cancelled_at
         self.clustering_requested_at = clustering_requested_at
+        self.auto_cluster = False
+        self.auto_release = False
 
 
 class RecomputeWaveStatusBehaviourTests(unittest.TestCase):

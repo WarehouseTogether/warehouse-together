@@ -35,21 +35,21 @@
         "creation_date": {
           "link": "",
           "sort_order": 6,
-          "title": "creation_date",
+          "title": "Created",
           "type": "timestamp",
           "visible": true
         },
         "customer": {
           "link": "",
           "sort_order": 3,
-          "title": "customer",
+          "title": "Customer",
           "type": "varchar",
           "visible": true
         },
         "id": {
           "link": "",
           "sort_order": 1,
-          "title": "id",
+          "title": "Order",
           "type": "varchar",
           "visible": true
         },

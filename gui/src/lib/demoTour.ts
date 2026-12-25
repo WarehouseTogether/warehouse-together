@@ -199,7 +199,7 @@ function receiveHint({ order }: TourNotes): TourHint {
 function putAwayHint({ pallet }: TourNotes): TourHint {
   const screen = readHandset()
   if (!screen) return openHandsetHint()
-  const menu = processHint(screen, ['Inbound', 'Put Away', 'Move LP'], screen.title === 'Move License Plate')
+  const menu = processHint(screen, ['Inbound', 'Put Away', 'Move LP'], screen.title === 'Move Licence Plate')
   if (menu) return menu
 
   const { prompt } = screen

@@ -524,6 +524,7 @@ function AppContent() {
       const staticPath = route.route
       if (/^\/?prototype\/inbound-diary$/.test(staticPath)) return 'Inbound Diary'
       if (/^\/?settings$/.test(staticPath)) return 'User Settings'
+      if (/^\/?handset$/.test(staticPath)) return 'Virtual Handset'
       if (/^\/?admin\/pages$/.test(staticPath)) return 'Page Manager'
       // For admin routes, use the exact menu key (e.g., 'admin/scheduler')
       if (staticPath.startsWith('admin/') || staticPath.startsWith('/admin/')) {
@@ -557,8 +558,8 @@ function AppContent() {
 
   // Update browser tab title whenever pageTitle changes
   useEffect(() => {
-    document.title = effectivePageTitle ? `${effectivePageTitle} - Warehouse Management` : 'Warehouse Management'
-  }, [effectivePageTitle])
+    document.title = user && effectivePageTitle ? `${effectivePageTitle} - Warehouse Together` : 'Warehouse Together'
+  }, [user, effectivePageTitle])
 
   const staticPath = route.type === 'static' ? route.route : ''
   const staticKey = route.type === 'static' ? staticPath.replace(/^\/?/, '') : ''

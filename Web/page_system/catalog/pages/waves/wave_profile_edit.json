@@ -40,6 +40,27 @@
       "type": "textarea"
     },
     {
+      "autoPopulateColumn": "auto_allocate",
+      "label": "Allocate Automatically",
+      "name": "chk_auto_allocate",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "auto_cluster",
+      "label": "Cluster Automatically",
+      "name": "chk_auto_cluster",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
+      "autoPopulateColumn": "auto_release",
+      "label": "Release Automatically",
+      "name": "chk_auto_release",
+      "required": false,
+      "type": "checkbox"
+    },
+    {
       "autoPopulateColumn": "active",
       "label": "Active",
       "name": "chk_active",
@@ -54,7 +75,7 @@
         "on_success": {
           "refresh": "close_and_refresh"
         },
-        "sql": "UPDATE wave_profiles \nSET name = :txt_name,\n    description = :txt_description,\n    wave_strategy_id = :wave_strategy_id,\n    filter_sql = :txt_filter_sql,\n    active = :chk_active,\n    updated_at = NOW()\nWHERE id = :id"
+        "sql": "UPDATE wave_profiles \nSET name = :txt_name,\n    description = :txt_description,\n    wave_strategy_id = :wave_strategy_id,\n    filter_sql = :txt_filter_sql,\n    auto_allocate = COALESCE(:chk_auto_allocate, false),\n    auto_cluster = COALESCE(:chk_auto_cluster, false),\n    auto_release = COALESCE(:chk_auto_release, false),\n    active = :chk_active,\n    updated_at = NOW()\nWHERE id = :id"
       },
       "button_label": "Update Wave Profile",
       "id": "action_1760829147656",
@@ -65,9 +86,9 @@
   ],
   "header": {
     "title": "Edit Wave Profile",
-    "header_text": "Selection SQL returns orderline_id and optionally quantity. Without quantity, the full available balance is assigned. Leave blank to select all available lines."
+    "header_text": "Selection SQL returns orderline_id and optionally quantity. Without quantity, the full available balance is assigned. Leave blank to select all available lines. Automatic steps apply to waves created from now on: allocation starts when orders are added, and each later step starts when the one before it is done."
   },
-  "load_sql": "SELECT id, name, description, wave_strategy_id, filter_sql, active FROM wave_profiles WHERE id = :wave_profile_id",
+  "load_sql": "SELECT id, name, description, wave_strategy_id, filter_sql, auto_allocate, auto_cluster, auto_release, active FROM wave_profiles WHERE id = :wave_profile_id",
   "parameters": {
     "wave_profile_id": {
       "description": "ID of the wave profile to edit",

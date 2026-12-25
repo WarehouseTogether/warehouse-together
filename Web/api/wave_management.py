@@ -1,8 +1,10 @@
+import logging
 from functools import wraps
 
 from flask import Blueprint, request, jsonify
 from flask_security import auth_required, current_user
 from Web.database import db
+from Web.error_text import admin_error_text
 from Web.models import (
     Pages,
     PageVersions,
@@ -16,6 +18,7 @@ from Web.engine.waves.service import (
 )
 
 
+logger = logging.getLogger(__name__)
 wave_management = Blueprint('wave_management', __name__, url_prefix='/wave_management')
 
 
@@ -98,7 +101,10 @@ def get_available_orders():
             profile=profile, exclude_wave_id=(request.get_json(silent=True) or {}).get("wave_id")
         )
     except Exception as e:
-        return jsonify({'success': False, 'error': f'Error executing query: {str(e)}', 'orders': [], 'count': 0})
+        db.session.rollback()
+        logger.exception('Available orders query failed for wave profile %s', profile_id)
+        message = 'Error executing query: ' + admin_error_text(e, "check this wave profile's filter")
+        return jsonify({'success': False, 'error': message, 'orders': [], 'count': 0})
 
     return jsonify({'success': True, 'orders': orders_data, 'count': len(orders_data)})
 

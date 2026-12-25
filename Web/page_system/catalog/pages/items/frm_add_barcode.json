@@ -68,7 +68,7 @@
     }
   ],
   "header": {
-    "title": "frm_add_barcode"
+    "title": "Add Barcode"
   },
   "load_sql": "select * from products where id = :product_id",
   "parameters": {

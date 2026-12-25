@@ -16,7 +16,7 @@ WEB_ROOT = Path(__file__).resolve().parents[2]
 # The newest migration a fresh install already contains. When you add a migration,
 # add anything the models cannot create (functions, triggers, starting rows) below,
 # then move this on. A test fails until you do.
-COVERS_THROUGH = "20261223_140001"
+COVERS_THROUGH = "20261224_120001"
 
 PLANNING_UPDATES = (
     "20261222_120001_planning_daily_use",

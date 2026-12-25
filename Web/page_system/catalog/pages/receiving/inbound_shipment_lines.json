@@ -22,7 +22,7 @@
         "delivery_type": {
           "link": "",
           "sort_order": 8,
-          "title": "delivery_type",
+          "title": "Delivery Type",
           "type": "varchar",
           "visible": true
         },
@@ -174,8 +174,8 @@
     }
   },
   "header": {
-    "header_text": "heading text",
-    "title": "Inbound Shipment Detail"
+    "header_text": "The products on this shipment, with how many are planned and how many are left to receive.",
+    "title": "Inbound Shipment Lines"
   },
   "operations": {
     "read": {

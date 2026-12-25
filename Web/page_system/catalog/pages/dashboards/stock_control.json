@@ -32,12 +32,6 @@
   "header": {
     "title": "Stock control"
   },
-  "parameters": {
-    "owner_id": {
-      "default": "",
-      "description": "Owner ID",
-      "type": "string"
-    }
-  },
+  "parameters": {},
   "type": "dashboard"
 }

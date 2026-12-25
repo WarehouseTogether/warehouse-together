@@ -441,12 +441,21 @@ async def _move_container_to_staging(session, headers, container_id, staging_loc
 
 
 async def start(client, user, config, **kwargs):
-    await client.title(__name__)
     headers = build_headers(client)
     user_id = _get_user_value(user, "id")
     if not user_id:
+        await client.title(__name__)
         await client.alert("User ID not found")
         return {"status": "error", "outputs": {}, "message": "User ID not found"}
+    title = str(await config.get(
+        "screen_title",
+        default=__name__,
+        type="String",
+        description="Name shown to the picker, for an install that picks another kind of task, such as Store Picking.",
+        category="Control",
+        sort_order=5,
+    ) or __name__).strip()
+    await client.title(title)
 
     task_type_filter = _parse_csv(await config.get(
         "task_type_filter",
@@ -627,7 +636,7 @@ async def start(client, user, config, **kwargs):
     )
 
     if not staging_location_id:
-        await client.alert("staging_location_id is required for Bulk Picking")
+        await client.alert(f"staging_location_id is required for {title}")
         return {"status": "error", "outputs": {}, "message": "Missing staging_location_id setting"}
 
     task = None
@@ -681,7 +690,7 @@ async def start(client, user, config, **kwargs):
                         client=client,
                     )
                     if not task:
-                        await client.alert("No bulk picking work found", severity="info")
+                        await client.alert(f"No {title.lower()} work found", severity="info")
                         return {"status": "cancel", "outputs": {}}
                     task = await _claim_task(session, headers, task, user_id, equipment_id, task_status_when_claimed)
                     await client.refresh_desktop_ui()
@@ -751,7 +760,7 @@ async def start(client, user, config, **kwargs):
                     stage = "scan_picked_lp"
 
                 elif stage == "confirm_exit":
-                    confirm = await client.handset_input("Exit bulk picking?", type="buttons", options=["No", "Yes"])
+                    confirm = await client.handset_input(f"Exit {title.lower()}?", type="buttons", options=["No", "Yes"])
                     if confirm == "Yes":
                         await _release_task(session, headers, task, task_status_on_exit, clear_assignment_on_exit)
                         return {"status": "cancel", "outputs": {}}
@@ -982,10 +991,10 @@ async def start(client, user, config, **kwargs):
                         await _move_container_to_staging(session, headers, bulk_container_id, staging_location_id)
                     process_succeeded = True
                     await client.refresh_desktop_ui()
-                    await client.alert("Bulk Picking Complete", severity="info")
+                    await client.alert(f"{title} Complete", severity="info")
                     return {"status": "ok", "outputs": {"task_id": task.get("id"), "container_id": bulk_container_id}}
         except Exception as exc:
-            await client.alert(f"Bulk picking error: {str(exc)[:160]}")
+            await client.alert(f"{title.capitalize()} error: {str(exc)[:160]}")
             return {"status": "error", "outputs": {}, "message": str(exc)}
         finally:
             equipment_cleaned = await _cleanup_process(

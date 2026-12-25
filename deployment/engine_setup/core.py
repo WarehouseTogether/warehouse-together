@@ -767,6 +767,14 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
                 and live_hash not in (applied_hash, desired_hash)
                 and desired_hash != applied_hash
             )
+            if (unmanaged_conflict or divergent_conflict) and os.getenv("WT_KEEP_LOCAL_CHANGES"):
+                # The supplied version becomes the baseline, so only its next change needs a decision.
+                result.add("keep_local_handset_install", target, "the supplied setup changed too")
+                desired_install_ids.add(int(existing["id"]))
+                if apply:
+                    catalog_version = str(manifest.get("catalog_version") or "unknown")
+                    _upsert_catalog_state(db, STATE_ITEM_HANDSET_INSTALL, item_key, catalog_version, desired_hash)
+                continue
             if unmanaged_conflict or divergent_conflict:
                 result.conflicts.append(
                     {

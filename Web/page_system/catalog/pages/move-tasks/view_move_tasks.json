@@ -140,7 +140,7 @@
     },
     "ToLocation": {
       "default": "%",
-      "description": "test",
+      "description": "To location",
       "type": "string"
     }
   },

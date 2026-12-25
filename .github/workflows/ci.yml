@@ -61,14 +61,14 @@ jobs:
           cache-dependency-path: gui/package-lock.json
       - run: python -m pip install --require-hashes -r requirements.lock
       - run: python -m pip install -r requirements-dev.txt
-      - name: Create isolated inspection databases
+      - name: Create isolated inspection and planning databases
         run: |
           python - <<'PY'
           import os
           import sqlalchemy as sa
           engine = sa.create_engine(os.environ['WT_RECEIPT_TEST_DATABASE_URL'], isolation_level='AUTOCOMMIT')
           with engine.connect() as connection:
-              for name in ('inspection_engine_test', 'inspection_model_test'):
+              for name in ('inspection_engine_test', 'inspection_model_test', 'planning_test'):
                   connection.exec_driver_sql('CREATE DATABASE ' + name)
           engine.dispose()
           PY
@@ -98,6 +98,7 @@ jobs:
               "test_ingestion_review_postgres",
               "test_postgres_signals", "test_progress_postgres", "test_replenishment_reports_postgres",
               "tests.web.engine.inspection.test_service", "test_inspection_data_model",
+              "tests.web.engine.waves.test_automation_postgres",
           )
           cases = ET.parse('/tmp/pytest-results.xml').findall('.//testcase')
           for module in required:
@@ -105,6 +106,21 @@ jobs:
               assert matches, f'No tests collected for {module}'
               skipped = [case.attrib['name'] for case in matches if case.find('skipped') is not None]
               assert not skipped, f'{module} skipped required stock checks: {skipped}'
+          PY
+      - name: Test Planning on a freshly installed database
+        env:
+          DATABASE_NAME: planning_test
+          PLANNING_POSTGRES_TESTS: "1"
+          WT_CATALOG_BOOTSTRAP: "1"
+        run: |
+          python -m Web.page_system.catalog bootstrap-fresh-db
+          python -m Web.page_system.catalog sync --apply --quiet
+          pytest tests/web/page_system/test_planning_postgres.py tests/web/page_system/test_planning_daily_use_postgres.py tests/web/api/test_labour_api.py --junitxml=/tmp/planning-results.xml
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          cases = ET.parse('/tmp/planning-results.xml').findall('.//testcase')
+          skipped = [case.attrib['name'] for case in cases if case.find('skipped') is not None]
+          assert cases and not skipped, f'Planning tests were skipped: {skipped}'
           PY
       - run: python -m Web.page_system.catalog validate
       - run: npm ci
@@ -198,21 +214,44 @@ jobs:
         run: docker compose logs --no-color web scheduler handset db
 
   upgrade-from-previous:
-    if: ${{ vars.WT_PREVIOUS_RELEASE != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      PREVIOUS_DIR: /tmp/warehouse-together-previous
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: Install previous release
+          fetch-depth: 0 # The previous release is found from the tags.
+      - name: Install the previous release
         run: |
-          git worktree add /tmp/warehouse-together-previous "${{ vars.WT_PREVIOUS_RELEASE }}"
-          cd /tmp/warehouse-together-previous
+          previous="$(python3 tests/project/lifecycle/previous_release.py)"
+          echo "Upgrading from $previous to $(cat VERSION)" | tee -a "$GITHUB_STEP_SUMMARY"
+          git worktree add "$PREVIOUS_DIR" "$previous"
+          cd "$PREVIOUS_DIR"
           ./warehouse-together install --generate-secrets
-      - name: Upgrade previous database with current release
+      # A site that changed nothing must never be told that its changes conflict.
+      - name: Check that an unchanged installation upgrades without conflicts
         run: |
-          cp /tmp/warehouse-together-previous/.env .env
+          cp -p "$PREVIOUS_DIR/.env" .env
           ./warehouse-together upgrade --dry-run
-          ./warehouse-together upgrade --target-version "$(cat VERSION)"
+      - name: Add representative data and customisations to the previous release
+        run: |
+          docker compose run --rm --entrypoint python lifecycle tests/project/lifecycle/seed_representative_data.py
+      # Both folders use the Compose project name in compose.yaml, so this one takes over
+      # the running containers and their database, as it does on a real server.
+      - name: Upgrade with the current release, twice
+        run: |
+          # The sample data customises a page and a handset process, which this release may have changed too.
+          ./warehouse-together upgrade --dry-run --keep-local-changes
+          ./warehouse-together upgrade --target-version "$(cat VERSION)" --keep-local-changes
+          ./warehouse-together upgrade
           ./warehouse-together health
+      - name: Check the upgraded data and schema
+        run: |
+          docker compose run --rm --entrypoint python lifecycle tests/project/lifecycle/seed_representative_data.py --verify
+          docker compose run --rm --entrypoint sh lifecycle -c 'cd Web && alembic check'
+      - name: Service logs
+        if: always()
+        run: |
+          test -f .env || cd "$PREVIOUS_DIR"
+          docker compose logs --no-color web scheduler handset db

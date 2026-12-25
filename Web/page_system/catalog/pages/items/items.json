@@ -181,7 +181,7 @@
   },
   "header": {
     "header_text": "Show all items & master data",
-    "title": "Item Master"
+    "title": "Items"
   },
   "parameters": {
     "product_id": {

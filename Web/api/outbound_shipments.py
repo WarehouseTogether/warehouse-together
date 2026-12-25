@@ -6,6 +6,7 @@ from sqlalchemy.orm import joinedload
 from werkzeug.exceptions import HTTPException
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.models import OutboundShipmentLines, OutboundShipments
 from Web.engine.shipping.service import (
     add_lines_from_containers,
@@ -169,12 +170,12 @@ class OutboundShipmentsView(MethodView):
             abort(422, message=str(exc))
         except IntegrityError as exc:
             db.session.rollback()
-            abort(409, message=str(exc))
+            abort(409, message=public_error_text(exc))
         except HTTPException:
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:shipment_id>")
@@ -249,12 +250,12 @@ class OutboundShipmentDetailView(MethodView):
             abort(422, message=message)
         except IntegrityError as exc:
             db.session.rollback()
-            abort(409, message=str(exc))
+            abort(409, message=public_error_text(exc))
         except HTTPException:
             raise
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:shipment_id>/lines", methods=["POST"])
@@ -284,10 +285,10 @@ class OutboundShipmentAddLinesView(MethodView):
             abort(422, message=message)
         except IntegrityError as exc:
             db.session.rollback()
-            abort(409, message=str(exc))
+            abort(409, message=public_error_text(exc))
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:shipment_id>/assignments", methods=["POST"])
@@ -317,7 +318,7 @@ class OutboundShipmentAssignmentsView(MethodView):
             abort(422, message=message)
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:shipment_id>/lines/<string:line_id>", methods=["DELETE"])
@@ -335,7 +336,7 @@ class OutboundShipmentLineDeleteView(MethodView):
             abort(422, message=message)
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))
 
 
 @blp.route("/<string:shipment_id>/ship", methods=["POST"])
@@ -367,7 +368,7 @@ class OutboundShipmentShipView(MethodView):
             abort(422, message=message)
         except IntegrityError as exc:
             db.session.rollback()
-            abort(409, message=str(exc))
+            abort(409, message=public_error_text(exc))
         except Exception as exc:
             db.session.rollback()
-            abort(400, message=str(exc))
+            abort(400, message=public_error_text(exc))

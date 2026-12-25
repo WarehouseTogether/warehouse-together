@@ -8,6 +8,7 @@ restoring an old copy.
 
 from __future__ import annotations
 
+import json
 import random
 import secrets
 import uuid
@@ -16,13 +17,18 @@ from datetime import date, datetime, time, timedelta, timezone
 from flask_security import hash_password
 from sqlalchemy import text
 
+from Scheduler.models import ScheduledJob
 from Web.database import db
-from Web.engine.allocation.requests import execute_queue
+from Web.engine.allocation.requests import WAVE_TEMPLATES_SETTING, execute_queue
 from Web.engine.counts.requests import request_counts
 from Web.engine.inspection import service as inspections
 from Web.engine.inventory.movements import move_containers
 from Web.engine.journeys.service import create_journey
-from Web.engine.movement.cluster_wave_by_order_container import cluster_wave_by_order_container
+from Web.engine.movement.cluster_wave_by_order_container import (
+    _add_allocation_to_task,
+    _create_task_header_for_container,
+    cluster_wave_by_order_container,
+)
 from Web.engine.orders.documents import create_order
 from Web.engine.receiving import service as receiving
 from Web.engine.receiving.order_validation import create_order_with_lines
@@ -35,8 +41,14 @@ from Web.engine.shipping.service import (
 from Web.engine.tasks.service import assign_tasks_to_user, complete_pick_step
 from Web.engine.waves.commands import change_membership, change_status, create_wave, queue_wave
 from Web.models import (
+    Allocations,
+    AllocationSearchRules,
+    AllocationTemplates,
+    AllocationTemplateSequences,
     Clients,
     GlobalSettings,
+    HandsetProcesses,
+    HandsetProcessInstalls,
     InboundOrderLines,
     Locations,
     Owners,
@@ -44,6 +56,7 @@ from Web.models import (
     TaskDetail,
     TaskHeader,
     User,
+    WaveOrderlines,
     Waves,
 )
 from Web.printing.models import Printer
@@ -118,6 +131,45 @@ CUSTOMERS = [
     ("Fern & Field Interiors", "88 High Street", "Harrogate", "HG1 1BA"),
     ("Millstone Farm Shop", "Millstone Lane", "Skipton", "BD23 1PT"),
 ]
+# Where store and transfer orders go: client, name, street, city, postcode
+STORES = {
+    "York": ("NORTHGATE", "Northgate Home York", "22 Coney Street", "York", "YO1 9NA"),
+    "Leeds": ("NORTHGATE", "Northgate Home Leeds", "5 Briggate", "Leeds", "LS1 6HD"),
+    "Bristol": ("NORTHGATE", "Northgate Home Bristol", "40 Park Street", "Bristol", "BS1 5JG"),
+    "Norwich": ("NORTHGATE", "Northgate Home Norwich", "11 London Street", "Norwich", "NR2 1LD"),
+    "Quayside": ("HARBOUR", "Harbour Coffee Quayside", "2 Quayside", "Newcastle upon Tyne", "NE1 3DX"),
+    "Midlands": ("NORTHGATE", "Midlands warehouse", "Unit 4, Wharf Lane", "Derby", "DE21 6AA"),
+    "South": ("HARBOUR", "South coast depot", "Unit 9, Dock Road", "Southampton", "SO14 3GG"),
+}
+# Whole pallets waiting in reserve that cover the order without going over it, oldest first.
+FULL_PALLET_RULE = """
+WITH RECURSIVE pallets AS (
+  SELECT i.id, i.quantity, row_number() OVER (ORDER BY i.expiry_date NULLS LAST, i.creation_date, i.id) AS position
+  FROM wms.allocation_queue q
+  JOIN wms.inventory i ON i.product_id = q.product_id AND i.owner_id = q.owner_id
+  JOIN wms.condition_codes c ON c.code = i.condition_code AND c.allocatable
+  JOIN wms.locations l ON l.id = i.location_id
+  JOIN wms.location_types lt ON lt.id = l.location_type_id AND lt.replenish_from
+  LEFT JOIN wms.location_locks k ON k.id = l.location_lock_id AND k.status = 'ACTIVE' AND k.out_lock
+  WHERE q.id = :allocation_queue_id
+    AND i.quantity > 0
+    AND i.container_id IS NOT NULL
+    AND k.id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM wms.inventory other
+                    WHERE other.container_id = i.container_id AND other.id <> i.id AND other.quantity <> 0)
+    AND NOT EXISTS (SELECT 1 FROM wms.allocations a
+                    WHERE a.inventory_id = i.id AND a.status IN ('ALLOCATED', 'COMMITTED'))
+), chosen AS (
+  SELECT 0::bigint AS position, NULL::bigint AS inventory_id, false AS taken, 0::bigint AS total
+  UNION ALL
+  SELECT p.position, p.id, c.total + p.quantity <= q.requested_quantity,
+         CASE WHEN c.total + p.quantity <= q.requested_quantity THEN c.total + p.quantity ELSE c.total END
+  FROM chosen c
+  JOIN pallets p ON p.position = c.position + 1
+  JOIN wms.allocation_queue q ON q.id = :allocation_queue_id
+)
+SELECT inventory_id FROM chosen WHERE taken ORDER BY position
+""".strip()
 
 
 def insert(table: str, rows: list[dict]) -> None:
@@ -187,7 +239,8 @@ def add_locations() -> None:
         ("QC", "Quality control", False, False, False, False, False, False),
         ("PACK", "Packing", False, False, False, True, False, False),
         ("DOCK", "Dispatch dock", False, False, False, True, False, False),
-        ("EQUIPMENT", "Picking trolley", False, False, False, False, False, False),
+        ("MARSHAL", "Marshalling lane", False, False, False, True, False, False),
+        ("EQUIPMENT", "Picking equipment", False, False, False, False, False, False),
         ("SUSPENSE", "Suspense", False, False, False, False, True, True),
     ]
     names = ("id", "name", "explode_container", "pick_from", "replenish_from", "ship_from",
@@ -227,9 +280,11 @@ def add_locations() -> None:
     floor = [
         ("INB", "INBOUND", "RECV"), ("RETURNS-IN", "INBOUND", "RECV"), ("QC01", "QC", "QC"),
         ("PACK_IN", "PACKING", "PACK"), ("PACK_OUT", "PACKING", "PACK"),
+        ("MARSHAL-1", "DISPATCH", "MARSHAL"), ("MARSHAL-2", "DISPATCH", "MARSHAL"),
         ("DOCK-1", "DISPATCH", "DOCK"), ("DOCK-2", "DISPATCH", "DOCK"),
         ("SUSPENSE", "CONTROL", "SUSPENSE"), ("TROLLEY-1", "CONTROL", "EQUIPMENT"),
-        ("TROLLEY-2", "CONTROL", "EQUIPMENT"),
+        ("TROLLEY-2", "CONTROL", "EQUIPMENT"), ("TRUCK-1", "CONTROL", "EQUIPMENT"),
+        ("TRUCK-2", "CONTROL", "EQUIPMENT"),
     ]  # fmt: skip
     for offset, (code, zone, kind) in enumerate(floor, start=1):
         rows.append(
@@ -250,11 +305,15 @@ def add_locations() -> None:
     )  # fmt: skip
     totes = [{"id": f"TOTE{number:03d}", "type_id": "TOTE", "version": 1} for number in range(1, 61)]
     insert("containers", totes + [{"id": f"CAGE{number:02d}", "type_id": "CAGE", "version": 1} for number in (1, 2)])
-    insert("equipment_types", [{"id": "TROLLEY", "name": "Picking trolley", "active": True}])
+    insert(
+        "equipment_types",
+        [{"id": "TROLLEY", "name": "Picking trolley", "active": True},
+         {"id": "TRUCK", "name": "Pallet truck", "active": True}],
+    )  # fmt: skip
     insert(
         "equipment",
-        [{"id": code, "equipment_type_id": "TROLLEY", "location_id": code, "active": True}
-         for code in ("TROLLEY-1", "TROLLEY-2")],
+        [{"id": code, "equipment_type_id": code.split("-")[0], "location_id": code, "active": True}
+         for code in ("TROLLEY-1", "TROLLEY-2", "TRUCK-1", "TRUCK-2")],
     )  # fmt: skip
 
 
@@ -331,18 +390,21 @@ def add_staff() -> list[int]:
         "order_types",
         [{"code": code, "name": name, "active": True, "order_cutoff": cutoff, "dispatch_time": time(17),
           "weekend_dispatch": False} for code, name, cutoff in
-         [("NEXT_DAY", "Next day", time(15)), ("STANDARD", "Standard", time(12)), ("WHOLESALE", "Wholesale", time(10))]],
+         [("NEXT_DAY", "Next day", time(15)), ("STANDARD", "Standard", time(12)), ("STORE", "Store", time(10)),
+          ("TRANSFER", "Transfer", time(10))]],
     )  # fmt: skip
     insert(
         "labour_workload_factors",
         [{"order_type_code": code, "activity_code": activity, "effective_from": monday, "units_per_order": units}
-         for code, pick, pack in [("NEXT_DAY", 2.2, 1), ("STANDARD", 2.6, 1), ("WHOLESALE", 6, 3)]
-         for activity, units in (("PICK", pick), ("PACK", pack))],
+         # Store and transfer orders are not packed.
+         for code, pick, pack in [("NEXT_DAY", 2.2, 1), ("STANDARD", 2.6, 1), ("STORE", 5, 0), ("TRANSFER", 5, 0)]
+         for activity, units in (("PICK", pick), ("PACK", pack)) if units],
     )  # fmt: skip
     for day in range(14):
         when = date.today() + timedelta(days=day)
-        for code, volume in (("NEXT_DAY", 190), ("STANDARD", 130), ("WHOLESALE", 14)):
-            expected = 0 if when.weekday() > 4 else volume + random.randint(-12, 12)
+        for code, volume in (("NEXT_DAY", 190), ("STANDARD", 130), ("STORE", 10), ("TRANSFER", 4)):
+            spread = min(12, volume // 4)
+            expected = 0 if when.weekday() > 4 else volume + random.randint(-spread, spread)
             db.session.execute(
                 text("SELECT wms.planning_save_forecast(:code, :day, NULL, :volume)"),
                 {"code": code, "day": when, "volume": expected},
@@ -492,10 +554,10 @@ def add_orders() -> dict[str, list[str]]:
              "HARBOUR": [item[0] for item in COFFEE if item[0] not in low]}  # fmt: skip
     number, groups = 70410, {}
 
-    def order(group, client, lines, *, kind, due, age):
+    def order(group, client, lines, *, kind, due, age, deliver_to=None):
         nonlocal number
         number += 1
-        name, street, city, postcode = CUSTOMERS[number % len(CUSTOMERS)]
+        name, street, city, postcode = deliver_to or CUSTOMERS[number % len(CUSTOMERS)]
         reference = f"SO-{number}"
         create_order(
             {
@@ -521,50 +583,182 @@ def add_orders() -> dict[str, list[str]]:
             order(group, client, basket(client, size), kind="NEXT_DAY" if index % 2 else "STANDARD",
                   due=now + timedelta(hours=2 + index % 5) - timedelta(days=days),
                   age=timedelta(days=days, hours=20 + index % 4))  # fmt: skip
+    for group, count in (("singles_packing", 6), ("singles", 9)):
+        for index in range(count):
+            client = "HARBOUR" if index % 4 == 3 else "NORTHGATE"
+            order(group, client, basket(client, 1), kind="NEXT_DAY" if index % 2 else "STANDARD",
+                  due=now + timedelta(hours=3 + index % 4), age=timedelta(hours=18 + index % 4))  # fmt: skip
     for index in range(26):
         client = "HARBOUR" if index % 5 == 4 else "NORTHGATE"
         order("new", client, basket(client, 1 if index % 3 else 3), kind="NEXT_DAY" if index % 2 else "STANDARD",
               due=now + timedelta(hours=5 + index), age=timedelta(minutes=12 * index + 5))  # fmt: skip
-    order("new", "HARBOUR", [("COF-HOUSE-250", 24), ("TEA-EARL-50", 12)], kind="WHOLESALE",
-          due=now + timedelta(days=1), age=timedelta(hours=3))  # fmt: skip
+
+    oldest_pallet = dict(
+        db.session.execute(
+            text(
+                "SELECT DISTINCT ON (i.product_id) i.product_id, i.quantity FROM wms.inventory i "
+                "JOIN wms.locations l ON l.id = i.location_id WHERE l.location_type_id = 'BULK' "
+                "ORDER BY i.product_id, i.creation_date, i.id"
+            )
+        ).all()
+    )
+
+    # Each product's oldest pallet is used once, so every order gets the whole pallets it asks for.
+    # A line with a pallet and a few more takes the rest from the pick face.
+    for group, kind, place, hours, pallets, loose in [
+        ("store_staged", "STORE", "York", 3, {"TOWEL-TEA-3": 0, "JAR-500ML": 6}, {"MUG-WHT-350": 8, "CANDLE-FIG": 6}),
+        ("stores", "STORE", "Leeds", 6, {"PLATE-WHT-27": 0, "BOWL-WHT-16": 8}, {"COASTER-CRK-6": 12, "APRON-NVY": 6}),
+        ("stores", "STORE", "Quayside", 7, {"COF-HOUSE-1KG": 10}, {"TEA-EARL-50": 12, "CHOC-HOT-300": 6}),
+        ("transfers", "TRANSFER", "Midlands", 9, {"MUG-BLU-350": 0, "JAR-1L": 6}, {"KNIFE-CHEF-20": 6}),
+        ("new", "STORE", "Bristol", 26, {"MUG-WHT-350": 0, "GLASS-TUM-4": 4}, {"PLATE-WHT-20": 8}),
+        ("new", "STORE", "Norwich", 27, {"FRAME-A4-BLK": 0}, {"CUTLERY-16": 4, "BOARD-BAM-L": 4, "JAR-500ML": 6}),
+        ("new", "STORE", "Quayside", 28, {}, {"COF-HOUSE-250": 24, "TEA-EARL-50": 12}),
+        ("new", "TRANSFER", "Midlands", 30, {"APRON-NVY": 0, "PLATE-WHT-20": 6}, {"MUG-BLU-350": 8}),
+        ("new", "TRANSFER", "South", 31, {"COF-DECAF-250": 0, "TEA-MINT-50": 0}, {"COF-ETHIO-250": 8}),
+    ]:
+        client, *deliver_to = STORES[place]
+        lines = [(sku, oldest_pallet[sku] + extra) for sku, extra in pallets.items()] + list(loose.items())
+        order(group, client, lines, kind=kind, due=now + timedelta(hours=hours), age=timedelta(hours=22 - hours // 2),
+              deliver_to=deliver_to)  # fmt: skip
     # More than the warehouse holds, so there is a problem order to look into.
     order(
         "new",
         "NORTHGATE",
         [("CLOCK-WALL-30", 900)],
-        kind="WHOLESALE",
+        kind="STORE",
         due=now + timedelta(days=2),
         age=timedelta(hours=4),
+        deliver_to=STORES["Leeds"][1:],
     )
     db.session.commit()
     return groups
+
+
+def handset_settings(process: HandsetProcesses, **values) -> dict:
+    """The process's own settings with some values changed."""
+    settings = {key: dict(entry) for key, entry in (process.settings or {}).items()}
+    for key, value in values.items():
+        settings[key] = {**settings.get(key, {"type": "String"}), "value": value}
+    return settings
+
+
+def add_store_picking() -> None:
+    """Allocation, clustering and handset setup for orders that skip the pack bench."""
+    pallets = AllocationSearchRules(
+        code="Find full pallets in reserve", sql_query=FULL_PALLET_RULE, timeout_ms=1500, is_active=True,
+        description="Whole reserve pallets that fit within the quantity still needed",
+    )  # fmt: skip
+    pick_faces = db.session.query(AllocationSearchRules).filter_by(code="Find stock in pick area").one()
+    template = AllocationTemplates(
+        code="Store Picking", description="Full pallets from reserve, then the rest from the pick faces", is_active=True
+    )
+    db.session.add_all([pallets, template])
+    db.session.flush()
+    for sequence, (name, rule) in enumerate(
+        [("Full pallets from reserve", pallets), ("The rest from the pick faces", pick_faces)], start=1
+    ):
+        db.session.add(
+            AllocationTemplateSequences(
+                allocation_template_id=template.id, sequence=sequence, step_name=name,
+                allocation_search_rule_id=rule.id, progression_mode="CONTINUE_IF_REMAINING",
+            )
+        )  # fmt: skip
+    db.session.add(
+        GlobalSettings(key=WAVE_TEMPLATES_SETTING, value=json.dumps({"STORE_PICK": template.code}),
+                       description="Allocation template each wave strategy uses. Others search the pick faces.")
+    )  # fmt: skip
+
+    source = db.session.get(ScheduledJob, "Cluster Wave by Order Container")
+    settings = {key: dict(entry) for key, entry in source.settings.items()}
+    settings["created_task_subtype"] = {"type": "String", "default": ""}
+    settings["full_pallet_subtype"] = {"type": "String", "default": ""}
+    for key, value in {
+        "wave_strategy_to_apply": "STORE_PICK", "allowed_containers": "CAGE",
+        "created_task_subtype": "STORE_PICK", "full_pallet_subtype": "FULL_PALLET",
+    }.items():  # fmt: skip
+        settings[key]["value"] = value
+    db.session.add(
+        ScheduledJob(
+            id="Cluster Store and Transfer Waves", func_ref=source.func_ref, trigger=source.trigger,
+            seconds=source.seconds, args_json=[], kwargs_json={}, paused=False, settings=settings,
+        )
+    )  # fmt: skip
+
+    processes = {process.script_location: process for process in db.session.query(HandsetProcesses)}
+    bulk = processes["Picking/bulk_picking.py"]
+    full_pallet = processes["Picking/full_pallet_picking.py"]
+    for install in db.session.query(HandsetProcessInstalls).filter_by(process_id=full_pallet.id):
+        install.settings = handset_settings(full_pallet, staging_location_id="MARSHAL-1")
+    store = HandsetProcessInstalls(
+        process_id=bulk.id, menu_path="3. Pick/4. Store Picking", display_name="Store Picking", active=True,
+        settings=handset_settings(
+            bulk, screen_title="Store Picking", task_subtype_filter="STORE_PICK", valid_equipment_types="TRUCK",
+            staging_location_id="MARSHAL-1",
+        ),
+    )  # fmt: skip
+    store.roles = list(db.session.query(HandsetProcessInstalls).filter_by(process_id=bulk.id).first().roles)
+    db.session.add(store)
+    db.session.commit()
+
+
+def cluster_singles(wave_id: int) -> None:
+    """One tote for the whole wave, as the bulk clustering job makes it."""
+    allocations = (
+        db.session.query(Allocations)
+        .join(WaveOrderlines, WaveOrderlines.id == Allocations.wave_assignment_id)
+        .filter(WaveOrderlines.wave_id == wave_id)
+        .order_by(Allocations.id)
+        .all()
+    )
+    header = _create_task_header_for_container(
+        wave_id, f"W{wave_id}_A{allocations[0].id}_C001", "TOTE", 50, task_subtype="BULK_PICK"
+    )
+    for allocation in allocations:
+        _add_allocation_to_task(header, allocation, 50)
+    change_status(wave_id, "READY")
 
 
 def run_waves(groups: dict[str, list[str]], people: list[int]) -> None:
     insert("wave_strategies", [
         {"id": "MULTI_CONTAINER_PICK", "description": "One tote per order", "active": True},
         {"id": "SINGLES_BULK", "description": "Single-line orders picked together", "active": True},
+        {"id": "STORE_PICK", "description": "Full pallets from reserve, the rest one order at a time", "active": True},
     ])  # fmt: skip
+    parcels = "SELECT * FROM wave_candidates WHERE coalesce(order_type, '') NOT IN ('STORE', 'TRANSFER')"
     insert("wave_profiles", [
-        {"id": "multi_line_orders", "name": "Orders with several lines", "active": True, "wave_strategy_id": "MULTI_CONTAINER_PICK",
-         "description": "Each order is picked into its own tote",
-         "filter_sql": "SELECT orderline_id FROM wave_candidates WHERE order_id IN "
+        {"id": "multi_line_orders", "name": "eCom Multi Line", "active": True, "wave_strategy_id": "MULTI_CONTAINER_PICK",
+         "description": "Each order is picked into its own tote on a trolley, then packed at the pack bench",
+         "filter_sql": f"SELECT orderline_id FROM ({parcels}) AS parcels WHERE order_id IN "
                        "(SELECT order_id FROM wave_candidates GROUP BY order_id HAVING count(*) > 1)"},
-        {"id": "single_line_orders", "name": "Orders with one line", "active": True, "wave_strategy_id": "SINGLES_BULK",
-         "description": "Single-line orders are picked together, then sorted",
-         "filter_sql": "SELECT orderline_id FROM wave_candidates WHERE order_id IN "
+        {"id": "single_line_orders", "name": "eCom Singles", "active": True, "wave_strategy_id": "SINGLES_BULK",
+         "description": "Orders with one line are picked together in bulk, then packed one by one at the pack bench",
+         "filter_sql": f"SELECT orderline_id FROM ({parcels}) AS parcels WHERE order_id IN "
                        "(SELECT order_id FROM wave_candidates GROUP BY order_id HAVING count(*) = 1)"},
+        {"id": "store_picks", "name": "Store Picks", "active": True, "wave_strategy_id": "STORE_PICK",
+         "description": "Full pallets from reserve, the rest from the pick faces one store at a time, then marshalling",
+         "filter_sql": "SELECT orderline_id FROM wave_candidates WHERE order_type = 'STORE'"},
+        {"id": "transfer_orders", "name": "Transfer Orders", "active": True, "wave_strategy_id": "STORE_PICK",
+         "description": "Picked like store orders and taken straight to marshalling",
+         "filter_sql": "SELECT orderline_id FROM wave_candidates WHERE order_type = 'TRANSFER'"},
     ])  # fmt: skip
+    db.session.execute(text("UPDATE wms.wave_profiles SET auto_allocate = true, auto_cluster = true, auto_release = true"))
     db.session.commit()
 
-    waves = {}
-    for group, name in (
-        ("shipped", "Last week"),
-        ("packing", "Morning 1"),
-        ("picking", "Morning 2"),
-        ("ready", "Afternoon 1"),
+    waves, profiles = {}, {}
+    for group, name, profile in (
+        ("shipped", "Last week", "multi_line_orders"),
+        ("packing", "Morning 1", "multi_line_orders"),
+        ("picking", "Morning 2", "multi_line_orders"),
+        ("ready", "Afternoon 1", "multi_line_orders"),
+        ("singles_packing", "Singles 1", "single_line_orders"),
+        ("singles", "Singles 2", "single_line_orders"),
+        ("store_staged", "Stores 1", "store_picks"),
+        ("stores", "Stores 2", "store_picks"),
+        ("transfers", "Transfers 1", "transfer_orders"),
     ):
-        wave = create_wave(name, "multi_line_orders", priority=50)
+        profiles[group] = profile
+        # Sample waves stay at the stage given here; waves visitors create follow their profile.
+        wave = create_wave(name, profile, priority=50, auto_allocate=False, auto_cluster=False, auto_release=False)
         db.session.commit()
         waves[group] = wave_id = wave["wave_id"]
         change_membership(wave_id, groups[group])
@@ -576,9 +770,18 @@ def run_waves(groups: dict[str, list[str]], people: list[int]) -> None:
     for group, wave_id in waves.items():
         change_status(wave_id, "CLUSTERING")
         db.session.commit()
-        result = cluster_wave_by_order_container(wave_id, "TOTE")
-        if result.get("success") is False:
-            raise RuntimeError(f"Clustering {group} failed: {result}")
+        if profiles[group] == "single_line_orders":
+            cluster_singles(wave_id)
+        else:
+            result = (
+                cluster_wave_by_order_container(wave_id, "TOTE")
+                if profiles[group] == "multi_line_orders"
+                else cluster_wave_by_order_container(
+                    wave_id, "CAGE", created_task_subtype="STORE_PICK", full_pallet_subtype="FULL_PALLET"
+                )
+            )
+            if result.get("success") is False:
+                raise RuntimeError(f"Clustering {group} failed: {result}")
         db.session.commit()
         if group != "ready":
             change_status(wave_id, "RELEASED")
@@ -601,6 +804,16 @@ def run_waves(groups: dict[str, list[str]], people: list[int]) -> None:
             for detail_id, quantity in [(row.id, row.planned_quantity) for row in details]:
                 complete_pick_step(detail_id, picker, quantity, "PACK_IN", to_container_id=container)
             filled.setdefault(group, []).append(container)
+
+    # Singles wait at the pack bench in one tote; store goods go straight to the marshalling lane.
+    for group, destination in (("singles_packing", "PACK_IN"), ("store_staged", "MARSHAL-1")):
+        headers = db.session.query(TaskHeader).filter_by(wave_id=waves[group]).order_by(TaskHeader.id).all()
+        for index, (header_id, container) in enumerate([(row.id, row.container_id) for row in headers]):
+            picker = pickers[index % len(pickers)]
+            assign_tasks_to_user(picker, [header_id])
+            details = db.session.query(TaskDetail).filter_by(task_header_id=header_id).order_by(TaskDetail.sequence)
+            for detail_id, quantity in [(row.id, row.planned_quantity) for row in details]:
+                complete_pick_step(detail_id, picker, quantity, destination, to_container_id=container)
 
     move_containers(filled["shipped"], "PACK_OUT", allocation_policy="allow_all_stock_moves")
     owners = dict(
@@ -649,6 +862,7 @@ def seed() -> dict[str, int]:
     add_stock()
     add_inbound()
     add_inspection()
+    add_store_picking()
     run_waves(add_orders(), people)
     request_counts(db.session, location_id="A01A01", to_location_id="A02A02", note="Weekly count")
     db.session.add(

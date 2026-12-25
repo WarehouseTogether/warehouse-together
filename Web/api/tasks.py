@@ -11,6 +11,7 @@ import marshmallow as ma
 from marshmallow import fields
 
 from Web.database import db
+from Web.error_text import public_error_text
 from Web.permissions import effective_role_names
 from Web.models import (
     TaskHeader, TaskDetail, Inventory, Locations, Equipment, User,
@@ -83,7 +84,7 @@ DETAIL_ALLOWED_STATUSES = {"PLANNED", "RELEASED", "ASSIGNED", "IN_PROGRESS", "PA
 IN_PROGRESS_STATUS_VALUES = {"IN_PROGRESS", "IN PROGRESS"}
 
 PICK_EXECUTION_PROCESS_SCRIPTS = (
-    "Picking/Container_Picking.py", "Picking/bulk_picking.py",
+    "Picking/Container_Picking.py", "Picking/bulk_picking.py", "Picking/full_pallet_picking.py",
 )
 PICKING_PROCESS_SCRIPTS = (*PICK_EXECUTION_PROCESS_SCRIPTS, "Picking/trolley_scan_and_link_containers.py")
 TASK_PROCESS_SCRIPTS = (*PICKING_PROCESS_SCRIPTS, "Move/single_step_replen.py", "Stock/location_count.py")
@@ -824,7 +825,7 @@ class TaskHeaderListView(MethodView):
             db.session.rollback()
             if isinstance(e, HTTPException):
                 raise e
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
 class FulfilmentAdjustmentResponseSchema(ma.Schema):
     orderline_id = fields.String(required=True)
@@ -1143,7 +1144,7 @@ class TaskClaimView(MethodView):
         except Exception as e:
             db.session.rollback()
             if isinstance(e, HTTPException): raise e
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
 @blp.route('/tasks/release', methods=['POST'])
 class TaskReleaseView(MethodView):
@@ -1197,7 +1198,7 @@ class TaskReleaseView(MethodView):
         except Exception as e:
             db.session.rollback()
             if isinstance(e, HTTPException): raise e
-            abort(400, message=str(e))
+            abort(400, message=public_error_text(e))
 
 @blp.route('/task-details')
 class TaskDetailListView(MethodView):

@@ -1,6 +1,6 @@
 {
   "catalog_schema": 1,
-  "catalog_version": "2026.12.23",
+  "catalog_version": "2026.12.24",
   "folders": [
     {
       "icon": "mdi-cube",
@@ -10,7 +10,7 @@
           "active": true,
           "alias": "Items",
           "config": "pages/items/items.json",
-          "hash": "sha256:7c3ab96fe1c3b0c198177acf3b848df9af296924cb4d6a099a448a5fea0e1b61",
+          "hash": "sha256:76ed5a4524a0756fbcd05729189536c61bf208dab55e0fe7706af2bdd7031cbe",
           "name": "items",
           "roles": [
             "superuser"
@@ -88,7 +88,7 @@
           "active": true,
           "alias": "Item Details",
           "config": "pages/items/item_details.json",
-          "hash": "sha256:9b9cf0c052b27b1c65a960c13572ef59f5099214cf2f7c300fe549c98802bd09",
+          "hash": "sha256:330de3467a982ffbf6c99312fbf2946c4a031c44eadd498f63554afc2b296412",
           "name": "item_details",
           "roles": [
             "superuser"
@@ -121,7 +121,7 @@
           "active": true,
           "alias": "Add Barcode",
           "config": "pages/items/frm_add_barcode.json",
-          "hash": "sha256:5227b1576ccd583d500c12d5b4f7438fc4d5449004493221241446c1b7b6329b",
+          "hash": "sha256:3b45324212177fb35c04ea007a92c2669b350b1bad399e21aa3c90691c2ab625",
           "name": "frm_add_barcode",
           "roles": [
             "superuser"
@@ -151,7 +151,7 @@
           "active": true,
           "alias": "Item UOM",
           "config": "pages/items/item_uom.json",
-          "hash": "sha256:1e0e0263b66550666b1cf133977d89b1255928162c2af35f8f46f7d96ff79126",
+          "hash": "sha256:faf02a391aa4914e21eb3d64a72acfb5e221336a65bf02ff30aa36ca422779a2",
           "name": "item_uom",
           "roles": [
             "superuser"
@@ -463,9 +463,9 @@
         },
         {
           "active": true,
-          "alias": "Inbound Shipment Lines ",
+          "alias": "Inbound Shipment Lines",
           "config": "pages/receiving/inbound_shipment_lines.json",
-          "hash": "sha256:02308f36e45d28af8d48ffefb497abf3c8c36c06cea691163df4626e624bdaa2",
+          "hash": "sha256:501bb038503dc644299876d4207a5ac32c5481e38d9642efdba6b28586970d23",
           "name": "inbound_shipment_lines",
           "roles": [
             "operative",
@@ -573,7 +573,7 @@
           "active": true,
           "alias": "Edit Purchase Order",
           "config": "pages/receiving/frm_purchase_order_edit.json",
-          "hash": "sha256:bb950f0fd5d2e73633fb387881944d6baae5f2da09a2236f4bf91180da6e10b1",
+          "hash": "sha256:0d7f0d38ef56f11e77204037c47b53d5b0316feae0a91dcce9602394d171f11d",
           "name": "frm_purchase_order_edit",
           "roles": [
             "operative",
@@ -591,7 +591,7 @@
           "active": true,
           "alias": "Close PO",
           "config": "pages/receiving/frm_purchase_order_close.json",
-          "hash": "sha256:d135d27f0066f5479c891eeb5320dce9716f17548a22f95204ba90114a9d3ad6",
+          "hash": "sha256:20964953cf1422944932634b2646fa8033627013347561437744e17bcf51789f",
           "name": "frm_purchase_order_close",
           "roles": [
             "operative",
@@ -609,7 +609,7 @@
           "active": true,
           "alias": "Add PO Line",
           "config": "pages/receiving/add_po_line.json",
-          "hash": "sha256:8d5171c4a081747d220c403378b3a44c15d636611915f12c0010ef53e8105c01",
+          "hash": "sha256:78da9fe678390dc654c6c453baa53a9c170664bd88cfc7c855ca9ced88d6b3e6",
           "name": "add_po_line",
           "roles": [
             "operative",
@@ -838,7 +838,7 @@
           "active": true,
           "alias": "Replenishment Setup",
           "config": "pages/replenishment/replenishment_rules.json",
-          "hash": "sha256:e6ab9378c8457c482c72f7f68f3902a7863cb235c5c5355f3bb11e7083eeeb11",
+          "hash": "sha256:d5e03d3ccb91b1d72443c55e5690e64d3644ccfcbcdc8a31c074854d1830411d",
           "name": "replenishment_rules",
           "roles": [
             "superuser"
@@ -853,7 +853,7 @@
           "active": true,
           "alias": "Replenishment Tasks",
           "config": "pages/replenishment/replenishment-queue.json",
-          "hash": "sha256:ae2c8e493cbb89436cea2dc51e9ad76c0070de26fb727b11d1bbb6decce666bf",
+          "hash": "sha256:65395f004ed0e102a807383daf232c2d593aae2ee00613645ad31c3c2b1f7adb",
           "name": "Replenishment Queue",
           "roles": [
             "operative",
@@ -871,7 +871,7 @@
           "active": true,
           "alias": "Locations Below Min",
           "config": "pages/replenishment/below_min_max.json",
-          "hash": "sha256:a02e4f6448d8e6221f1967d09aae82672bfc182cf7d4af8c5cdd16546250cadb",
+          "hash": "sha256:96b54516e17a016bed2a855476e889f57c3c736616dac5ea48ac2fb97f5c3bae",
           "name": "below_min_max",
           "roles": [
             "shift_manager",
@@ -903,7 +903,7 @@
           "active": true,
           "alias": "Products Without Pickface",
           "config": "pages/replenishment/products_without_pickface.json",
-          "hash": "sha256:8c89761c85f599e84ff74b4ebd28ff675e5f2daa7160628f6c0e099049220434",
+          "hash": "sha256:46babd9f4f184eec5b5eab53ce129ec20dd6dc2e9088180daba98d9a64be0ba1",
           "name": "products_without_pickface",
           "roles": [
             "shift_manager",
@@ -1111,7 +1111,7 @@
           "active": true,
           "alias": "Allocation Status",
           "config": "pages/orders/order_allocation_status.json",
-          "hash": "sha256:052c2e68562d05cd050315d30e2af4b7363f35fe5a02036a58bbcfca937d771e",
+          "hash": "sha256:a535f32ee4324cd51812e0e4e7edf9cfdef4b288a5292ba38c60b897ef2e81cd",
           "name": "order_allocation_status",
           "roles": [
             "shift_manager",
@@ -1127,7 +1127,7 @@
           "active": true,
           "alias": "Order Flow",
           "config": "pages/orders/order_flo.json",
-          "hash": "sha256:26f96cf41a85c32909005bec36ae094a6a33938d4f12af2b95d5f2a9a7454127",
+          "hash": "sha256:d72139e05086c76f8ce74bde10ec73486ce4e975ed4cd8c82b395c129c5b2ea7",
           "name": "order_flo",
           "roles": [
             "shift_manager",
@@ -1218,7 +1218,7 @@
           "active": true,
           "alias": "Waves",
           "config": "pages/waves/view_waves.json",
-          "hash": "sha256:14f14c011976a918eb2a08dbf5d84b89a82ab8f3290a8f697c1bd822d271fe51",
+          "hash": "sha256:7d805cf072d8510a22d54bc326ba7eba2a6a617e03589cde9998c04d066bd17d",
           "name": "view_waves",
           "roles": [
             "shift_manager",
@@ -1234,7 +1234,7 @@
           "active": true,
           "alias": "Wave Orders",
           "config": "pages/waves/wave_orders.json",
-          "hash": "sha256:f6247c0c3d97df78ac000a1b697f149ab652cc64b1d136075cb279582b4e1229",
+          "hash": "sha256:5af4db328b565758468cbd60f8563384abdbb4fe4341fbbb16f924ba829c5547",
           "name": "wave_orders",
           "roles": [
             "shift_manager",
@@ -1250,7 +1250,7 @@
           "active": true,
           "alias": "Wave Lines",
           "config": "pages/waves/wave_lines.json",
-          "hash": "sha256:202e36d5338e80f6b196f6e9d001e5e266268af243369b17543c2c5a7ff3ede6",
+          "hash": "sha256:1de1a1fb8e219814592f463da262cbd5e8c96359da3eadbd891b5d6559da6254",
           "name": "wave_lines",
           "roles": [
             "shift_manager",
@@ -1264,9 +1264,9 @@
         },
         {
           "active": true,
-          "alias": "Create Wave (Form)",
+          "alias": "Create Wave",
           "config": "pages/waves/frm_create_wave.json",
-          "hash": "sha256:fd17c74615f6df3d1d9deca7b6fb7920bc7b84cfe03bb43e4a9393ec0b0494a4",
+          "hash": "sha256:57c1ed7321fe1130286b125be5485c88845a2f787eda3025265a36921af54818",
           "name": "frm_create_wave",
           "roles": [
             "shift_manager",
@@ -1298,7 +1298,7 @@
           "active": true,
           "alias": "Wave Profiles",
           "config": "pages/waves/view_wave_profiles.json",
-          "hash": "sha256:75b9fa23503b4498e568a337b61ef7618a7c4b1595c438ecba86fc81e3f65c58",
+          "hash": "sha256:c8d58f4c393466b3941c74bebb977211c87adbe87ae44f3f34b45867d515a445",
           "name": "view_wave_profiles",
           "roles": [
             "admin"
@@ -1313,7 +1313,7 @@
           "active": true,
           "alias": "Create Wave Profile",
           "config": "pages/waves/wave_profile_new.json",
-          "hash": "sha256:ec9ca170bab09733a9295c64825bd7d30b8c44b5ee370c45d1939564f6cd1961",
+          "hash": "sha256:fc5fb1601f08e7c5a076f0defd3467cbe4b88f8b9cfc0688d6276c32d04dd4b4",
           "name": "wave_profile_new",
           "roles": [
             "admin"
@@ -1328,7 +1328,7 @@
           "active": true,
           "alias": "Edit Wave Profile",
           "config": "pages/waves/wave_profile_edit.json",
-          "hash": "sha256:e105e7b4753343dce47be691cabaa866694ddf62f341a098a882e1f42ba3c471",
+          "hash": "sha256:d236fbd81cba2e6157d8a18482e8e7694f0f6dc382103b2fb854291c131f07e9",
           "name": "wave_profile_edit",
           "roles": [
             "admin"
@@ -1368,7 +1368,7 @@
           "active": true,
           "alias": "Allocation Templates",
           "config": "pages/allocation/allocation_templates.json",
-          "hash": "sha256:8e2b28979cd59279bda85181ecdb0c094711c50a4a8332a9768ec4c748ea54ff",
+          "hash": "sha256:d1b2fa56c3ca551853ad419d820097c89adca8af757a19553ab3739a8d961a9c",
           "name": "allocation_templates",
           "roles": [
             "superuser"
@@ -1428,7 +1428,7 @@
           "active": true,
           "alias": "Queue Order For Allocation",
           "config": "pages/allocation/allocate_order.json",
-          "hash": "sha256:da99c8e5adfd50a31ea3508a4b6b5b0b68e3e801dc902780da7f5d79d2ed3bba",
+          "hash": "sha256:11c49d5e6d655b4da5546e05abd50b36841c0fe0e27ef81e1a87c7b5c49d5fb6",
           "name": "allocate_order",
           "roles": [
             "shift_manager",
@@ -1445,7 +1445,7 @@
           "active": true,
           "alias": "Orderline Allocation Status",
           "config": "pages/allocation/orderline_allocation_status.json",
-          "hash": "sha256:41acc6c913770ecc3e6e8aa076406c597ee9cd8cd93f619199b3d703ef39651c",
+          "hash": "sha256:1877803e5dba17516ee7f396ef5df80498edc0adf64ada8a4c8231db497e1bc9",
           "name": "orderline_allocation_status",
           "roles": [
             "shift_manager",
@@ -1496,7 +1496,7 @@
           "active": true,
           "alias": "Allocations List",
           "config": "pages/allocation/allocations.json",
-          "hash": "sha256:4dc65172cf77e7df003f9ddcee480526715410503f94540fd83b2471ff1a713f",
+          "hash": "sha256:b284c621525a6458dbfbefd545ac369ea646c73ef5f6e95d434a7fa5b0456b23",
           "name": "allocations",
           "roles": [
             "shift_manager",
@@ -1513,7 +1513,7 @@
           "active": true,
           "alias": "Out Of Stock Products",
           "config": "pages/allocation/out_of_stock_products.json",
-          "hash": "sha256:8caa8c2a3dc555e5719ebfc8d33e202f8e70efd09c5084303bbd66478d1c05d2",
+          "hash": "sha256:e2bafff1a67d6b52bf9cff4315bca436645402fb716a576e851da136891ec32d",
           "name": "out_of_stock_products",
           "roles": [
             "shift_manager",
@@ -1571,7 +1571,7 @@
           "active": true,
           "alias": "Pack In Containers",
           "config": "pages/pack/pack_in_containers.json",
-          "hash": "sha256:b94cb485d24a1b28c2b4c2d460bbf7db2441580ffde7fc27d0360e6b85c44aab",
+          "hash": "sha256:c327ca113b84dfa0837f621435c9ca90efb57cdd8503ecaf86245e48fe0b89ab",
           "name": "pack_in_containers",
           "roles": [
             "operative",
@@ -1607,7 +1607,7 @@
           "active": true,
           "alias": "Pack Out Containers",
           "config": "pages/pack/pack_out_containers.json",
-          "hash": "sha256:e2e9710d5bee423b67f3eb0b8a2bc730acd434899da761b43b00b289e699dbf6",
+          "hash": "sha256:b2ecb7479df83122940d29c33fa3e042b22aa6618249f86237544fe75284f9de",
           "name": "pack_out_containers",
           "roles": [
             "operative",
@@ -1741,7 +1741,7 @@
           "active": true,
           "alias": "Journey Load Plan",
           "config": "pages/load-ship/journey_load_plan.json",
-          "hash": "sha256:b1931d6779c8cecf3a4422f5765bd07d0d2e319d4a0131c1926bcdd8f2f417ef",
+          "hash": "sha256:b79d0b8fcf93dd5b578559f13eccd274f3cc214d9d42c282c1c39b0ba7ed5f40",
           "name": "journey_load_plan",
           "roles": [
             "operative",
@@ -1933,7 +1933,7 @@
           "active": true,
           "alias": "Inventory By Product",
           "config": "pages/inventory/inventory_by_product.json",
-          "hash": "sha256:f70a12165c37f759b2f7b0b64656169209ac15a4a33b859087f96ee63b821b51",
+          "hash": "sha256:16b268f2a54b9e03b1d134e30494c16aa5ec1f5667632df7a8662e31377e393a",
           "name": "inventory_by_product",
           "roles": [
             "operative",
@@ -1951,7 +1951,7 @@
           "active": true,
           "alias": "Inventory By Location",
           "config": "pages/inventory/inventory_by_location.json",
-          "hash": "sha256:0f00f73c6b7652a80e2e4cad10fb4abb8d865c21b481c7008db6123f45a5afd0",
+          "hash": "sha256:ad8434964bbdde19e9e773b739d8d0392d7b7c6daccbf73a2c22d8e4ed602cbc",
           "name": "inventory_by_location",
           "roles": [
             "operative",
@@ -1987,7 +1987,7 @@
           "active": true,
           "alias": "Inventory Transactions",
           "config": "pages/inventory/itl.json",
-          "hash": "sha256:217908c1ae78fb321512ee2e251b2d20b2d63df714feecd49d8059974043a376",
+          "hash": "sha256:350db446c349ff6f4f17479b82d7dd1a1b6ae6d719138d9b580060ad34ba687a",
           "name": "itl",
           "roles": [
             "shift_manager",
@@ -2112,7 +2112,7 @@
           "active": true,
           "alias": "Container Types",
           "config": "pages/containers/tbl_container_types.json",
-          "hash": "sha256:b307d600859be5049773f26cf69c7f8c9ad8877eedc0338ce3b84652bf3ffe97",
+          "hash": "sha256:82e048e445f76c526c3abd5a84f916bc701ba0a572974df202d631a8d066af3d",
           "name": "tbl_container_types",
           "roles": [
             "superuser"
@@ -2127,7 +2127,7 @@
           "active": true,
           "alias": "Containers",
           "config": "pages/containers/tbl_containers.json",
-          "hash": "sha256:578f8cae892b3c9ca5e613bcc536eb6c0fde3ec1d499da78f574a520c47b4208",
+          "hash": "sha256:2706e8c3db651d32c7cec50b0a7fdd7f6c5ec483b2236e4440421795fcc29144",
           "name": "tbl_containers",
           "roles": [
             "shift_manager",
@@ -2388,7 +2388,7 @@
           "active": true,
           "alias": "View Move Tasks",
           "config": "pages/move-tasks/view_move_tasks.json",
-          "hash": "sha256:b11fc30ac469ae8eb07f510b66f81ad64575ad5131b22d2bc7e0336d7f4af1cf",
+          "hash": "sha256:ae3a9f4c4f693dd0e37253dc86febb476c0ad2d00b9f6cd69cb2e4b42bda781b",
           "name": "view_move_tasks",
           "roles": [
             "shift_manager",
@@ -2405,7 +2405,7 @@
           "active": true,
           "alias": "Open Replenishments",
           "config": "pages/move-tasks/view_open_replens.json",
-          "hash": "sha256:a367c4fce9f4761f180ab2bf18386c9a68db2a3186225073934f01b7d9d3f9ea",
+          "hash": "sha256:047dadb516acf9fb98848cffe2d0d228dc2a73d70b8e17f32858f6fa102ab9b2",
           "name": "view_open_replens",
           "roles": [
             "operative",
@@ -2675,7 +2675,7 @@
           "active": true,
           "alias": "Equipment",
           "config": "pages/equipment/view_equipment.json",
-          "hash": "sha256:571a995babb78dd36da6e9c9bd0c91a923239e8d45f687663e6129ae1fe3b196",
+          "hash": "sha256:e82666345983c053f69dea7ca02689c0443574aeb94fd721021c593a52f1ede2",
           "name": "view_equipment",
           "roles": [
             "superuser"
@@ -2878,7 +2878,7 @@
           "active": true,
           "alias": "Users",
           "config": "pages/users/users.json",
-          "hash": "sha256:66410e5fbef86e8984d27e1d8d050f25dccb40498d8592a51e5293312a79db52",
+          "hash": "sha256:b3aee90361647ac66883dc22d1415f36a210a2b82978ca69e9977e8b9b10f62d",
           "name": "users",
           "roles": [
             "admin"
@@ -2923,7 +2923,7 @@
           "active": true,
           "alias": "Set User Homepage",
           "config": "pages/users/frm_set_user_homepage.json",
-          "hash": "sha256:92f281d8fd54aa00bf246f83ffff3377bc85893eeb6680bf8ffbc843c53f63d4",
+          "hash": "sha256:93b01a97e8c095af8d165f3ae722f407927a1dfda968d11fc9f02e2446383b8b",
           "name": "frm_set_user_homepage",
           "roles": [
             "admin"
@@ -2976,7 +2976,7 @@
           "active": true,
           "alias": "Locations",
           "config": "pages/locations/locations.json",
-          "hash": "sha256:29df03f064ca2a21dbeb5b878eb5856f0e67c1edfc869bb90f077d478c4f598f",
+          "hash": "sha256:dafad8ecee5977ee9ecb1827935d2ab7ac88dcbbc97b04c2717467816fc3a69c",
           "name": "locations",
           "roles": [
             "superuser"
@@ -2991,7 +2991,7 @@
           "active": true,
           "alias": "Create Location",
           "config": "pages/locations/create_location.json",
-          "hash": "sha256:f9aade95962c4b520f08f217f8d785df06b2d7855c8ad48d0e71082fd1a2957e",
+          "hash": "sha256:7f125abc4a53f97c6126680636d19e441d72d546a8dd765a631df66eb0b16202",
           "name": "create_location",
           "roles": [
             "superuser"
@@ -3021,7 +3021,7 @@
           "active": true,
           "alias": "Create Location (Bulk)",
           "config": "pages/locations/create_location_bulk.json",
-          "hash": "sha256:ec877e26501f96bb64c63ab93cb1cca5a453bdb8717347274b681ad73cdf7b1f",
+          "hash": "sha256:43118b2ab8ea61988abcd5d0c05a6c0e1ad8d7564bb7f85d2060b5948bac5ec0",
           "name": "create_location_bulk",
           "roles": [
             "superuser"
@@ -3096,7 +3096,7 @@
           "active": true,
           "alias": "Areas",
           "config": "pages/locations/areas.json",
-          "hash": "sha256:7658533096b09cf9895c24aada880147dfa68255c2127cb5ab040b29b57dd44e",
+          "hash": "sha256:77efd25906f034bd14175bb781027ac893025efd8bafee4b4973215ffd21683a",
           "name": "Areas",
           "roles": [
             "superuser"
@@ -3111,7 +3111,7 @@
           "active": true,
           "alias": "Create Area",
           "config": "pages/locations/create_area.json",
-          "hash": "sha256:56e9eb0ce3e88ea199741cf517d3c0e0f797bf3e92316064629c82f4ce642530",
+          "hash": "sha256:a1ac89db02b8e264e23a7bb195d71c6eb8c940079fe6960c732940a04878b4a1",
           "name": "create_area",
           "roles": [
             "superuser"
@@ -3126,7 +3126,7 @@
           "active": true,
           "alias": "Zones",
           "config": "pages/locations/zones.json",
-          "hash": "sha256:827955d43623538399211187cc84386eebc1cdc21ac86a13488854d9b0445425",
+          "hash": "sha256:66dce2ae7b67ff0cb90fc4772985f5c51ff362ee54266b6be8406bc84235154f",
           "name": "Zones",
           "roles": [
             "superuser"
@@ -3141,7 +3141,7 @@
           "active": true,
           "alias": "Create Zone",
           "config": "pages/locations/create_zone.json",
-          "hash": "sha256:35babb2dde7c67af03b6e2d18b91c537d0fc5f653ca3cbe1abf0c81339ceea3a",
+          "hash": "sha256:22d14d5436ad487221fbdc741ef3599fb26406d669ecd46d333c4a4de7438fa8",
           "name": "create_zone",
           "roles": [
             "superuser"
@@ -3156,7 +3156,7 @@
           "active": true,
           "alias": "Area Zones",
           "config": "pages/locations/area_zones.json",
-          "hash": "sha256:30867fbc6abecbd8692b2e187f0c27328b9266769c62bd7e744db07a059b4a74",
+          "hash": "sha256:c3afe7f70aad5712acb30e53db7ac8c8dc8edde843d3bfdedc785bca6d4cad84",
           "name": "Area_Zones",
           "roles": [
             "superuser"
@@ -3218,7 +3218,7 @@
           "active": true,
           "alias": "Location Geometry",
           "config": "pages/locations/warehouse_3d_locations.json",
-          "hash": "sha256:3e794c5cf5c23efe16bce76a13b5f6f0eaac6a1c1abe5f8a27a8b19db039b228",
+          "hash": "sha256:233657b3ad749fc1927fc0f006389d3ba69f609de380bc035e6b2b84c381fa2e",
           "name": "warehouse_3d_locations",
           "roles": [
             "superuser"
@@ -4428,7 +4428,7 @@
           "active": true,
           "alias": "Outbound control",
           "config": "pages/dashboards/outbound_control.json",
-          "hash": "sha256:7b54455981d9a70f99bc8d057913d86d93988d37ee4b4595d2a9469300daed19",
+          "hash": "sha256:11e606dddbc333810849d83caed833be339f6a6e52a9853ef688fd09b04123af",
           "name": "outbound_control",
           "roles": [
             "shift_manager",
@@ -4444,7 +4444,7 @@
           "active": true,
           "alias": "Stock control",
           "config": "pages/dashboards/stock_control.json",
-          "hash": "sha256:fada6ca3395635b6f0de17a0450e313079ccdf4c40033698bf99cff63c2e6d94",
+          "hash": "sha256:fdd341ddc4b6c770ae41319a9e02171cb976d75347fceb152fa0338787c13b19",
           "name": "stock_control",
           "roles": [
             "shift_manager",
@@ -5628,7 +5628,7 @@
           "active": true,
           "alias": "Skills",
           "config": "pages/planning/planning_skills.json",
-          "hash": "sha256:ef9bb0c8d234cf5ba30ba41140b35b9ff777a90a03147ea759aa76004d506fdf",
+          "hash": "sha256:c368e9abf47ef951986637246e13dfaf3b5ca5557adda9d6d64de93c0a95d94f",
           "name": "planning_skills",
           "roles": [
             "shift_manager",

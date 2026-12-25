@@ -180,12 +180,24 @@ def catalog_commands(apply: bool) -> list[tuple[list[str], Path]]:
     ]
 
 
-def sync_catalogs(*, apply: bool, bootstrap: bool = False) -> None:
+def sync_catalogs(*, apply: bool, bootstrap: bool = False, keep_local: bool = False) -> None:
     for command, cwd in catalog_commands(apply):
         env = dict(os.environ)
         if bootstrap:
             env["WT_CATALOG_BOOTSTRAP"] = "1"
-        run(command, cwd=cwd, env=env)
+        env.pop("WT_KEEP_LOCAL_CHANGES", None)
+        if keep_local:
+            env["WT_KEEP_LOCAL_CHANGES"] = "1"
+        try:
+            run(command, cwd=cwd, env=env)
+        except LifecycleError as exc:
+            if "failed (2)" in str(exc) and not keep_local:
+                raise LifecycleError(
+                    f"{exc}\nIf conflicts are listed above, both you and this release changed those pages or processes. "
+                    "To keep your versions, run the upgrade with --keep-local-changes. "
+                    "See docs/operations/migration-policy.md."
+                ) from exc
+            raise
 
 
 def provision_admin(email: str | None, password: str | None) -> None:
@@ -373,8 +385,13 @@ def check_dump_version(connection):
 
 
 def create_backup(config: DatabaseConfig, destination: str | None = None) -> Path:
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    path = Path(destination) if destination else BACKUP_DIR / f"warehouse-together-{release_version()}-{timestamp}.dump"
+    if destination:
+        path = Path(destination)
+    else:
+        # Before an upgrade the data still belongs to the previous release, which is the one that can restore it.
+        installed = current_status(config).get("current_version") or release_version()
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = BACKUP_DIR / f"warehouse-together-{installed}-{timestamp}.dump"
     path.parent.mkdir(parents=True, exist_ok=True)
     sidecar = Path(str(path) + ".json")
     if path.exists() or sidecar.exists():
@@ -474,7 +491,8 @@ def command_upgrade(args) -> None:
             raise LifecycleError("Upgrade requires an installed Warehouse Together database")
         previous = current_status(config).get("current_version")
         migration("current")
-        sync_catalogs(apply=False)
+        keep_local = args.keep_local_changes
+        sync_catalogs(apply=False, keep_local=keep_local)
         if args.dry_run:
             log(f"Dry run passed: {previous or 'unversioned'} -> {target}")
             return
@@ -486,8 +504,8 @@ def command_upgrade(args) -> None:
         try:
             backup = create_backup(config)
             migration("upgrade", "head")
-            sync_catalogs(apply=False)
-            sync_catalogs(apply=True)
+            sync_catalogs(apply=False, keep_local=keep_local)
+            sync_catalogs(apply=True, keep_local=keep_local)
             run([sys.executable, "-m", "provision_admin", "--scheduler-only"], cwd=ROOT / "Web")
             ensure_history_table(lock_connection)
             record_history(
@@ -689,6 +707,11 @@ def parser() -> argparse.ArgumentParser:
     upgrade = commands.add_parser("upgrade", allow_abbrev=False, help="Safely upgrade to the checked-out release")
     upgrade.add_argument("--dry-run", action="store_true")
     upgrade.add_argument("--status", action="store_true")
+    upgrade.add_argument(
+        "--keep-local-changes",
+        action="store_true",
+        help="Keep your version of each page and handset process that both you and this release changed",
+    )
     upgrade.add_argument("--target-version")
     upgrade.add_argument("--database-timeout", type=int, default=60)
     upgrade.set_defaults(func=command_upgrade)

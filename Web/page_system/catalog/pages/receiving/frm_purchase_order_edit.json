@@ -13,7 +13,7 @@
       "autoPopulateColumn": "id",
       "label": "Purchase Order",
       "name": "id",
-      "placeholder": "Enter New Text Field",
+      "placeholder": "",
       "readOnly": true,
       "required": false,
       "type": "text"
@@ -86,7 +86,7 @@
   ],
   "header": {
     "header_text": null,
-    "title": "Purchase Order Header Edit"
+    "title": "Edit Purchase Order"
   },
   "load_sql": "select * from inbound_orders where type = 'PURCHASE_ORDER' and id = :po_number",
   "parameters": {

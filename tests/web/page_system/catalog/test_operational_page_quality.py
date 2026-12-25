@@ -180,3 +180,29 @@ def test_representative_process_flows_fit_and_only_reference_real_destinations()
     shipping = _load_json("pages/shipping/overview_flow.json")
     assert "elements" not in shipping
     assert "inbound" not in json.dumps(shipping).lower()
+
+
+def test_no_page_shows_a_database_name_or_editor_default_as_text() -> None:
+    raw_name = re.compile(r"[a-z]+(_[a-z]+)*")
+    defaults = {"Form Title", "heading text"}
+    problems = []
+    for name, entry in _manifest_entries().items():
+        config = _load_json(entry["config"])
+        header = config.get("header") or {}
+        for text in (entry["alias"], header.get("title") or "", header.get("header_text") or ""):
+            if text in defaults or text != text.strip() or "(Form)" in text or raw_name.fullmatch(text):
+                problems.append((name, text))
+        columns = ((config.get("elements") or {}).get("table") or {}).get("columns") or {}
+        problems += [
+            (name, column["title"])
+            for column in columns.values()
+            if column.get("visible", True) and raw_name.fullmatch(column.get("title") or "")
+        ]
+        if '"placeholder": "Enter New ' in json.dumps(config):
+            problems.append((name, "placeholder"))
+    assert problems == []
+
+
+def test_location_zone_filter_treats_the_zone_as_text() -> None:
+    # Zone codes are text, so a numeric filter made the whole page fail.
+    assert _load_json("pages/locations/locations.json")["elements"]["table"]["columns"]["zone_id"]["type"] == "text"

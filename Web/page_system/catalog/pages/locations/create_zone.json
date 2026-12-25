@@ -16,7 +16,7 @@
       "defaultValue": "",
       "label": "Zone ID",
       "name": "txt_id",
-      "placeholder": "Enter New Text Field",
+      "placeholder": "",
       "readOnly": false,
       "required": true,
       "type": "text"
@@ -26,7 +26,7 @@
       "defaultValue": "",
       "label": "Zone Description",
       "name": "txt_description",
-      "placeholder": "Enter New Text Field",
+      "placeholder": "",
       "readOnly": false,
       "required": true,
       "type": "text"
@@ -60,7 +60,7 @@
   ],
   "header": {
     "header_text": "",
-    "title": "Form Title"
+    "title": "Create Zone"
   },
   "load_sql": "",
   "parameters": {},

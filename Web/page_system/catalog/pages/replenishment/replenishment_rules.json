@@ -68,7 +68,7 @@
             }
           },
           "sort_order": 4,
-          "title": "location_id",
+          "title": "Location",
           "type": "text",
           "visible": true
         },
@@ -81,14 +81,14 @@
         "max": {
           "link": "",
           "sort_order": 6,
-          "title": "max",
+          "title": "Max",
           "type": "int4",
           "visible": true
         },
         "min": {
           "link": "",
           "sort_order": 5,
-          "title": "min",
+          "title": "Min",
           "type": "int4",
           "visible": true
         },
@@ -109,7 +109,7 @@
         "product_description": {
           "link": "",
           "sort_order": 12,
-          "title": "product_description",
+          "title": "Product Description",
           "type": "text",
           "visible": true
         },
@@ -124,7 +124,7 @@
             }
           },
           "sort_order": 3,
-          "title": "product_id",
+          "title": "Product ID",
           "type": "text",
           "visible": true
         },
@@ -164,7 +164,7 @@
     }
   },
   "header": {
-    "header_text": "View and Manage Replenishment Min/Max Levels",
-    "title": "Replenishment Trigger Levels"
+    "header_text": "Minimum and maximum stock levels for each pick face.",
+    "title": "Replenishment Setup"
   }
 }

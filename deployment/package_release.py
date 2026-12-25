@@ -19,10 +19,11 @@ EXTRAS = {
     "compose.yaml",
     "deployment/nginx.conf.example",
     "print_worker/config.example.yaml",
-    "docs/operations/production-readiness.md",
-    "docs/operations/deployment.md",
-    "docs/operations/backup-and-rollback.md",
-    "docs/operations/demo-server.md",
+    "README.md",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
     "deployment/backup-offsite",
     "deployment/demo/Caddyfile",
     "deployment/demo/compose.yaml",
@@ -35,7 +36,7 @@ def release_files(root):
     # Use the same inclusion list as Docker. Only Git-visible inputs are eligible.
     paths = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=root)
     visible = set(paths.decode().split("\0"))
-    files = set(EXTRAS)
+    files = EXTRAS | {name for name in visible if name.startswith("docs/") and name.endswith(".md")}
     for rule in (root / ".dockerignore").read_text().splitlines():
         if rule.startswith("!"):
             pattern = rule[1:]

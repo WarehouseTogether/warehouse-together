@@ -1,10 +1,21 @@
 # Warehouse Together
 
-Warehouse Together is an open-source warehouse management system for growing operations. The supported production deployment is Docker Compose on a single Linux server, with either the bundled PostgreSQL service or an external PostgreSQL 16 server.
+Warehouse Together is an open-source warehouse management system for growing operations. It runs in a browser for the office and on any phone or scanner for the warehouse floor.
 
-Docker Compose is the only supported production topology. Per-service Python,
-systemd, and hand-built container installations are development experiments and
-are not covered by the release, upgrade, backup, or rollback guarantees.
+[Try the demo](https://demo.warehousetogether.com) · [Website](https://warehousetogether.com) · [Guides](docs/README.md) · [What changed](CHANGELOG.md)
+
+## What it does
+
+- **Inbound:** purchase orders, shipment notices and blind receipts, a goods-in diary, and directed putaway.
+- **Stock:** containers, lots, serial numbers, stock conditions, counts, adjustments and a full movement history.
+- **Outbound:** orders, waves that can allocate, cluster and release themselves, container, bulk, trolley and full pallet picking, packing, loading and dispatch.
+- **Replenishment, kitting, returns and inspections**, with rules you set up yourself.
+- **Planning:** shifts, forecasts, rotas, time recording and productivity.
+- **Fits your site:** change pages, handset steps, labels and scheduled jobs without changing the code. Import and export Excel or CSV, or connect through the [HTTP API](docs/components/api-quick-start.md).
+
+[Roadmap and process coverage](docs/getting-started/roadmap.md) lists what it does not do yet. Before going live, follow the [rollout plan](docs/getting-started/plan-your-rollout.md) and [go-live checklist](docs/operations/go-live-checklist.md).
+
+The supported production deployment is Docker Compose on a single Linux server, with either the bundled PostgreSQL service or an external PostgreSQL 16 server. Other ways of running it are for development only, and the release, upgrade, backup and rollback guarantees do not cover them.
 
 ## Supported versions
 
@@ -18,7 +29,7 @@ The container image fixes the Python and Node versions, installs the pinned Pyth
 ## Install
 
 ```bash
-git clone https://github.com/WarehouseTogether/warehouse-together.git
+git clone --branch v1.0.0 https://github.com/WarehouseTogether/warehouse-together.git
 cd warehouse-together
 ./warehouse-together install --generate-secrets
 ```
@@ -34,10 +45,10 @@ The installer refuses an unrecognised non-empty database. It is idempotent for a
 ./warehouse-together backup
 ./warehouse-together upgrade --dry-run
 ./warehouse-together upgrade
-./warehouse-together restore /backups/warehouse-together-0.3.1-TIMESTAMP.dump --confirm
+./warehouse-together restore /backups/warehouse-together-1.0.0-TIMESTAMP.dump --confirm
 ```
 
-See [deployment and configuration](docs/operations/deployment.md), [backup and rollback](docs/operations/backup-and-rollback.md), [migration policy](docs/operations/migration-policy.md), and [troubleshooting](docs/operations/troubleshooting.md).
+See [deployment and configuration](docs/operations/deployment.md), [backup and rollback](docs/operations/backup-and-rollback.md), [versions and compatibility](docs/operations/versioning.md), and [troubleshooting](docs/operations/troubleshooting.md).
 
 ## Development checks
 
@@ -79,4 +90,4 @@ When developing the React interface, also run `npm --prefix gui run dev` and set
 
 ## Community
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md). Warehouse Together is licensed under the Apache License 2.0.
+Questions, bugs and ideas are welcome in [issues](https://github.com/WarehouseTogether/warehouse-together/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as [SECURITY.md](SECURITY.md) explains. Warehouse Together is licensed under the Apache License 2.0.
