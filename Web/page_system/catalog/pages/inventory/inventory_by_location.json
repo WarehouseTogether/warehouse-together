@@ -16,7 +16,7 @@
         "allocated_quantity": {
           "link": "",
           "sort_order": 6,
-          "title": "allocated_quantity",
+          "title": "Allocated Quantity",
           "type": "int8",
           "visible": true
         },
@@ -30,28 +30,28 @@
         "location_id": {
           "link": "",
           "sort_order": 1,
-          "title": "location_id",
+          "title": "Location",
           "type": "varchar",
           "visible": true
         },
         "product_description": {
           "link": "",
           "sort_order": 4,
-          "title": "product_description",
+          "title": "Product Description",
           "type": "text",
           "visible": true
         },
         "product_id": {
           "link": "",
           "sort_order": 2,
-          "title": "product_id",
+          "title": "Product ID",
           "type": "text",
           "visible": true
         },
         "total_quantity": {
           "link": "",
           "sort_order": 5,
-          "title": "total_quantity",
+          "title": "Total Quantity",
           "type": "numeric",
           "visible": true
         },

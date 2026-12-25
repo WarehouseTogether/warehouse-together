@@ -49,42 +49,42 @@
         "cube": {
           "link": "",
           "sort_order": 3,
-          "title": "cube",
+          "title": "Cube",
           "type": "int8",
           "visible": true
         },
         "height": {
           "link": "",
           "sort_order": 4,
-          "title": "height",
+          "title": "Height",
           "type": "int4",
           "visible": true
         },
         "id": {
           "link": "",
           "sort_order": 1,
-          "title": "id",
+          "title": "Type ID",
           "type": "text",
           "visible": true
         },
         "length": {
           "link": "",
           "sort_order": 5,
-          "title": "length",
+          "title": "Length",
           "type": "int4",
           "visible": true
         },
         "name": {
           "link": "",
           "sort_order": 2,
-          "title": "name",
+          "title": "Name",
           "type": "varchar",
           "visible": true
         },
         "width": {
           "link": "",
           "sort_order": 6,
-          "title": "width",
+          "title": "Width",
           "type": "int4",
           "visible": true
         }

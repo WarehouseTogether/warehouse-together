@@ -5,7 +5,7 @@
       "defaultValue": "",
       "label": "PO Number",
       "name": "txt_poid",
-      "placeholder": "Enter New Text Field",
+      "placeholder": "",
       "readOnly": true,
       "required": false,
       "type": "text"
@@ -34,7 +34,7 @@
       "defaultValue": "",
       "label": "Quantity",
       "name": "txt_quantity",
-      "placeholder": "Enter New Number Field",
+      "placeholder": "",
       "readOnly": false,
       "required": true,
       "type": "number",
@@ -45,7 +45,7 @@
       "button_label": "Add",
       "id": "action_1745271880374",
       "name": "button_1745271880374",
-      "placeholder": "Enter New Text Field",
+      "placeholder": "",
       "required": false,
       "type": "button",
       "action": {

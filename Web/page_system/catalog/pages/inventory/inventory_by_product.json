@@ -120,7 +120,7 @@
     }
   },
   "header": {
-    "header_text": "See Inventory For Every Product",
+    "header_text": "Stock held for every product.",
     "title": "Inventory By Product"
   },
   "parameters": {

@@ -116,7 +116,7 @@
     }
   },
   "header": {
-    "header_text": "Rows are shown in reverse delivery sequence, which is the V1 loading sequence.",
+    "header_text": "Rows are shown in reverse delivery sequence, which is the loading sequence.",
     "title": "Journey Load Plan"
   },
   "parameters": {

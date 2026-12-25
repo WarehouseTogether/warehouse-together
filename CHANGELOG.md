@@ -24,6 +24,7 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 - The built-in clustering jobs look for work every 5 seconds instead of every minute, and one wave that cannot be clustered no longer holds up the other bulk waves. Jobs you added yourself keep their own interval.
 - The release package includes the README and all the guides.
 - Every change is now tested by upgrading the previous release with sample data.
+- Clearer page titles and column names, and browser tabs that show the page and Warehouse Together.
 - Page descriptions are hidden until you turn them on in the account menu.
 - The Outbound and Stock dashboards no longer have a client dropdown.
 - The demo warehouse has order profiles for eCom Singles, eCom Multi Line, Store Picks and Transfer Orders, and the Order Flow page shows them. Their waves run from allocation to release automatically.
@@ -33,6 +34,8 @@ The first stable release. From now on, [versions and compatibility](docs/operati
 - The Allocation Queue Manager job used the replenishment template on a new install, so it could allocate eCom orders from reserve. It now allocates the same way as the Queue Allocation button. Upgrading corrects existing installs.
 - Database errors showed SQL and its values to people who are not administrators. They now see a plain message, and the detail goes to the server log.
 - A link to the API description page could make it load another site's description.
+- Filtering Locations by zone failed.
+- Order Flow cut off part of the diagram.
 - Planning: deleting a skill failed on new installations.
 - The backup made before an upgrade was named after the new release. It now carries the name of the release that can restore it.
 

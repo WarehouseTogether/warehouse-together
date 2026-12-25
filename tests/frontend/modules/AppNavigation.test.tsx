@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http } from "../../../gui/src/lib/http";
+import * as api from "../../../gui/src/lib/api";
 import * as dialogs from "../../../gui/src/lib/dialogs";
 
 const { pageMounts, configRequest } = vi.hoisted(() => ({
@@ -143,6 +144,22 @@ afterEach(async () => {
 });
 
 describe("dynamic page navigation", () => {
+  it.each([
+    ["/ui#/pages/purchase_orders", "Purchase Orders - Warehouse Together"],
+    ["/ui#/handset", "Virtual Handset - Warehouse Together"],
+  ])("names the browser tab after the page at %s", async (url, title) => {
+    window.history.replaceState(null, "", url);
+    await start();
+    expect(document.title).toBe(title);
+  });
+
+  it("shows only the product name in the browser tab before sign-in", async () => {
+    vi.spyOn(api, "getWhoAmI").mockResolvedValue({ authenticated: false } as any);
+    window.history.replaceState(null, "", "/ui");
+    await start();
+    expect(document.title).toBe("Warehouse Together");
+  });
+
   it("expands both ancestor folders for a bookmarked nested page", async () => {
     window.history.replaceState(null, "", "/ui#/pages/planning_skills_matrix");
     await start();

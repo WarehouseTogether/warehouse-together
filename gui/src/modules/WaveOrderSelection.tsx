@@ -732,7 +732,7 @@ export default function WaveOrderSelection({ urlParams, pageConfig, refreshToken
         : `There is no ${balanceLabel} quantity to defer.`
       if (
         !(await confirmDialog(
-          `${action === 'finish' ? 'Finish this wave and defer' : 'Defer'} its ${balanceLabel} balance?\n\n${detail}\n\nDeferred units stay outstanding on the customer order. No new wave is created.`
+          `${action === 'finish' ? 'Finish this wave and defer its' : "Defer this wave's"} ${balanceLabel} balance?\n\n${detail}\n\nDeferred units stay outstanding on the customer order. No new wave is created.`
         ))
       )
         return

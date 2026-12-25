@@ -188,7 +188,7 @@
     }
   },
   "header": {
-    "title": "Inventory Transaction Log"
+    "title": "Inventory Transactions"
   },
   "parameters": {},
   "type": "Table"

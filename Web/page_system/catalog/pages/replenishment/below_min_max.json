@@ -68,7 +68,7 @@
           "sort_order": 4
         },
         "product_description": {
-          "title": "Item Descriptio",
+          "title": "Item Description",
           "link": "",
           "visible": true,
           "type": "text",
@@ -101,7 +101,7 @@
     }
   },
   "header": {
-    "header_text": "Outstanding replenishments",
-    "title": "Locations below min max"
+    "header_text": "Pick faces holding less than their minimum.",
+    "title": "Locations Below Min"
   }
 }

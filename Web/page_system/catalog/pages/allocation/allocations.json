@@ -34,7 +34,7 @@
         "inventory_id": {
           "link": "",
           "sort_order": 2,
-          "title": "inventory_id",
+          "title": "Inventory ID",
           "type": "int8",
           "visible": true
         },

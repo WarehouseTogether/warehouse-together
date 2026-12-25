@@ -4,42 +4,42 @@
       "columns": {
         "attribute_group_id": {
           "link": "",
-          "title": "attribute_group_id",
+          "title": "Attribute Group",
           "visible": true
         },
         "cube": {
           "link": "",
-          "title": "cube",
+          "title": "Cube (mm3)",
           "visible": true
         },
         "description": {
           "link": "",
-          "title": "description",
+          "title": "Description",
           "visible": true
         },
         "height": {
           "link": "",
-          "title": "height",
+          "title": "Height",
           "visible": true
         },
         "id": {
           "link": "",
-          "title": "id",
+          "title": "Product ID",
           "visible": true
         },
         "length": {
           "link": "",
-          "title": "length",
+          "title": "Length",
           "visible": true
         },
         "weight": {
           "link": "",
-          "title": "weight",
+          "title": "Weight",
           "visible": true
         },
         "width": {
           "link": "",
-          "title": "width",
+          "title": "Width",
           "visible": true
         }
       },
@@ -48,7 +48,7 @@
     }
   },
   "header": {
-    "header_text": "heading text",
+    "header_text": "Dimensions and weight of the selected item.",
     "title": "Item Details"
   },
   "parameters": {

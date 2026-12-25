@@ -58,14 +58,14 @@
         "customer": {
           "link": "",
           "sort_order": 3,
-          "title": "customer",
+          "title": "Customer",
           "type": "varchar",
           "visible": true
         },
         "order_id": {
           "link": "",
           "sort_order": 2,
-          "title": "order_id",
+          "title": "Order",
           "type": "varchar",
           "visible": true
         },

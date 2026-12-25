@@ -41,21 +41,21 @@
         "conversion_factor": {
           "link": "",
           "sort_order": 1,
-          "title": "conversion_factor",
+          "title": "Conversion Factor",
           "type": "numeric",
           "visible": true
         },
         "product_id": {
           "link": "",
           "sort_order": 2,
-          "title": "product_id",
+          "title": "Product ID",
           "type": "text",
           "visible": true
         },
         "uom_code": {
           "link": "",
           "sort_order": 3,
-          "title": "uom_code",
+          "title": "UOM Code",
           "type": "text",
           "visible": true
         }

@@ -108,7 +108,7 @@
         "status": {
           "link": "",
           "sort_order": 7,
-          "title": "status",
+          "title": "Status",
           "type": "varchar",
           "visible": true
         },
@@ -118,7 +118,7 @@
           "link": "",
           "sort_order": 10,
           "time_style": "medium",
-          "title": "updated_at",
+          "title": "Last Updated",
           "type": "timestamp",
           "visible": true
         },

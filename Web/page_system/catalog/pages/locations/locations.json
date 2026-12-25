@@ -71,7 +71,7 @@
             }
           },
           "sort_order": 2,
-          "title": "Edit Loction"
+          "title": "Edit Location"
         },
         "btn_lock_location": {
           "display_mode": "ALWAYS",
@@ -150,13 +150,13 @@
               }
             }
           },
-          "title": "id",
+          "title": "Location ID",
           "type": "text",
           "visible": true
         },
         "location_type_id": {
           "link": "",
-          "title": "location_type_id",
+          "title": "Location Type",
           "type": "text",
           "visible": true
         },
@@ -174,20 +174,20 @@
               }
             }
           },
-          "title": "seeinventory",
+          "title": "Inventory",
           "type": "text",
           "visible": true
         },
         "sort_sequence": {
           "link": "",
-          "title": "sort_sequence",
+          "title": "Sort Sequence",
           "type": "int4",
           "visible": true
         },
         "zone_id": {
           "link": "",
-          "title": "zone_id",
-          "type": "int4",
+          "title": "Zone",
+          "type": "text",
           "visible": true
         }
       },
@@ -196,7 +196,7 @@
   },
   "header": {
     "header_text": "Show all locations within the system",
-    "title": "Location Master"
+    "title": "Locations"
   },
   "parameters": {
     "location_id": {

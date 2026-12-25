@@ -9,13 +9,13 @@
       "sql": "SELECT id, zone_id, x, y, z, length, width, height FROM wms.locations WHERE id ~ '^[A-Z][0-9]{2}[A-Z][0-9]{2}$' ORDER BY id",
       "columns": {
         "id": {
-          "title": "Id",
+          "title": "Location ID",
           "type": "text",
           "visible": true,
           "sort_order": 0
         },
         "zone_id": {
-          "title": "Zone Id",
+          "title": "Zone",
           "type": "text",
           "visible": true,
           "sort_order": 1

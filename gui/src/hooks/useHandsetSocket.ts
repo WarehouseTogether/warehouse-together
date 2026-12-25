@@ -246,7 +246,6 @@ export const useHandsetSocket = (handsetPort: number | null = 8081): UseHandsetS
   const emitStartInstall = useCallback(
     (installId: number) => {
       if (socketRef.current?.connected) {
-        console.log('Emitting start_install for install_id:', installId)
         socketRef.current.emit('start_install', { install_id: installId })
       } else {
         console.warn('Cannot start install: socket not connected')

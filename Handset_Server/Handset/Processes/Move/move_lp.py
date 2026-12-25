@@ -8,7 +8,7 @@ from runtime_config import API_BASE_URL
 from Handset.Common.Flows._api import post_stock
 
 __version__ = "1.2.0"
-__description__ = "Move a license plate (LP)"
+__description__ = "Move a licence plate (LP)"
 __name__ = "Move LP"
 __default_handset_path__ = "Move/Move LP"
 
@@ -303,7 +303,7 @@ async def _resolve_directed_destination(
 
 
 async def start(client, user, config: SettingsManager):
-    await client.title("Move License Plate")
+    await client.title("Move Licence Plate")
 
     allowed_container_types = _normalize_csv_upper(
         await _config_get(

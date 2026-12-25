@@ -55,7 +55,7 @@
         "available_inventory": {
           "link": "",
           "sort_order": 5,
-          "title": "available_inventory",
+          "title": "Available Inventory",
           "type": "numeric",
           "visible": true
         },
@@ -69,7 +69,7 @@
         "id": {
           "link": "",
           "sort_order": 1,
-          "title": "orderline_id",
+          "title": "Order Line",
           "type": "varchar",
           "visible": true
         },
@@ -97,7 +97,7 @@
         "product_id": {
           "link": "",
           "sort_order": 3,
-          "title": "product_id",
+          "title": "Product ID",
           "type": "text",
           "visible": true
         },
