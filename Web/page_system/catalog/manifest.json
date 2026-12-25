@@ -5628,7 +5628,7 @@
           "active": true,
           "alias": "Skills",
           "config": "pages/planning/planning_skills.json",
-          "hash": "sha256:ef9bb0c8d234cf5ba30ba41140b35b9ff777a90a03147ea759aa76004d506fdf",
+          "hash": "sha256:c368e9abf47ef951986637246e13dfaf3b5ca5557adda9d6d64de93c0a95d94f",
           "name": "planning_skills",
           "roles": [
             "shift_manager",

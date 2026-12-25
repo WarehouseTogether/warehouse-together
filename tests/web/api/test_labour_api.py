@@ -55,6 +55,8 @@ def staff(app, monkeypatch):
         def query(sql, **params):
             return session.execute(text(sql), {"tag": tag, "worker": users[0].id, **params})
 
+        # A site can ask for a skill to pick; these tests start Picking without one.
+        query("UPDATE wms.labour_activities SET required_skill_code=NULL WHERE code='PICK'")
         query("INSERT INTO wms.labour_skills(code,name) VALUES(:tag,'Reach truck ' || :tag)")
         query("""INSERT INTO wms.labour_activities(code,name,work_unit,seconds_per_unit,required_skill_code) VALUES
                  ('open-' || :tag,'Open ' || :tag,'LINES',60,NULL),('skilled-' || :tag,'Skilled ' || :tag,'LINES',60,:tag)""")
