@@ -51,3 +51,18 @@ variants can have narrower grants. Declare `__default_roles__` for any new
 process that is not ordinary daily work. Custom group grants are preserved by
 sync and included in its recorded metadata hash. Conflicting local settings
 continue to require review.
+
+## Who owns what
+
+- This catalog owns the process row: name, description, category, default menu path,
+  settings definitions and flags.
+- `deployment/engine_setup` owns every menu entry it supplies for a process: menu path,
+  name, order, settings, category and groups. Sync does not write to the menu entries of
+  those processes.
+- For a process without a supplied menu entry, this catalog also owns the entry it created.
+
+A process counts as changed by the site when its row differs from the last sync, or when
+one of its supplied menu entries differs from what the engine setup recorded. Granting or removing one of the site's own groups does not count.
+
+Settings nobody edited take the new defaults from the source. The engine setup takes over
+the menu entry this catalog created for a process, unless the site has edited it.

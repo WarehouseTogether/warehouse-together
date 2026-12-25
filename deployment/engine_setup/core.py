@@ -7,10 +7,11 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
+from itertools import chain, combinations, islice
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence
 
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from Web.permissions import BUILTIN_ROLE_NAMES, LEGACY_ROLE_MAPPING
 
@@ -639,6 +640,94 @@ def _merged_install_roles(existing: Iterable[str], desired: Iterable[str]) -> Li
     return sorted(set(desired) | (set(existing) - MANAGED_ROLE_NAMES), key=str.casefold)
 
 
+def _install_role_names(db, install_id: int) -> List[str]:
+    rows = db.session.execute(
+        text(
+            """
+            SELECT r.name
+            FROM engine.roles_handset_process_installs rhpi
+            JOIN public.role r ON r.id = rhpi.role_id
+            WHERE rhpi.install_id = :install_id
+            """
+        ),
+        {"install_id": install_id},
+    ).fetchall()
+    return sorted((str(row[0]) for row in rows), key=str.casefold)
+
+
+def _live_install_payload(install: Mapping[str, Any], roles: List[str], has_category: bool) -> Dict[str, Any]:
+    payload = {
+        "menu_path": install.get("menu_path"),
+        "display_name": install.get("display_name"),
+        "sort_order": install.get("sort_order"),
+        "active": install.get("active"),
+        "settings": install.get("settings") or {},
+        "roles": roles,
+    }
+    if has_category:
+        payload["category"] = install.get("category")
+    return payload
+
+
+def load_site_groups(db) -> List[str]:
+    """Groups the site created, as opposed to the supplied ones."""
+    names = (str(row[0]) for row in db.session.execute(text("SELECT name FROM public.role")).fetchall())
+    return sorted((name for name in names if name not in MANAGED_ROLE_NAMES), key=str.casefold)
+
+
+def recorded_role_lists(live_roles: Iterable[str], site_groups: Sequence[str]) -> Iterator[List[str]]:
+    """Role lists that a recorded hash may cover if only the site's own groups changed since.
+
+    Those groups are always kept, so granting or removing one never competes with a release.
+    A hash holds the groups of its time, so try the likely sets first, then the smallest.
+    """
+    live = list(live_roles)
+    supplied = [name for name in live if name in MANAGED_ROLE_NAMES]
+    subsets = chain.from_iterable(combinations(site_groups, size) for size in range(1, len(site_groups) + 1))
+    for groups in chain(([], [name for name in live if name not in MANAGED_ROLE_NAMES]), islice(subsets, 1024)):
+        yield sorted([*supplied, *groups], key=str.casefold)
+
+
+def load_supplied_install_hashes(db) -> Dict[str, set[str]]:
+    """Recorded hashes of the installs this setup wrote, by menu path.
+
+    The first part of an item key can be an older process key than the one in the
+    database, so only the menu path identifies the install.
+    """
+    if not inspect(db.session.connection()).has_table(STATE_TABLE, schema=ENGINE_SCHEMA):
+        return {}
+    rows = db.session.execute(
+        text(f"SELECT item_key, metadata_hash FROM {ENGINE_SCHEMA}.{STATE_TABLE} WHERE item_type = :item_type"),
+        {"item_type": STATE_ITEM_HANDSET_INSTALL},
+    ).fetchall()
+    hashes: Dict[str, set[str]] = {}
+    for item_key, metadata_hash in rows:
+        hashes.setdefault(str(item_key).split("::", 1)[-1], set()).add(str(metadata_hash))
+    return hashes
+
+
+def supplied_installs_edited(
+    db, process_id: int, supplied_hashes: Dict[str, set[str]], site_groups: Sequence[str]
+) -> Optional[bool]:
+    """Say whether the site edited an install this setup wrote; None if it wrote none for this process."""
+    rows = db.session.execute(
+        text("SELECT * FROM engine.handset_process_installs WHERE process_id = :process_id"),
+        {"process_id": process_id},
+    ).mappings()
+    supplied = [dict(row) for row in rows if row["menu_path"] in supplied_hashes]
+    if not supplied:
+        return None
+    for install in supplied:
+        roles = _install_role_names(db, int(install["id"]))
+        recorded = supplied_hashes[install["menu_path"]]
+        if not any(
+            _metadata_hash(_live_install_payload(install, names, "category" in install)) in recorded
+            for names in recorded_role_lists(roles, site_groups)
+        ):
+            return True
+    return False
+
+
 def _sync_install_roles(db, install_id: int, roles: List[str], result: EngineSetupResult, apply: bool) -> None:
     existing = {
         str(row[0])
@@ -689,10 +778,13 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
         result.add("missing_table", "engine.handset_process_installs")
         return
 
+    from Handset_Server.process_catalog.core import created_install_unchanged
+
     desired_install_ids: set[int] = set()
     managed_process_ids: set[int] = set()
     has_category = _column_exists(db, ENGINE_SCHEMA, "handset_process_installs", "category")
     json_columns = {"settings"}
+    site_groups = load_site_groups(db)
 
     for install_row in manifest.get("handset_process_installs") or []:
         process_id = _find_process_id(db, install_row)
@@ -728,39 +820,18 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
         if has_category:
             desired_payload["category"] = desired.get("category")
         if existing is not None:
-            existing_roles = sorted(
-                (
-                    str(row[0])
-                    for row in db.session.execute(
-                        text(
-                            """
-                            SELECT r.name
-                            FROM engine.roles_handset_process_installs rhpi
-                            JOIN public.role r ON r.id = rhpi.role_id
-                            WHERE rhpi.install_id = :install_id
-                            """
-                        ),
-                        {"install_id": existing["id"]},
-                    ).fetchall()
-                ),
-                key=str.casefold,
-            )
+            existing_roles = _install_role_names(db, existing["id"])
             desired_payload["roles"] = _merged_install_roles(existing_roles, desired_payload["roles"])
             desired_hash = _metadata_hash(desired_payload)
-            live_payload = {
-                "menu_path": existing.get("menu_path"),
-                "display_name": existing.get("display_name"),
-                "sort_order": existing.get("sort_order"),
-                "active": existing.get("active"),
-                "settings": existing.get("settings") or {},
-                "roles": existing_roles,
-            }
-            if has_category:
-                live_payload["category"] = existing.get("category")
-            live_hash = _metadata_hash(live_payload)
+            live_hash = _metadata_hash(_live_install_payload(existing, existing_roles, has_category))
             applied_hash = _catalog_state_hash(db, STATE_ITEM_HANDSET_INSTALL, item_key)
+            # The process catalog creates a menu entry for each new process. If the site has not
+            # edited it, this setup may take it over.
             unmanaged_conflict = (
-                applied_hash is None and not os.getenv("WT_CATALOG_BOOTSTRAP") and live_hash != desired_hash
+                applied_hash is None
+                and not os.getenv("WT_CATALOG_BOOTSTRAP")
+                and live_hash != desired_hash
+                and not created_install_unchanged(db, int(existing["id"]), site_groups)
             )
             divergent_conflict = (
                 applied_hash is not None

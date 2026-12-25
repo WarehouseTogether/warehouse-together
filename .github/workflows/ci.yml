@@ -98,7 +98,7 @@ jobs:
               "test_ingestion_review_postgres",
               "test_postgres_signals", "test_progress_postgres", "test_replenishment_reports_postgres",
               "tests.web.engine.inspection.test_service", "test_inspection_data_model",
-              "tests.web.engine.waves.test_automation_postgres",
+              "tests.web.engine.waves.test_automation_postgres", "test_handset_upgrade_postgres",
           )
           cases = ET.parse('/tmp/pytest-results.xml').findall('.//testcase')
           for module in required:
