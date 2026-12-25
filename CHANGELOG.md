@@ -4,6 +4,8 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-25
+
 ### Changed
 
 - Public demo: the tour now explains the menu, the search bar, filters, the receiving worksheet, the desktop and the handset, and Putaway Rules. It follows one purchase order from the list to the rack.
