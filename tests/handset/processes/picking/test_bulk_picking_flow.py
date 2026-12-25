@@ -17,6 +17,7 @@ HEADERS = {"Accept": "application/json", "X-Handset-Token": "TOKEN"}
 USER = {"id": 7}
 SETTINGS = {"staging_location_id": "PACK-IN"}
 CONFIG_KEYS = [
+    "screen_title",
     "task_type_filter",
     "task_subtype_filter",
     "task_status_to_pick",

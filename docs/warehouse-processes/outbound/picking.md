@@ -1,12 +1,13 @@
 # Picking
 
-Warehouse Together includes two active handset processes under **Pick**:
+Warehouse Together includes three active handset processes under **Pick**:
 
 1. **Container Picking** — Pick orders into containers. This process can support:
 	1. Single order picking
 	2. Multi order picking
 	3. Zone picking
 2. **Bulk Picking** — combine compatible task details and pick them into a bulk container for later staging or sortation.
+3. **Full Pallet Picking** — take whole pallets from reserve straight to a marshalling lane.
 
 For each of these tasks, work will have needed to be correctly allocated & clustered for these picking methods to work.
 
@@ -46,6 +47,26 @@ The standard flow is:
 Bulk Picking requires a staging location. It can update the source wave after all matching bulk tasks are complete and staged.
 
 Picked quantities are whole units. If the operator exits or an error interrupts Bulk Picking, the unfinished task is released and its equipment claim is cleared so the work can be resumed safely.
+
+### Pick one order at a time
+
+Bulk Picking can also pick one order at a time, for example for stores. Cluster the wave by order with its own task subtype, then install the process again with these settings:
+
+| Setting | Example |
+| --- | --- |
+| `screen_title` | `Store Picking` |
+| `task_subtype_filter` | `STORE_PICK` |
+| `staging_location_id` | The marshalling lane, so the goods skip the packing bench. |
+
+## Full Pallet Picking
+
+Full Pallet Picking is for pick tasks that take everything on a pallet. The pallet is not repacked: it keeps its own number and moves as it is. The clustering job creates these tasks when `full_pallet_subtype` is set. See [Waves and allocation](waves-and-allocation.md#full-pallets).
+
+1. Go to the reserve location shown and scan it.
+2. Scan the pallet.
+3. Scan the marshalling lane.
+
+The next pallet follows. Going back from the location scan returns the pallet to the queue. If the quantity on the pallet is wrong, go back and have the stock corrected first.
 
 ## Short picks
 
@@ -101,11 +122,18 @@ Stock on an open shipment must be removed from the shipment first, and stock loa
 | `staging_location_id` | Optional location to which completed totes are moved. |
 | `require_staging_location_scan` | Require physical confirmation of the configured staging location. |
 
-Trolley setup also controls the maximum totes, allowed tote types, allowed equipment types, whether new totes can be created, eligible task types, task subtypes reserved for other processes, and the task status used before assignment. The standard exclusion prevents bulk-pick tasks from being claimed by Container Picking.
+Trolley setup also controls the maximum totes, allowed tote types, allowed equipment types, whether new totes can be created, eligible task types, task subtypes reserved for other processes, and the task status used before assignment. The standard exclusion prevents bulk, store and full pallet tasks from being claimed by Container Picking.
 
 ### Bulk Picking
 
 Bulk Picking additionally controls eligible task types and subtypes, work-selection mode, allowed equipment, overpick and short-pick behavior, short reasons, destination-container confirmation, staging, and whether the wave is updated after every matching bulk task is complete.
+
+### Full Pallet Picking
+
+| Setting | Effect |
+| --- | --- |
+| `task_subtype_filter` | Task subtypes the process picks. Default `FULL_PALLET`. |
+| `staging_location_id` | The marshalling lane. If blank, the picker chooses by scanning a location. |
 
 ## Current limitations
 

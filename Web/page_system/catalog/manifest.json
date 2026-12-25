@@ -1,6 +1,6 @@
 {
   "catalog_schema": 1,
-  "catalog_version": "2026.12.23",
+  "catalog_version": "2026.12.24",
   "folders": [
     {
       "icon": "mdi-cube",
@@ -151,7 +151,7 @@
           "active": true,
           "alias": "Item UOM",
           "config": "pages/items/item_uom.json",
-          "hash": "sha256:1e0e0263b66550666b1cf133977d89b1255928162c2af35f8f46f7d96ff79126",
+          "hash": "sha256:556da2bb4bb339484ca9b36bf8dfb7e77948c15d2be8f12a4b2b676f4d2a98f8",
           "name": "item_uom",
           "roles": [
             "superuser"
@@ -1127,7 +1127,7 @@
           "active": true,
           "alias": "Order Flow",
           "config": "pages/orders/order_flo.json",
-          "hash": "sha256:26f96cf41a85c32909005bec36ae094a6a33938d4f12af2b95d5f2a9a7454127",
+          "hash": "sha256:d72139e05086c76f8ce74bde10ec73486ce4e975ed4cd8c82b395c129c5b2ea7",
           "name": "order_flo",
           "roles": [
             "shift_manager",
@@ -1266,7 +1266,7 @@
           "active": true,
           "alias": "Create Wave (Form)",
           "config": "pages/waves/frm_create_wave.json",
-          "hash": "sha256:fd17c74615f6df3d1d9deca7b6fb7920bc7b84cfe03bb43e4a9393ec0b0494a4",
+          "hash": "sha256:33a86c957291474d71f555670552eea67d9185a96b5c91700a2340ba5556ef6e",
           "name": "frm_create_wave",
           "roles": [
             "shift_manager",
@@ -1298,7 +1298,7 @@
           "active": true,
           "alias": "Wave Profiles",
           "config": "pages/waves/view_wave_profiles.json",
-          "hash": "sha256:75b9fa23503b4498e568a337b61ef7618a7c4b1595c438ecba86fc81e3f65c58",
+          "hash": "sha256:c8d58f4c393466b3941c74bebb977211c87adbe87ae44f3f34b45867d515a445",
           "name": "view_wave_profiles",
           "roles": [
             "admin"
@@ -1313,7 +1313,7 @@
           "active": true,
           "alias": "Create Wave Profile",
           "config": "pages/waves/wave_profile_new.json",
-          "hash": "sha256:ec9ca170bab09733a9295c64825bd7d30b8c44b5ee370c45d1939564f6cd1961",
+          "hash": "sha256:fc5fb1601f08e7c5a076f0defd3467cbe4b88f8b9cfc0688d6276c32d04dd4b4",
           "name": "wave_profile_new",
           "roles": [
             "admin"
@@ -1328,7 +1328,7 @@
           "active": true,
           "alias": "Edit Wave Profile",
           "config": "pages/waves/wave_profile_edit.json",
-          "hash": "sha256:e105e7b4753343dce47be691cabaa866694ddf62f341a098a882e1f42ba3c471",
+          "hash": "sha256:d236fbd81cba2e6157d8a18482e8e7694f0f6dc382103b2fb854291c131f07e9",
           "name": "wave_profile_edit",
           "roles": [
             "admin"
@@ -4428,7 +4428,7 @@
           "active": true,
           "alias": "Outbound control",
           "config": "pages/dashboards/outbound_control.json",
-          "hash": "sha256:7b54455981d9a70f99bc8d057913d86d93988d37ee4b4595d2a9469300daed19",
+          "hash": "sha256:11e606dddbc333810849d83caed833be339f6a6e52a9853ef688fd09b04123af",
           "name": "outbound_control",
           "roles": [
             "shift_manager",
@@ -4444,7 +4444,7 @@
           "active": true,
           "alias": "Stock control",
           "config": "pages/dashboards/stock_control.json",
-          "hash": "sha256:fada6ca3395635b6f0de17a0450e313079ccdf4c40033698bf99cff63c2e6d94",
+          "hash": "sha256:fdd341ddc4b6c770ae41319a9e02171cb976d75347fceb152fa0338787c13b19",
           "name": "stock_control",
           "roles": [
             "shift_manager",

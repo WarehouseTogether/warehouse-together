@@ -67,7 +67,7 @@ def allocation_queue_manager(config):
             'allocation_template_id',
             default=0,
             type='Integer',
-            description='Engine allocation template id to stamp onto new queue rows.',
+            description='Allocation template id for new queue rows. 0 allocates as the Queue Allocation button does: the template of the wave strategy, or else the pick faces.',
         )
         or 0
     )
@@ -98,8 +98,8 @@ def allocation_queue_manager(config):
         return {"success": True, "newly_queued": 0}
     if not allocation_type:
         raise ValueError("allocation_type is required")
-    if allocation_template_id <= 0:
-        raise ValueError("allocation_template_id must be a positive integer")
+    if allocation_template_id < 0:
+        raise ValueError("allocation_template_id must be 0 or a positive integer")
 
     logger.info(
         "[Allocation Queue Manager] Checking wave_statuses=%s order_statuses=%s wave_strategy_ids=%s wave_profile_ids=%s order_types=%s allocation_type=%s allocation_template_id=%s",
@@ -167,7 +167,7 @@ def allocation_queue_manager(config):
                 result = queue_orders([order_id],
                     assignment_ids=[assignment_id] if assignment_id is not None else None,
                     orderline_ids=[line_id] if line_id is not None else None,
-                    allocation_type=allocation_type, allocation_template_id=allocation_template_id,
+                    allocation_type=allocation_type, allocation_template_id=allocation_template_id or None,
                     priority=priority if priority is not None else 50)
                 newly_queued += result["newly_queued"]
         except (ValueError, LookupError) as error:

@@ -268,3 +268,44 @@ def test_unreleased_wave_still_waits_until_fully_allocated(cluster_db, monkeypat
     assert result['success'], result
     assert session.query(TaskHeader).count() == 0
     assert session.get(Waves, 121).clustering_requested_at is not None
+
+
+def test_whole_pallets_get_their_own_task_and_the_rest_go_in_the_order_container(cluster_db):
+    session = cluster_db
+    add_wave(session, quantity=14)
+    line = 'ORDER-121-LINE'
+    session.add_all([Containers(id=lpn) for lpn in ('LP-WHOLE', 'LP-PART', 'LP-MIXED')])
+    session.flush()
+    # Two units are loose, ten are a whole pallet, one of three and all of one line on a shared pallet.
+    session.get(Inventory, 121).quantity = session.get(Allocations, 121).quantity = 2
+    for number, lpn, stock, taken in ((1, 'LP-WHOLE', 10, 10), (2, 'LP-PART', 3, 1), (3, 'LP-MIXED', 1, 1)):
+        session.add(Inventory(id=number, product_id='SKU', owner_id='OWNER', location_id='PICK', quantity=stock,
+                              container_id=lpn))
+        session.add(Allocations(id=number, inventory_id=number, orderline_id=line, quantity=taken, status='ALLOCATED',
+                                wave_assignment_id=121,
+                                allocation_queue_id=queue_row(session, line, wave_assignment_id=121)))
+    session.add(Inventory(id=4, product_id='OTHER', owner_id='OWNER', location_id='PICK', quantity=1,
+                          container_id='LP-MIXED'))
+    session.commit()
+
+    result = cluster.cluster_wave_by_order_container(
+        121, 'SMALL', created_task_subtype='store_pick', full_pallet_subtype='FULL_PALLET')
+
+    assert result['success'], result
+    headers = {header.task_subtype: header for header in session.query(TaskHeader).all()}
+    assert set(headers) == {'STORE_PICK', 'FULL_PALLET'} and session.query(TaskHeader).count() == 2
+    pallet = headers['FULL_PALLET']
+    assert pallet.container_id == 'LP-WHOLE'  # Bigger than any picking container, and it moves as it is.
+    assert [(d.planned_quantity, d.from_container_id, d.to_container_id) for d in pallet.details] == [
+        (10, 'LP-WHOLE', 'LP-WHOLE')]
+    assert sum(d.planned_quantity for d in headers['STORE_PICK'].details) == 4
+
+
+def test_whole_pallets_are_split_like_other_stock_unless_asked_for(cluster_db):
+    session = cluster_db
+    add_wave(session)
+    session.add(Containers(id='LP-WHOLE'))
+    session.get(Inventory, 121).container_id = 'LP-WHOLE'
+    session.commit()
+    assert cluster.cluster_wave_by_order_container(121, 'SMALL')['task_headers_created'] == 3
+    assert {header.task_subtype for header in session.query(TaskHeader).all()} == {None}

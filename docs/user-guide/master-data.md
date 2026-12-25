@@ -17,7 +17,7 @@ Use **Edit** to maintain the displayed details. Agree the effect on open work be
 1. Open **Items → Item Master** and choose **Add Item**. Enter the SKU (the product identifier), description, client, and known dimensions and weight.
 2. Select the item and open **View Details**. Check its identity and measurements. The details display dimensions in millimetres and weight in grams; consistent dimensions matter when work is divided into containers by capacity.
 3. Open **View Barcodes → Add Barcode**. Enter the exact barcode operators will scan and select **Set as Primary Barcode** where appropriate. Save with **Save Barcode**.
-4. Open **View UOMs** to add the product's units of measure. A unit of measure describes how quantity is entered, for example each or case. Create the required active code in **Units Of Measure → Add UOM** first, then use the item's **Add UOM** action and enter its **Conversion Factor**.
+4. Open **View UOMs** to add the product's units of measure. A unit of measure describes how quantity is entered, for example each or case. Create the required active code in **Units Of Measure → Add UOM** first, then use the item's **Add UOM** action and enter its **Conversion Factor**. To remove one, select it and use **Delete**. The base unit and the item's default units cannot be deleted.
 5. Ask the configurator to verify the base unit, default receiving unit, lot/expiry requirements, receipt attributes, and inspection profile. The simple **Add Item** and **Edit Item** forms do not expose all of those settings.
 6. Trial a receipt using the intended barcode and unit, then verify the saved quantity and traceability before routine use.
 

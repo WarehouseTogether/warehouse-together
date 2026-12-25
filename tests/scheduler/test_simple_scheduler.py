@@ -208,6 +208,17 @@ def test_bounded_history_survives_restart_without_task_payloads(tmp_path, monkey
     assert "private" not in path.read_text() and "hidden" not in path.read_text()
 
 
+def test_runs_that_find_nothing_do_not_push_real_runs_out_of_the_history(monkeypatch):
+    from Scheduler.simple_scheduler import SimpleScheduler
+
+    scheduler = SimpleScheduler()
+    job = scheduler.add_job("cluster", "tasks:cluster", 5)
+    for processed in [2, *[0] * 30, 1, *[0] * 30]:
+        monkeypatch.setattr(scheduler, "_execute_job", lambda _job, n=processed: {"waves_processed": n})
+        scheduler._run_job_once(job)
+    assert [run["summary"]["waves_processed"] for run in job.history] == [0, 1, 0, 2]
+
+
 def test_history_follows_rename_and_is_removed_when_job_is_deleted(tmp_path, monkeypatch):
     from Scheduler.simple_scheduler import SimpleScheduler
 

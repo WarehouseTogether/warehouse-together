@@ -113,7 +113,15 @@ class WaveCreateSchema(ma.Schema):
     name = fields.String(required=True, validate=validate.Length(min=1, max=255))
     wave_profile_id = fields.String(required=True, validate=validate.Length(min=1))
     priority = fields.Int(load_default=0, validate=validate.Range(min=0, max=1000))
-    auto_allocate = fields.Boolean(load_default=False)
+    auto_allocate = fields.Boolean(
+        load_default=None, allow_none=True, metadata={"description": "Queue orders for allocation as they are added. Defaults to the profile's setting."}
+    )
+    auto_cluster = fields.Boolean(
+        load_default=None, allow_none=True, metadata={"description": "Request clustering once the wave is allocated. Defaults to the profile's setting."}
+    )
+    auto_release = fields.Boolean(
+        load_default=None, allow_none=True, metadata={"description": "Release the wave once it has its pick tasks. Defaults to the profile's setting."}
+    )
 
 
 class WaveSummarySchema(ma.Schema):
@@ -122,6 +130,8 @@ class WaveSummarySchema(ma.Schema):
     status = fields.String(allow_none=True)
     priority = fields.Int(allow_none=True)
     auto_allocate = fields.Boolean(allow_none=True)
+    auto_cluster = fields.Boolean()
+    auto_release = fields.Boolean()
     wave_profile_id = fields.String(allow_none=True)
     wave_strategy_id = fields.String(allow_none=True)
     created_at = fields.DateTime(allow_none=True)
@@ -168,6 +178,8 @@ def _serialize_wave(wave):
         'status': wave.status,
         'priority': wave.priority,
         'auto_allocate': wave.auto_allocate,
+        'auto_cluster': wave.auto_cluster,
+        'auto_release': wave.auto_release,
         'wave_profile_id': wave.wave_profile_id,
         'wave_strategy_id': wave.wave_strategy_id,
         **{
@@ -338,7 +350,8 @@ class WaveDiscoveryView(MethodView):
     def post(self, data):
         """Create an empty wave from a wave profile; add orders with POST /api/waves/{id}/orders."""
         return _command_response(create_wave, data['name'], data['wave_profile_id'],
-                                 priority=data['priority'], auto_allocate=data['auto_allocate'])
+                                 **{name: data[name] for name in
+                                    ('priority', 'auto_allocate', 'auto_cluster', 'auto_release')})
 
 
 @blp.route("/<int:wave_id>/allocations")
@@ -558,6 +571,11 @@ class WaveClusterSchema(ma.Schema):
     created_task_type = fields.String(load_default="PICK")
     task_header_status = fields.String(load_default="PLANNED")
     task_detail_status = fields.String(load_default="PLANNED")
+    created_task_subtype = fields.String(load_default=None, allow_none=True)
+    full_pallet_subtype = fields.String(
+        load_default=None, allow_none=True,
+        metadata={"description": "Give each pallet that is taken whole its own task, with this subtype."},
+    )
 
 
 @blp.route("/<int:wave_id>/cluster", methods=["POST"])

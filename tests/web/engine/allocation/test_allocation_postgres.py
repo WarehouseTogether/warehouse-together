@@ -19,6 +19,7 @@ from Web.database import db
 from Web.models import (
     ConditionCode, AllocationQueue, Allocations, Inventory, LocationLocks, Locations,
     LocationTypes, Orderlines, Orders, OutboundShipmentLines, QueueStatus, WaveOrderlines, Waves, AllocationTemplates,
+    GlobalSettings,
 )
 
 allocator = importlib.import_module("Web.engine.allocation.allocate_orders")
@@ -38,7 +39,7 @@ def allocation_db(monkeypatch):
     engine = create_engine(os.environ.get("ALLOCATION_POSTGRES_TEST_URL", SQLALCHEMY_DATABASE_URI))
     bind = engine.execution_options(schema_translate_map={"wms": schema, "engine": schema})
     models = [ConditionCode, Orders, Orderlines, Inventory, Locations, LocationTypes, LocationLocks,
-              Allocations, AllocationQueue, OutboundShipmentLines, WaveOrderlines, Waves, AllocationTemplates]
+              Allocations, AllocationQueue, OutboundShipmentLines, WaveOrderlines, Waves, AllocationTemplates, GlobalSettings]
     sessions = None
     try:
         with bind.begin() as connection:

@@ -16,6 +16,25 @@
           },
           "sort_order": 1,
           "title": "Add UOM"
+        },
+        "btn_delete_item_uom": {
+          "action_type": "sql",
+          "color": "error",
+          "display_mode": "ROW_SELECTED",
+          "icon": "mdi-delete",
+          "sort_order": 2,
+          "title": "Delete",
+          "action": {
+            "type": "sql",
+            "sql": "DO $$\nBEGIN\n    PERFORM 1 FROM wms.products WHERE id = :product_id FOR UPDATE;\n\n    IF EXISTS (\n        SELECT 1 FROM wms.products\n        WHERE id = :product_id AND base_uom_code = :uom_code\n    ) THEN\n        RAISE EXCEPTION '% is the base unit of item %, so it cannot be deleted.', :uom_code, :product_id;\n    END IF;\n\n    IF EXISTS (\n        SELECT 1 FROM wms.products\n        WHERE id = :product_id AND :uom_code IN (default_uom, default_inbound_uom, default_pick_uom)\n    ) THEN\n        RAISE EXCEPTION '% is a default unit of item %. Choose another default on the item, then delete it.', :uom_code, :product_id;\n    END IF;\n\n    DELETE FROM wms.product_uoms WHERE product_id = :product_id AND uom_code = :uom_code;\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'UOM % was not found on item %. Refresh the table and try again.', :uom_code, :product_id;\n    END IF;\nEND $$;",
+            "selection": "single",
+            "input": {},
+            "confirm": "Are you sure you want to delete this UOM from the item?",
+            "on_success": {
+              "message": "UOM deleted from the item.",
+              "refresh": "table"
+            }
+          }
         }
       },
       "columns": {

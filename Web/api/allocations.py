@@ -94,6 +94,8 @@ def _execute(data):
             from Web.engine.allocation.requests import recover_abandoned_requests
             sweep["recovered"] = recover_abandoned_requests(db.session, utc_now() - timedelta(minutes=30))
             db.session.commit()
+            from Web.engine.waves.automation import advance_due_waves
+            sweep["waves_advanced"] = advance_due_waves()
         result = execute_queue(**data, processor=allocate_orders)
         if sweep is not None:
             result['sweep'] = sweep

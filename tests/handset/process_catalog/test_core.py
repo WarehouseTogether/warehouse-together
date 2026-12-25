@@ -12,7 +12,7 @@ from Web.permissions import BUILTIN_ROLE_NAMES
 DAILY_PROCESSES = {
     "Move/Move_Loose_Stock.py", "Move/bin_to_bin_move.py", "Move/move_lp.py",
     "Move/single_step_replen.py", "Picking/Container_Picking.py", "Picking/bulk_picking.py",
-    "Picking/trolley_scan_and_link_containers.py", "Receive/BlindReceive.py",
+    "Picking/full_pallet_picking.py", "Picking/trolley_scan_and_link_containers.py", "Receive/BlindReceive.py",
     "Receive/close_purchase_order.py", "Receive/inbound_arrival.py", "Receive/receive_asn.py",
     "Receive/receive_delivery.py", "Receive/receive_purchase_order.py",
     "Shipping/add_containers_to_shipment.py", "Shipping/create_outbound_shipment.py",

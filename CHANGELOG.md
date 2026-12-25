@@ -4,6 +4,27 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Wave profiles can allocate, cluster and release their waves automatically. Each step has its own tick box, and all are off until you tick them.
+- Full Pallet Picking on the handset: take whole pallets from reserve straight to a marshalling lane.
+- Clustering by order can give each full pallet its own pick task, and can set a task subtype.
+- Each wave strategy can use its own allocation template, with the global setting `wave_allocation_templates`.
+- Bulk Picking has a `screen_title` setting, so it can be installed again under another name, such as Store Picking.
+- Delete a unit of measure from an item.
+
+### Changed
+
+- The built-in clustering jobs look for work every 5 seconds instead of every minute, and one wave that cannot be clustered no longer holds up the other bulk waves. Jobs you added yourself keep their own interval.
+- Page descriptions are hidden until you turn them on in the account menu.
+- The Outbound and Stock dashboards no longer have a client dropdown.
+- The demo warehouse has order profiles for eCom Singles, eCom Multi Line, Store Picks and Transfer Orders, and the Order Flow page shows them. Their waves run from allocation to release automatically.
+
+### Fixed
+
+- The Allocation Queue Manager job used the replenishment template on a new install, so it could allocate eCom orders from reserve. It now allocates the same way as the Queue Allocation button. Upgrading corrects existing installs.
+- Planning: deleting a skill failed on new installations.
+
 ## [0.3.1] - 2026-12-25
 
 ### Changed

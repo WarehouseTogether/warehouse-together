@@ -21,7 +21,7 @@
       "type": "button",
       "action": {
         "type": "sql",
-        "sql": "DO $$\nBEGIN\n    IF EXISTS (\n        SELECT 1\n        FROM wms.waves\n        WHERE lower(btrim(name)) = lower(btrim(:txt_wave_name))\n    ) THEN\n        RAISE EXCEPTION 'A wave with this name already exists.';\n    END IF;\n\n    INSERT INTO wms.waves (name, wave_profile_id, wave_strategy_id, status, priority, created_at)\n    SELECT\n      :txt_wave_name,\n      wp.id,\n      wp.wave_strategy_id,\n      'CREATED',\n      0,\n      NOW()\n    FROM wms.wave_profiles AS wp\n    WHERE wp.id = :txt_wave_profile_id;\nEND $$",
+        "sql": "DO $$\nBEGIN\n    IF EXISTS (\n        SELECT 1\n        FROM wms.waves\n        WHERE lower(btrim(name)) = lower(btrim(:txt_wave_name))\n    ) THEN\n        RAISE EXCEPTION 'A wave with this name already exists.';\n    END IF;\n\n    INSERT INTO wms.waves (name, wave_profile_id, wave_strategy_id, status, priority, auto_allocate, auto_cluster, auto_release, created_at)\n    SELECT\n      :txt_wave_name,\n      wp.id,\n      wp.wave_strategy_id,\n      'CREATED',\n      0,\n      wp.auto_allocate,\n      wp.auto_cluster,\n      wp.auto_release,\n      NOW()\n    FROM wms.wave_profiles AS wp\n    WHERE wp.id = :txt_wave_profile_id;\nEND $$",
         "selection": "none",
         "input": {},
         "on_success": {

@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 
+// Descriptions are off until someone turns them on in the account menu.
 const PageGuidancePreferences = createContext({
-  showDescriptions: true,
+  showDescriptions: false,
   setShowDescriptions: (_value: boolean) => {},
 })
 
@@ -13,15 +14,15 @@ export function PageGuidancePreferencesProvider({
   children: React.ReactNode
 }) {
   const storageKey = userId == null ? null : `wms:page-descriptions:${userId}`
-  const [preference, setPreference] = useState<{ key: string | null; visible: boolean }>({ key: null, visible: true })
+  const [preference, setPreference] = useState<{ key: string | null; visible: boolean }>({ key: null, visible: false })
 
   useEffect(() => {
     const readPreference = () => {
-      let visible = true
+      let visible = false
       try {
-        if (storageKey) visible = window.localStorage.getItem(storageKey) !== 'hidden'
+        if (storageKey) visible = window.localStorage.getItem(storageKey) === 'shown'
       } catch {
-        // Keep guidance available when browser storage is unavailable.
+        // Without browser storage, use the default.
       }
       setPreference({ key: storageKey, visible })
     }
@@ -45,7 +46,7 @@ export function PageGuidancePreferencesProvider({
   return (
     <PageGuidancePreferences.Provider
       value={{
-        showDescriptions: preference.key === storageKey ? preference.visible : true,
+        showDescriptions: preference.key === storageKey && preference.visible,
         setShowDescriptions,
       }}
     >

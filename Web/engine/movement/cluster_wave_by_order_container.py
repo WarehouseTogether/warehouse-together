@@ -6,6 +6,8 @@ Groups allocated inventory from wave orders into containers based on:
 - Walk sequence within the order (location sort order)
 - Container volume capacity
 - Product cubic dimensions
+
+Optionally, a whole pallet becomes its own task, picked without repacking it.
 """
 import logging
 from typing import List, Dict, Optional
@@ -23,6 +25,7 @@ from Web.models import (
     TaskDetail,
     Inventory,
     Locations,
+    Containers,
     ContainerTypes,
     utc_now,
 )
@@ -126,7 +129,9 @@ def cluster_wave_by_order_container(
     allowed_containers: str,
     created_task_type: str = "PICK",
     task_header_status: str = "PLANNED",
-    task_detail_status: str = "PLANNED"
+    task_detail_status: str = "PLANNED",
+    created_task_subtype: Optional[str] = None,
+    full_pallet_subtype: Optional[str] = None,
 ) -> Dict[str, any]:
     """
     Cluster allocations in a wave into containers ensuring each order has its own container(s).
@@ -145,6 +150,9 @@ def cluster_wave_by_order_container(
         created_task_type: Task type for created clustered container tasks (default: "PICK")
         task_header_status: Status to set for created task headers (default: "PLANNED")
         task_detail_status: Status to set for created task details (default: "PLANNED")
+        created_task_subtype: Optional subtype for the container tasks, so one handset process can claim them
+        full_pallet_subtype: When set, an allocation that takes everything in its source container
+            gets its own task with this subtype, and the container moves as it is
         
     Returns:
         Dict with statistics:
@@ -263,6 +271,19 @@ def cluster_wave_by_order_container(
             current_order_id = order_id
             # Picking for an order on hold waits until the hold is lifted.
             on_hold = allocation.orderline.order.held_at is not None
+            if full_pallet_subtype and _takes_whole_container(allocation):
+                pallet_header = _create_task_header_for_container(
+                    wave_id, allocation.inventory.container_id, None, wave.priority, created_task_type,
+                    "PLANNED" if on_hold else task_header_status,
+                    order=allocation.orderline.order,
+                    task_subtype=full_pallet_subtype,
+                )
+                _add_allocation_to_task(pallet_header, allocation, wave.priority,
+                                        "PLANNED" if on_hold else task_detail_status)
+                report["task_headers_created"] += 1
+                report["task_details_created"] += 1
+                report["total_volume_packed"] += calculate_allocation_volume(allocation)
+                continue
             product_cube = allocation.inventory.product.cube or 0
             if product_cube > container_types[-1].calculated_cube:
                 raise ValueError(f"One unit of allocation {allocation.id} exceeds the largest container capacity")
@@ -281,6 +302,7 @@ def cluster_wave_by_order_container(
                         container_type.id, wave.priority, created_task_type,
                         "PLANNED" if on_hold else task_header_status,
                         order=allocation.orderline.order,
+                        task_subtype=created_task_subtype,
                     )
                     current_container_volume = 0
                     report["task_headers_created"] += 1
@@ -348,14 +370,27 @@ def cluster_wave_by_order_container(
     return report
 
 
+def _takes_whole_container(allocation: Allocations) -> bool:
+    """True when the allocation is everything in its source container, so it can move as it is."""
+    inventory = allocation.inventory
+    if not inventory.container_id or allocation.quantity != inventory.quantity:
+        return False
+    other_stock = db.session.query(Inventory.id).filter(
+        Inventory.container_id == inventory.container_id, Inventory.id != inventory.id, Inventory.quantity != 0,
+    )
+    nested = db.session.query(Containers.id).filter(Containers.parent_container_id == inventory.container_id)
+    return other_stock.first() is None and nested.first() is None
+
+
 def _create_task_header_for_container(
     wave_id: int,
     container_lpn: str,
-    container_type_id: str,
+    container_type_id: Optional[str],
     priority: int = 50,
     task_type: str = "PICK",
     status: str = "PLANNED",
     order=None,
+    task_subtype: Optional[str] = None,
 ) -> TaskHeader:
     """
     Create a TaskHeader for a container in a wave.
@@ -367,6 +402,7 @@ def _create_task_header_for_container(
         priority: Task priority
         task_type: Task type for the created header
         status: Task header status (default: "PLANNED")
+        task_subtype: Optional task subtype
 
     Returns:
         Created TaskHeader
@@ -374,7 +410,6 @@ def _create_task_header_for_container(
     reference = f"WAVE_{wave_id}_{container_lpn}"
 
     # Ensure the container exists in the containers registry
-    from Web.models import Containers
     existing_container = db.session.get(Containers, container_lpn)
     if not existing_container:
         new_container = Containers(
@@ -386,9 +421,12 @@ def _create_task_header_for_container(
         )
         db.session.add(new_container)
         db.session.flush()
+    elif getattr(order, "planned_outbound_shipment_id", None) and not existing_container.planned_outbound_shipment_id:
+        existing_container.planned_outbound_shipment_id = order.planned_outbound_shipment_id
 
     header = TaskHeader(
         task_type=normalize_task_type(task_type),
+        task_subtype=str(task_subtype or "").strip().upper() or None,
         status=status,
         priority=priority,
         reference=reference,

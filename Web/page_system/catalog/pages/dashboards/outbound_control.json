@@ -32,12 +32,6 @@
   "header": {
     "title": "Outbound control"
   },
-  "parameters": {
-    "client_id": {
-      "default": "",
-      "description": "Client ID",
-      "type": "string"
-    }
-  },
+  "parameters": {},
   "type": "dashboard"
 }

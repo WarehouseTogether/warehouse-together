@@ -107,8 +107,11 @@ def _adopt_reservations(assignment):
         remaining -= allocation.quantity
 
 
-def create_wave(name, wave_profile_id, *, priority=0, auto_allocate=False):
-    """Create an empty wave from a profile, as the Create Wave form does."""
+def create_wave(name, wave_profile_id, *, priority=0, auto_allocate=None, auto_cluster=None, auto_release=None):
+    """Create an empty wave from a profile, as the Create Wave form does.
+
+    The automatic steps are the profile's unless given here.
+    """
     from sqlalchemy import func
 
     name = str(name or '').strip()
@@ -131,7 +134,9 @@ def create_wave(name, wave_profile_id, *, priority=0, auto_allocate=False):
         wave_strategy_id=profile.wave_strategy_id,
         status='CREATED',
         priority=int(priority or 0),
-        auto_allocate=bool(auto_allocate),
+        auto_allocate=bool(profile.auto_allocate if auto_allocate is None else auto_allocate),
+        auto_cluster=bool(profile.auto_cluster if auto_cluster is None else auto_cluster),
+        auto_release=bool(profile.auto_release if auto_release is None else auto_release),
         created_at=datetime.now(timezone.utc),
     )
     db.session.add(wave)

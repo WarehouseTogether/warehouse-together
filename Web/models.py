@@ -1428,6 +1428,10 @@ class WaveProfiles(db.Model):
     filter_sql = Column(Text)
     active = Column(Boolean, default=True)
     wave_strategy_id = Column(String(100), ForeignKey(f'{SCHEMA_WMS}.wave_strategies.id'), nullable=False)
+    # Steps new waves take by themselves (Web.engine.waves.automation).
+    auto_allocate = Column(Boolean, nullable=False, default=False, server_default=text('false'))
+    auto_cluster = Column(Boolean, nullable=False, default=False, server_default=text('false'))
+    auto_release = Column(Boolean, nullable=False, default=False, server_default=text('false'))
     created_by = Column(Integer, ForeignKey('user.id'))
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), onupdate=utc_now)
@@ -1450,7 +1454,11 @@ class Waves(db.Model):
     # the explicit released_at / cancelled_at / clustering_requested_at flags below.
     status = Column(String, default='CREATED', index=True)
     priority = Column(Integer, default=0)
-    auto_allocate = Column(Boolean, default=False)  # Automatically queue orders for allocation when added to wave
+    # Copied from the profile at creation: queue orders for allocation when they are
+    # added, then request clustering and release as soon as the wave allows it.
+    auto_allocate = Column(Boolean, default=False)
+    auto_cluster = Column(Boolean, nullable=False, default=False, server_default=text('false'))
+    auto_release = Column(Boolean, nullable=False, default=False, server_default=text('false'))
     wave_profile_id = Column(String(100), ForeignKey(f'{SCHEMA_WMS}.wave_profiles.id'), nullable=True)
     wave_strategy_id = Column(String(100), ForeignKey(f'{SCHEMA_WMS}.wave_strategies.id'), nullable=False)  # Snapshot at creation
     created_by = Column(Integer, ForeignKey('user.id'))

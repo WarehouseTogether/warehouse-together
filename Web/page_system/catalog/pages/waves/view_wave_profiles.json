@@ -32,21 +32,42 @@
       "columns": {
         "active": {
           "link": "",
-          "sort_order": 4,
+          "sort_order": 7,
           "title": "Active",
+          "type": "bool",
+          "visible": true
+        },
+        "auto_allocate": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Allocates Automatically",
+          "type": "bool",
+          "visible": true
+        },
+        "auto_cluster": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Clusters Automatically",
+          "type": "bool",
+          "visible": true
+        },
+        "auto_release": {
+          "link": "",
+          "sort_order": 6,
+          "title": "Releases Automatically",
           "type": "bool",
           "visible": true
         },
         "created_at": {
           "link": "",
-          "sort_order": 8,
+          "sort_order": 11,
           "title": "Created At",
           "type": "timestamp",
           "visible": true
         },
         "created_by_user": {
           "link": "",
-          "sort_order": 7,
+          "sort_order": 10,
           "title": "Created By",
           "type": "varchar",
           "visible": true
@@ -60,7 +81,7 @@
         },
         "filter_sql": {
           "link": "",
-          "sort_order": 6,
+          "sort_order": 9,
           "title": "Filter SQL",
           "type": "text",
           "visible": true
@@ -81,20 +102,20 @@
         },
         "updated_at": {
           "link": "",
-          "sort_order": 9,
+          "sort_order": 12,
           "title": "Updated At",
           "type": "timestamp",
           "visible": true
         },
         "wave_count": {
           "link": "",
-          "sort_order": 5,
+          "sort_order": 8,
           "title": "Waves Created",
           "type": "int8",
           "visible": true
         }
       },
-      "sql": "SELECT \n    wp.id,\n    wp.name as name,\n    wp.description,\n    wp.filter_sql,\n    wp.active,\n    wp.created_at,\n    wp.updated_at,\n    u.username as created_by_user,\n    COUNT(w.id) as wave_count\nFROM wave_profiles wp\nLEFT JOIN \"user\" u ON wp.created_by = u.id\nLEFT JOIN waves w ON w.wave_profile_id = wp.id\nWHERE wp.id ILIKE '%' || COALESCE(:wave_name, '') || '%'\nGROUP BY wp.id, wp.description, wp.filter_sql, wp.active, wp.created_at, wp.updated_at, u.username\nORDER BY wp.id"
+      "sql": "SELECT \n    wp.id,\n    wp.name as name,\n    wp.description,\n    wp.filter_sql,\n    wp.auto_allocate,\n    wp.auto_cluster,\n    wp.auto_release,\n    wp.active,\n    wp.created_at,\n    wp.updated_at,\n    u.username as created_by_user,\n    COUNT(w.id) as wave_count\nFROM wave_profiles wp\nLEFT JOIN \"user\" u ON wp.created_by = u.id\nLEFT JOIN waves w ON w.wave_profile_id = wp.id\nWHERE wp.id ILIKE '%' || COALESCE(:wave_name, '') || '%'\nGROUP BY wp.id, wp.description, wp.filter_sql, wp.active, wp.created_at, wp.updated_at, u.username\nORDER BY wp.id"
     }
   },
   "header": {

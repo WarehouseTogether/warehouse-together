@@ -98,6 +98,8 @@ def _cluster_wave_by_order_container(
     created_task_type: str = "PICK",
     task_header_status: str = "PLANNED",
     task_detail_status: str = "PLANNED",
+    created_task_subtype: str = "",
+    full_pallet_subtype: str = "",
 ) -> Dict[str, Any]:
     """Cluster one wave through the web API, which does it in one transaction.
 
@@ -119,6 +121,8 @@ def _cluster_wave_by_order_container(
                 "created_task_type": _normalize_task_type(created_task_type),
                 "task_header_status": task_header_status,
                 "task_detail_status": task_detail_status,
+                **({"created_task_subtype": created_task_subtype} if created_task_subtype else {}),
+                **({"full_pallet_subtype": full_pallet_subtype} if full_pallet_subtype else {}),
             },
             timeout=300,
         )
@@ -151,6 +155,8 @@ def cluster_wave_by_order_container(config):
         created_task_type: Task type to create for clustered container tasks (default: "PICK")
         task_header_status: Status to set for created task headers (default: "PLANNED")
         task_detail_status: Status to set for created task details (default: "PLANNED")
+        created_task_subtype: Optional subtype for the container tasks
+        full_pallet_subtype: Optional subtype that gives each whole pallet its own task
     """
     wave_strategy_to_apply = config.get(
         "wave_strategy_to_apply",
@@ -199,10 +205,27 @@ def cluster_wave_by_order_container(config):
         description="Status to set for created task details (e.g., PLANNED, RELEASED)",
     )
 
+    created_task_subtype = str(config.get(
+        "created_task_subtype",
+        default="",
+        type="String",
+        description="Optional task subtype, so that only the matching handset process picks these tasks (e.g., STORE_PICK)",
+    ) or "").strip().upper()
+
+    full_pallet_subtype = str(config.get(
+        "full_pallet_subtype",
+        default="",
+        type="String",
+        description=(
+            "Optional task subtype for whole pallets (e.g., FULL_PALLET). "
+            "When set, each pallet that is taken whole gets its own task and is not repacked"
+        ),
+    ) or "").strip().upper()
+
     strategy_ids = _parse_csv_values(wave_strategy_to_apply)
 
-    logger.info("[Cluster Wave by Order Container] Starting at %s", datetime.utcnow())
-    logger.info(
+    logger.debug("[Cluster Wave by Order Container] Starting at %s", datetime.utcnow())
+    logger.debug(
         "Configuration: pending_request=true, strategies=%s, containers=%s, "
         "batch=%s, created_task_type=%s, task_header_status=%s, task_detail_status=%s",
         strategy_ids if strategy_ids else "ALL",
@@ -230,7 +253,7 @@ def cluster_wave_by_order_container(config):
 
     if not waves:
         strategy_msg = f" and strategy in {strategy_ids}" if strategy_ids else ""
-        logger.info("No waves found with pending clustering request%s", strategy_msg)
+        logger.debug("No waves found with pending clustering request%s", strategy_msg)
         return {
             "success": True,
             "waves_processed": 0,
@@ -258,6 +281,8 @@ def cluster_wave_by_order_container(config):
                 created_task_type=created_task_type,
                 task_header_status=task_header_status,
                 task_detail_status=task_detail_status,
+                created_task_subtype=created_task_subtype,
+                full_pallet_subtype=full_pallet_subtype,
             )
 
             if result["success"]:

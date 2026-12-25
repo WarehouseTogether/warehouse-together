@@ -83,7 +83,7 @@ DETAIL_ALLOWED_STATUSES = {"PLANNED", "RELEASED", "ASSIGNED", "IN_PROGRESS", "PA
 IN_PROGRESS_STATUS_VALUES = {"IN_PROGRESS", "IN PROGRESS"}
 
 PICK_EXECUTION_PROCESS_SCRIPTS = (
-    "Picking/Container_Picking.py", "Picking/bulk_picking.py",
+    "Picking/Container_Picking.py", "Picking/bulk_picking.py", "Picking/full_pallet_picking.py",
 )
 PICKING_PROCESS_SCRIPTS = (*PICK_EXECUTION_PROCESS_SCRIPTS, "Picking/trolley_scan_and_link_containers.py")
 TASK_PROCESS_SCRIPTS = (*PICKING_PROCESS_SCRIPTS, "Move/single_step_replen.py", "Stock/location_count.py")

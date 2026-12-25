@@ -167,7 +167,7 @@ Owner: supervisor. Sources: [waves](../warehouse-processes/outbound/waves-and-al
 | --- | --- | --- | --- |
 | WAV-01 | P1 | Create profiles/waves with filters and order/line/unit limits; select eligible orders. | Selection and limits match the configured profile and chosen business references. |
 | WAV-02 | P0 | Try empty-wave actions, ineligible/already assigned orders and repeated add actions. | No invalid membership or duplicate demand; unavailable actions are explained. |
-| WAV-03 | P1 | Compare automatic allocation on adding orders with manual Queue Allocation. | Demand queues at the configured point; operator understands background processing. **[C]** |
+| WAV-03 | P1 | Fill waves from profiles with none, some and all of the automatic steps ticked; include one that is short of stock. | Ticked steps happen without a click, unticked steps wait for their button, and the short wave waits for stock or a deferral. **[C]** |
 | WAV-04 | P0 | Remove an order before release; repeat after picks exist or release. | Permitted removal releases relevant reservations/queue work; prohibited removal cannot strand live pick work. |
 | WAV-05 | P0 | Cluster fully allocated order/container work with different carton capacities/product cube. | Tasks, quantities and destination containers cover demand without mixing orders incorrectly. |
 | WAV-06 | P0 | Cluster compatible multi-order bulk demand. | Correct bulk subtype, source sequence, allocation links and total task quantity are produced. **[C]** |

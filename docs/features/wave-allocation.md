@@ -7,7 +7,7 @@ Wave domain operations use `/api/waves`. The wave screen and operational callers
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/waves` | Discover waves by status and strategy. |
-| `POST /api/waves` | Create an empty `CREATED` wave from `wave_profile_id` (copying its strategy), with optional `priority` and `auto_allocate`. Names are unique ignoring case and surrounding spaces. |
+| `POST /api/waves` | Create an empty `CREATED` wave from `wave_profile_id` (copying its strategy), with optional `priority`. `auto_allocate`, `auto_cluster` and `auto_release` default to the profile's choices. Names are unique ignoring case and surrounding spaces. |
 | `GET /api/waves/{id}` | Read the wave and order progress. |
 | `GET /api/waves/{id}/orders` | Read membership and progress. |
 | `POST /api/waves/{id}/orders` | Select line quantities for `order_ids` atomically through the profile SQL; at most 500 orders. |
@@ -76,3 +76,14 @@ Allocation request, public wave mutation and task priority endpoints accept `Ide
 Queue processing uses `POST /api/allocations/executions` with an explicit `max_batches`; check `summary_report.has_more` and call again to continue.
 
 The bundled allocation/retry and priority pages use these APIs instead of SQL mutations. The wave screen uses the canonical domain routes. Existing installed page versions require the normal catalog upgrade/publishing workflow to receive page configuration changes.
+
+## Automatic steps
+
+A wave's own state decides what comes next, so no step or job starts another one directly. `Web/engine/waves/automation.py` holds the rule:
+
+1. Any saved change that updates a wave passes through `recompute_wave_status`. If the wave is due a step it may take by itself, the wave is registered for the worker that already allocates after a commit.
+2. The worker locks the wave, checks the rule again and makes the same status request as the **Manage Wave** buttons. The command history records it under `automatic-wave-steps`.
+3. The clustering jobs look for waves waiting to be clustered, whoever asked. When a job creates the pick tasks, that change registers the wave for release.
+4. The scheduled **Allocation Queue Processor** also takes any step that was missed, for example because the web server restarted.
+
+To add another automatic step, add a choice to the profile and the wave, and a line to `next_step`. The existing steps and jobs do not change.

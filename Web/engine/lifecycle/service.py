@@ -41,6 +41,8 @@ WAVE_HEADER_MUTABLE_FIELDS = frozenset(
         "name",
         "priority",
         "auto_allocate",
+        "auto_cluster",
+        "auto_release",
         "wave_profile_id",
         "wave_strategy_id",
         "released_at",
@@ -168,6 +170,12 @@ def recompute_wave_status(wave_id: int, *, config: Optional[Dict[str, Any]] = No
     )
     if new_status and new_status != (wave.status or "").strip().upper():
         wave.status = new_status
+    if wave.auto_cluster or wave.auto_release:
+        from Web.engine.allocation.opportunities import register_allocation_opportunity
+        from Web.engine.waves.automation import next_step
+
+        if next_step(wave, signals):
+            register_allocation_opportunity(db.session, "Wave is due its next step", wave_ids=[wave_id])
     return wave.status
 
 

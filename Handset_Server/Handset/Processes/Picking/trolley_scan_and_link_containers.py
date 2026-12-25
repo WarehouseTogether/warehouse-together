@@ -125,7 +125,7 @@ async def run(client, user, config, **kwargs):
 
     excluded_task_subtype = await config.get(
         "excluded_task_subtype",
-        default="BULK_PICK",
+        default="BULK_PICK,STORE_PICK,FULL_PALLET",
         type="String",
         description="Task subtypes reserved for other picking processes. Comma separated list."
     )

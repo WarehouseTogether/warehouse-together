@@ -125,8 +125,16 @@ class SimpleScheduler:
         # Called under the scheduler lock. Persist only safe fields, never task payloads.
         entry = dict(started=started.isoformat() + "Z", duration_ms=round(elapsed * 1000),
                      manual=manual, error=failure, summary=summary)
-        job.history = [entry, *job.history[:19]]
+        previous = job.history
+        if self._found_nothing(entry) and previous and self._found_nothing(previous[0]):
+            # A job that checks every few seconds would push real runs out of the list.
+            previous = previous[1:]
+        job.history = [entry, *previous[:19]]
         self._checkpoint(job)
+
+    @staticmethod
+    def _found_nothing(entry):
+        return not entry["error"] and not entry["manual"] and entry["summary"] == {"waves_processed": 0}
 
     def _save_history(self):
         if not self.history_path:
@@ -328,7 +336,7 @@ class SimpleScheduler:
                 
             if isinstance(result, dict):
                 summary = {key: value for key, value in result.items()
-                           if key in ("issues", "orders_checked", "waves_checked", "recovered", "processed")
+                           if key in ("issues", "orders_checked", "waves_checked", "waves_processed", "recovered", "processed")
                            and isinstance(value, int)}
             job.last_success = datetime.utcnow()
             job.consecutive_failures = 0

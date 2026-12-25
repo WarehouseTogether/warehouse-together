@@ -583,8 +583,8 @@ def cluster_wave_by_bulk_container(config):
 
     strategy_ids = _parse_csv_values(wave_strategy_to_apply)
 
-    logger.info("[Cluster Wave by Bulk Container] Starting at %s", datetime.utcnow())
-    logger.info(
+    logger.debug("[Cluster Wave by Bulk Container] Starting at %s", datetime.utcnow())
+    logger.debug(
         "Configuration: pending_request=true, strategies=%s, split=%s, containers=%s, "
         "batch=%s, created_task_type=%s, created_task_subtype=%s, "
         "task_header_status=%s, task_detail_status=%s",
@@ -618,7 +618,7 @@ def cluster_wave_by_bulk_container(config):
 
     if not waves:
         strategy_msg = f" and strategy in {strategy_ids}" if strategy_ids else ""
-        logger.info("No waves found with pending clustering request%s", strategy_msg)
+        logger.debug("No waves found with pending clustering request%s", strategy_msg)
         return {
             "success": True,
             "waves_processed": 0,

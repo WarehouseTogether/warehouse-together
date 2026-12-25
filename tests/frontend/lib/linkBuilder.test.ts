@@ -14,7 +14,7 @@ describe('configured page links preserve their destination and record identity',
       expect(route).toMatchObject({ type: 'dynamic', pageName: 'view_waves' })
       const expected = new URLSearchParams(node.link_page!.split('?')[1])
       expect(route.params.get('filters')).toBe(expected.get('filters'))
-      expect(JSON.parse(route.params.get('filters')!).wave_profile_name.value).toMatch(/Line Orders/)
+      expect(JSON.parse(route.params.get('filters')!).wave_profile_name.value).toMatch(/^(eCom Singles|eCom Multi Line|Store Picks|Transfer Orders)$/)
       expect(route.params.get('view')).toBe('none')
     }
   )

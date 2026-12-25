@@ -259,6 +259,7 @@ describe("dynamic page navigation", () => {
     configRequest.mockImplementation(async (name: string) => ({
       ...config(name), config: { header: { header_text: `${name} instructions` } },
     }));
+    localStorage.setItem("wms:page-descriptions:1", "shown");
     await start();
     expect(container.textContent).toContain("purchase_orders instructions");
     await click("Receipts");
@@ -266,6 +267,7 @@ describe("dynamic page navigation", () => {
     await settle();
     expect(container.textContent).toContain("receipts instructions");
     expect(container.textContent).not.toContain("purchase_orders instructions");
+    localStorage.clear();
   });
 
   it("connects a process-flow handset step to the existing virtual handset launch", async () => {

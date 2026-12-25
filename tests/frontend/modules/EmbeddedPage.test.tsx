@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PageSystemProvider } from '../../../gui/src/providers/PageSystemProvider'
 import { PageOverlayStack } from '../../../gui/src/providers/PageOverlayStack'
+import { PageGuidancePreferencesProvider } from '../../../gui/src/providers/PageGuidancePreferences'
 import { usePageSystem } from '../../../gui/src/providers/PageSystemContext'
 
 vi.mock('../../../gui/src/lib/api', () => ({
@@ -47,9 +48,14 @@ async function openParent() {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   container = document.createElement('div')
   document.body.appendChild(container)
+  localStorage.setItem('wms:page-descriptions:1', 'shown')
   root = createRoot(container)
   await act(async () => {
-    root!.render(<PageSystemProvider><Launcher /><PageOverlayStack /></PageSystemProvider>)
+    root!.render(
+      <PageGuidancePreferencesProvider userId={1}>
+        <PageSystemProvider><Launcher /><PageOverlayStack /></PageSystemProvider>
+      </PageGuidancePreferencesProvider>,
+    )
   })
   await click(container.querySelector('button')!)
   // Let the actual lazy import resolve before observing subsequent stack updates.
@@ -76,6 +82,7 @@ afterEach(async () => {
   observer?.disconnect()
   await act(async () => { root?.unmount() })
   container?.remove()
+  localStorage.clear()
   vi.unstubAllGlobals()
 })
 
