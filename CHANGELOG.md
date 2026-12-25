@@ -4,6 +4,19 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-25
+
+### Changed
+
+- Public demo: the tour now explains the menu, the search bar, filters, the receiving worksheet, the desktop and the handset, and Putaway Rules. It follows one purchase order from the list to the rack.
+- Public demo: on a small screen, the welcome page and the guide panel recommend a desktop instead of offering to email a link.
+
+### Fixed
+
+- Public demo: the tour stopped if an earlier visitor had closed or used up its purchase order. Each visitor now gets their own, and the order in the getting started guide is made ready again for every new visit.
+- Public demo: on a small screen, the text of **Open the demo** vanished under the pointer.
+- **Purchase Order Lines** showed the placeholder "heading text" above the table.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

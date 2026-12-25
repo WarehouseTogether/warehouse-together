@@ -36,7 +36,10 @@ def make_app(demo_mode):
 
 
 @pytest.fixture
-def app():
+def app(monkeypatch):
+    # The orders have their own tests, in test_demo_delivery_postgres.py.
+    monkeypatch.setattr(demo, "refill_guide_order", lambda: None)
+    monkeypatch.setattr(demo, "visitor_delivery", lambda visitor_id: f"PO-{visitor_id}")
     app = make_app(True)
     with app.app_context():
         event.listen(db.engine, "connect", lambda c, _: c.create_function("set_config", 3, lambda *a: ""))
@@ -73,7 +76,8 @@ def test_visitor_gets_own_account_without_admin_access(app):
 def test_welcome_page_points_to_the_guide_and_a_computer(app):
     page = app.test_client().get("/demo").text
     assert demo.GUIDE_URL in page
-    assert "Best on a computer." in page
+    assert "We recommend you use a desktop for this." in page
+    assert "mailto:" not in page
     assert "https://cdn." not in page
 
 
@@ -83,6 +87,15 @@ def test_visitor_cannot_change_password(app):
     response = client.post("/api/session/change-password", json={"current_password": "x", "new_password": "y" * 12})
     assert response.status_code == 403
     assert response.json["message"] == "Passwords cannot be changed in the demo"
+
+
+def test_only_visitors_get_a_delivery(app):
+    client = app.test_client()
+    assert client.post("/demo/delivery").status_code == 403
+    client.post("/demo")
+    with app.app_context():
+        visitor = User.query.one().id
+    assert client.post("/demo/delivery").json == {"purchase_order": f"PO-{visitor}"}
 
 
 def test_old_visits_end_and_make_room(app, monkeypatch):

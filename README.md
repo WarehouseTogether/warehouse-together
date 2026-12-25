@@ -34,7 +34,7 @@ The installer refuses an unrecognised non-empty database. It is idempotent for a
 ./warehouse-together backup
 ./warehouse-together upgrade --dry-run
 ./warehouse-together upgrade
-./warehouse-together restore /backups/warehouse-together-0.3.0-TIMESTAMP.dump --confirm
+./warehouse-together restore /backups/warehouse-together-0.3.1-TIMESTAMP.dump --confirm
 ```
 
 See [deployment and configuration](docs/operations/deployment.md), [backup and rollback](docs/operations/backup-and-rollback.md), [migration policy](docs/operations/migration-policy.md), and [troubleshooting](docs/operations/troubleshooting.md).
