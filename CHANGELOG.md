@@ -4,6 +4,10 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+The first stable release. From now on, [versions and compatibility](docs/operations/versioning.md) says what stays the same between releases.
+
 ### Added
 
 - Wave profiles can allocate, cluster and release their waves automatically. Each step has its own tick box, and all are off until you tick them.
@@ -12,10 +16,14 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 - Each wave strategy can use its own allocation template, with the global setting `wave_allocation_templates`.
 - Bulk Picking has a `screen_title` setting, so it can be installed again under another name, such as Store Picking.
 - Delete a unit of measure from an item.
+- 25 new guides, including staff planning, administration, an API quick start, writing a handset process, a rollout plan, acceptance tests and a go-live checklist. The existing guides have more detail and worked examples.
+- A compatibility promise for the API, commands, settings, custom pages and upgrades.
 
 ### Changed
 
 - The built-in clustering jobs look for work every 5 seconds instead of every minute, and one wave that cannot be clustered no longer holds up the other bulk waves. Jobs you added yourself keep their own interval.
+- The release package includes the README and all the guides.
+- Every change is now tested by upgrading the previous release with sample data.
 - Page descriptions are hidden until you turn them on in the account menu.
 - The Outbound and Stock dashboards no longer have a client dropdown.
 - The demo warehouse has order profiles for eCom Singles, eCom Multi Line, Store Picks and Transfer Orders, and the Order Flow page shows them. Their waves run from allocation to release automatically.
@@ -24,6 +32,7 @@ All notable changes are documented here. Versions follow Semantic Versioning.
 
 - The Allocation Queue Manager job used the replenishment template on a new install, so it could allocate eCom orders from reserve. It now allocates the same way as the Queue Allocation button. Upgrading corrects existing installs.
 - Planning: deleting a skill failed on new installations.
+- The backup made before an upgrade was named after the new release. It now carries the name of the release that can restore it.
 
 ## [0.3.1] - 2026-12-25
 
