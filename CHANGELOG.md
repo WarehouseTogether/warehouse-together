@@ -6,6 +6,10 @@ The public releases start at 0.2.0. Earlier versions were private, and most were
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+Talk to your warehouse with AI agents, and shape Manage Wave and pages like it in the page editor.
+
 ### Added
 
 - AI agents, a new page type: you talk to the page, and it finds and reads your other pages and prepares changes for you to approve. Page permissions decide who can use each one. Agents send the data they read to your AI provider.
@@ -24,6 +28,7 @@ The public releases start at 0.2.0. Earlier versions were private, and most were
 - Manage Wave is now a record page that you can change in the page editor. It shows the wave's progress, orders and lines, updates by itself while the wave is being worked on, and says why a button cannot be used yet. Add Orders is an ordinary list with search and filters. Everyone who could use Manage Wave can use its lists and pop-ups.
 - Manage Wave no longer allocates, clusters or releases from the browser. If you had set that on the page, tick the steps on the wave profile instead.
 - Orders can be added to a wave until clustering starts, not only before allocation.
+- Create Wave opens the new wave, ready for its orders.
 - Pressing a wave button again after a lost connection no longer repeats the work.
 - The AI model list offers GPT-6 Luna, which uses your OpenAI key. Gemini 3.8 Flash has been removed.
 - AI provider keys are encrypted in the database and are not shown again after you save them. Upgrading encrypts existing keys. We recommend replacing them, because older backups hold them as ordinary text.
