@@ -26,6 +26,8 @@ BUILTIN_SCREENS = (
 
 
 SUPPORTED_PAGE_TYPES = {
+    "agent": "agent",
+    "ai agent": "agent",
     "builtin": "builtin",
     "built-in screen": "builtin",
     "inspection": "inspection",
@@ -45,6 +47,7 @@ SUPPORTED_PAGE_TYPES = {
     "inbound_schedule": "inbound_schedule",
     "timeline": "timeline",
     "matrix": "matrix",
+    "record": "record",
     "workbench": "workbench",
     "work bench": "workbench",
     "warehouse 3d": "warehouse_3d",
@@ -139,6 +142,14 @@ def build_initial_page_config(page_type: str, alias: str) -> Dict[str, Any]:
             ],
         }
 
+    if canonical_type == "agent":
+        return {
+            "type": "agent",
+            "header": {"title": alias},
+            "parameters": {},
+            "agent": {"instructions": "", "examples": [], "can_change": False, "can_open_handsets": False},
+        }
+
     if canonical_type == "matrix":
         return {
             "type": "matrix",
@@ -153,6 +164,20 @@ def build_initial_page_config(page_type: str, alias: str) -> Dict[str, Any]:
                 "cell": {"type": "number", "min": 0},
                 "show_totals": True,
                 "save_action": {"type": "sql", "sql": "SELECT 1 WHERE CAST(:value AS numeric) >= 0"},
+            },
+        }
+
+    if canonical_type == "record":
+        return {
+            "type": "record",
+            "header": {"title": alias},
+            "parameters": {},
+            "record": {
+                "sql": "SELECT 'Example' AS name, 'NEW' AS status",
+                "title": "{record.name}",
+                "fields": {"status": {"title": "Status", "sort_order": 1}},
+                "buttons": {},
+                "sections": [],
             },
         }
 

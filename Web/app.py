@@ -23,6 +23,7 @@ from Web.page_system.routes.configuration import (
     gui_pages_config_bp,
     gui_sql_preview_bp,
 )
+from Web.page_system.routes.agents import agents_bp
 from Web.page_system.routes.tables import tables_bp
 from Web.page_system.routes.forms import forms_bp
 from Web.page_system.routes.reports import reports_bp
@@ -120,6 +121,7 @@ app.register_blueprint(core_bp)
 app.register_blueprint(gui_main_bp)
 app.register_blueprint(gui_pages_config_bp)
 app.register_blueprint(gui_page_views_bp)
+app.register_blueprint(agents_bp)
 app.register_blueprint(gui_sql_preview_bp)
 
 # Page type handlers

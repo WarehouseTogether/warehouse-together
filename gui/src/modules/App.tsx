@@ -55,6 +55,7 @@ import { canUseDesignMode, DEFAULT_DESIGN_MODE, resolveDesignMode } from '../lib
 import PageAssistant from '../components/PageAssistant'
 import DesignModeActions from '../components/DesignModeActions'
 import PageRouter from './PageRouter'
+import { openChatsFor } from '../lib/agentChat'
 import HandsetProcessHandoff, { type HandsetHandoffStep } from './HandsetProcessHandoff'
 
 type NavItem = { key: string; label: string; icon: React.ReactNode; url?: string; name?: string }
@@ -183,6 +184,7 @@ function AppContent() {
   const [globalSearchError, setGlobalSearchError] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const [user, setUser] = useState<CurrentUser | null>(null)
+  openChatsFor(user?.id ?? null)
   const [authChecked, setAuthChecked] = useState(false)
   const [menuData, setMenuData] = useState<MenuResponse | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)

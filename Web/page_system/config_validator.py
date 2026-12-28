@@ -15,7 +15,7 @@ from Web.page_system.rendering.helpers.param_utils import DATE_WORDS
 
 CODE_LANGUAGES = ("text", "sql", "json", "python")
 # Placeholders allowed in on_success.message / on_success.copy, e.g. "{result.raw_key}".
-MESSAGE_NAMESPACES = ("result", "form", "row", "params")
+MESSAGE_NAMESPACES = ("result", "form", "row", "params", "record")
 # Binds set by the server for every page SQL statement; never page parameters.
 RESERVED_BINDS = ("current_user_id", "current_user_email")
 # Form elements that show something but are not submitted inputs.
@@ -76,6 +76,12 @@ class ConfigValidator:
         if kind == "timeline":
             from Web.page_system.timelines import validate as validate_timeline
             errors.extend(validate_timeline(config))
+        if kind == "record":
+            from Web.page_system.records import validate as validate_record
+            errors.extend(validate_record(config))
+        if kind == "agent":
+            from Web.page_system.agents import validate as validate_agent
+            errors.extend(validate_agent(config))
         if kind == "matrix":
             from Web.page_system.matrices import validate as validate_matrix
             errors.extend(validate_matrix(config))
@@ -233,8 +239,9 @@ class ConfigValidator:
                 if not isinstance(table.get("sql", ""), str):
                     errors.append("elements.table.sql must be a string")
                 errors.extend(ConfigValidator._validate_table_source(table))
-                if "export" in table and not isinstance(table["export"], bool):
-                    errors.append("elements.table.export must be true or false")
+                for key in ("export", "select_all"):
+                    if key in table and not isinstance(table[key], bool):
+                        errors.append(f"elements.table.{key} must be true or false")
                 if "search_columns" in table:
                     names = table["search_columns"]
                     columns = table.get("columns") if isinstance(table.get("columns"), dict) else {}
@@ -245,17 +252,7 @@ class ConfigValidator:
                     errors.append("elements.table.refresh must be 0 (off) or 5 to 86400 seconds")
                 if isinstance(table.get("columns"), dict):
                     for name, column in table["columns"].items():
-                        if not isinstance(column, dict):
-                            errors.append(f"Column '{name}' must be an object")
-                            continue
-                        if isinstance(column.get("link"), dict):
-                            errors.extend(ConfigValidator._validate_link(column["link"], f"Column '{name}'"))
-                        if column.get("display_type") == "status" or "status_values" in column:
-                            if column.get("display_type") != "status":
-                                errors.append(f"Column '{name}': status_values requires display_type='status'")
-                            errors.extend(ConfigValidator._validate_status_values(
-                                column.get("status_values", {}), f"Column '{name}'"
-                            ))
+                        errors.extend(ConfigValidator._validate_column(column, f"Column '{name}'"))
                 if isinstance(table.get("buttons"), dict):
                     for key, button in table["buttons"].items():
                         if not isinstance(button, dict):
@@ -268,7 +265,7 @@ class ConfigValidator:
                             if isinstance(button.get("link"), dict):
                                 errors.extend(ConfigValidator._validate_link(button["link"], f"Table button '{key}'"))
 
-        from Web.page_system.conditions import validate_behavior
+        from Web.page_system.conditions import ANY_FIELD, validate_behavior
         parameters = config.get("parameters")
         params = set(parameters) if isinstance(parameters, dict) else set()
         structure = config.get("form_structure")
@@ -276,14 +273,14 @@ class ConfigValidator:
             names = {f["name"] for f in structure if isinstance(f, dict) and isinstance(f.get("name"), str)}
             for index, field in enumerate(structure):
                 if isinstance(field, dict):
-                    errors.extend(validate_behavior(field, {"form": names, "params": params}, f"Field {index}"))
+                    errors.extend(validate_behavior(field, {"form": names, "params": params, "record": ANY_FIELD}, f"Field {index}"))
                     if field.get("type") in DISPLAY_TYPES and "required_when" in field:
                         errors.append(f"Field {index}: required_when only applies to input fields")
         elements = config.get("elements")
         table = elements.get("table") if isinstance(elements, dict) else None
         if isinstance(table, dict) and isinstance(table.get("buttons"), dict):
             columns = table.get("columns")
-            sources = {"row": set(columns) if isinstance(columns, dict) else set(), "params": params, "selection": {"count"}}
+            sources = {"row": set(columns) if isinstance(columns, dict) else set(), "params": params, "selection": {"count"}, "record": ANY_FIELD}
             for key, button in table["buttons"].items():
                 if isinstance(button, dict):
                     errors.extend(validate_behavior(button, sources, f"Button {key}"))
@@ -427,8 +424,22 @@ class ConfigValidator:
         return errors
 
     @staticmethod
-    def _validate_table_source(table):
-        """A table gets its rows from elements.table.sql or elements.table.source."""
+    def _validate_column(column, path):
+        """A table column, or a record page's field, which has the same settings."""
+        if not isinstance(column, dict):
+            return [f"{path} must be an object"]
+        errors = []
+        if isinstance(column.get("link"), dict):
+            errors.extend(ConfigValidator._validate_link(column["link"], path))
+        if column.get("display_type") == "status" or "status_values" in column:
+            if column.get("display_type") != "status":
+                errors.append(f"{path}: status_values requires display_type='status'")
+            errors.extend(ConfigValidator._validate_status_values(column.get("status_values", {}), path))
+        return errors
+
+    @staticmethod
+    def _validate_table_source(table, path="elements.table"):
+        """A table gets its rows from elements.table.sql or elements.table.source; a record its row the same way."""
         errors = []
         has_sql = isinstance(table.get("sql"), str) and bool(table["sql"].strip())
         if "source" in table:
@@ -438,11 +449,11 @@ class ConfigValidator:
                 or source.get("type") != "operation"
                 or set(source) - {"type", "operation"}
             ):
-                errors.append('elements.table.source must be {"type": "operation", "operation": "<name>"}')
+                errors.append(path + '.source must be {"type": "operation", "operation": "<name>"}')
             elif not isinstance(source.get("operation"), str) or not source["operation"].strip():
-                errors.append("elements.table.source.operation must name a page operation")
+                errors.append(f"{path}.source.operation must name a page operation")
             if has_sql:
-                errors.append("elements.table needs sql or source, not both")
+                errors.append(f"{path} needs sql or source, not both")
         # A table with neither stays valid: new table pages start with empty
         # SQL and are saved while being built.
         return errors

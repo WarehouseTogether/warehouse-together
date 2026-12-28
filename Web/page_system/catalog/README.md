@@ -236,6 +236,26 @@ page was edited locally and the catalog also changed, sync reports a conflict
 instead of overwriting the local edit. Use `--force` only when the catalog should
 replace the local live version.
 
+To upgrade past a conflict, keep the local page or take the supplied one, as
+described in `docs/operations/migration-policy.md`. A kept page also keeps its
+page type, permissions and menu place.
+
+To have both, before upgrading:
+
+1. Create a page of the same type with a new name and paste the local
+   configuration into its **JSON** tab.
+2. On the original page, open **Version Control** and choose **Set Live** on the
+   supplied version.
+3. Run the upgrade.
+4. Move the local changes onto the new version, or link to the copy instead.
+
+## Access to new pages
+
+`access_like` on a manifest entry names an existing page. When the catalog first
+creates the new page, permission groups made by the site that can open the
+existing page can open the new one too. Later syncs leave those groups alone.
+Use it when a supplied page is split, or opens a new pop-up.
+
 ## Production installation flow
 
 `./warehouse-together install` runs the lifecycle container, creates or upgrades

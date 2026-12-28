@@ -3,6 +3,7 @@ from functools import wraps
 
 from flask import Blueprint, request, jsonify
 from flask_security import auth_required, current_user
+from sqlalchemy import or_
 from Web.database import db
 from Web.error_text import admin_error_text
 from Web.models import (
@@ -19,6 +20,9 @@ from Web.engine.waves.service import (
 
 
 logger = logging.getLogger(__name__)
+# Being able to open this page is what allows someone to run wave commands.
+WAVE_PAGE = "wave_order_selection"
+
 wave_management = Blueprint('wave_management', __name__, url_prefix='/wave_management')
 
 
@@ -37,7 +41,8 @@ def _wave_permission_required(*, operational=False):
                     .join(PageVersions, PageVersions.page_id == Pages.id)
                     .filter(
                         Pages.active.is_(True),
-                        Pages.type == "wave_order_selection",
+                        # Manage Wave, plus pages that still use the earlier screen. Its page type keeps working in 1.x.
+                        or_(Pages.name == WAVE_PAGE, Pages.type == "wave_order_selection"),
                         PageVersions.live_version.is_(True),
                     )
                     .all()

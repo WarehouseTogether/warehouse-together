@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -24,19 +25,38 @@ class OrderProcessingPageConfigTest(unittest.TestCase):
         self.assertIn("a.status IN ('ALLOCATED', 'COMMITTED')", sql)
         self.assertIn("orderlines.order_id = :Order_ID", sql)
 
-    def test_view_orders_links_by_wave_id(self):
-        config = _config("pages/waves/view_waves.json")
-        link = config["elements"]["table"]["buttons"]["btn_1755809537538"]["link"]
-
-        self.assertEqual(link["link_page"], "wave_orders")
+    def test_waves_open_their_record_with_orders_and_lines(self):
+        link = _config("pages/waves/view_waves.json")["elements"]["table"]["columns"]["name"]["link"]
+        self.assertEqual(link["link_page"], "wave_order_selection")
         self.assertEqual(link["parameters"]["wave_id"]["value"], "id")
 
-    def test_create_wave_rejects_duplicate_names(self):
-        config = _config("pages/waves/frm_create_wave.json")
-        action = next(field for field in config["form_structure"] if field.get("type") == "button")["action"]["sql"]
+        wave = _config("pages/waves/wave_order_selection.json")
+        self.assertEqual(wave["type"], "record")
+        self.assertEqual([section["page"] for section in wave["record"]["sections"]], ["wave_orders", "wave_lines"])
+        for section in wave["record"]["sections"]:
+            self.assertEqual(section["parameters"], {"wave_id": {"type": "url_param", "value": "wave_id"}})
 
-        self.assertIn("lower(btrim(name)) = lower(btrim(:txt_wave_name))", action)
-        self.assertIn("A wave with this name already exists.", action)
+    def test_wave_pages_use_the_engines_wave_commands(self):
+        from Web.page_system.rendering.helpers.page_operations import find_page_operation
+
+        used = set()
+        for name in ("wave_order_selection", "wave_orders", "wave_available_orders", "wave_defer_balance", "wave_finish", "frm_create_wave"):
+            used |= set(re.findall(r'"operation": "([a-z_.]+)"', json.dumps(_config(f"pages/waves/{name}.json"))))
+        self.assertIn("waves.create", used)
+        self.assertGreater(len(used), 10)
+        for operation in used:
+            self.assertIsNotNone(find_page_operation(operation), operation)
+
+    def test_buttons_that_change_a_wave_can_be_repeated_safely(self):
+        from Web.page_system.rendering.helpers.page_operations import find_page_operation
+
+        for operation in ("create", "add_orders", "remove_orders", "allocate", "cluster", "release", "cancel", "defer", "finish"):
+            self.assertTrue(getattr(find_page_operation(f"waves.{operation}"), "recorded", False), operation)
+
+    def test_orders_taken_off_a_wave_leave_its_lists(self):
+        for name in ("wave_orders", "wave_lines"):
+            sql = _config(f"pages/waves/{name}.json")["elements"]["table"]["sql"]
+            self.assertIn("_quantity > 0 OR w.cancelled_at IS NOT NULL OR w.closed_at IS NOT NULL", sql)
 
     def test_wave_orders_filters_by_wave_id(self):
         config = _config("pages/waves/wave_orders.json")

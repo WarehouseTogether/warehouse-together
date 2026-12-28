@@ -132,6 +132,7 @@ class AllocationRequestResource(MethodView):
     @blp.arguments(AllocationRequestSchema)
     @blp.response(202)
     def post(self, data):
+        """Queue orders, order lines or wave assignments for allocation, which reserves stock in the background."""
         from Web.engine.allocation.requests import queue_orders
         from Web.engine.lifecycle import recompute_for_orders
         try:

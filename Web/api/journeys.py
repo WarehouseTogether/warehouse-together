@@ -106,6 +106,7 @@ class JourneysView(MethodView):
     @blp.arguments(JourneyCreateSchema)
     @blp.response(201, JourneyEnvelope)
     def post(self, data):
+        """Create a journey: a vehicle's planned trip."""
         try:
             journey = create_journey(**data)
             return _wrap_data(get_journey_snapshot(journey.id)), 201
@@ -136,6 +137,7 @@ class JourneyDetailView(MethodView):
     @blp.arguments(JourneyUpdateSchema)
     @blp.response(200, JourneyEnvelope)
     def patch(self, data, journey_id):
+        """Change a journey's planned details."""
         try:
             expected_version = data.pop("expected_version", None)
             if not data:
@@ -165,6 +167,7 @@ class JourneyTransitionsView(MethodView):
     @blp.arguments(JourneyTransitionSchema)
     @blp.response(200, JourneyEnvelope)
     def post(self, data, journey_id):
+        """Move a journey through its stages, such as START_LOADING, CLOSE_LOADING or dispatch."""
         # The loading handset may open/close loading, but cannot dispatch,
         # cancel or otherwise administer the journey.
         if data["action"] not in {"START_LOADING", "CLOSE_LOADING"}:
@@ -192,6 +195,7 @@ class JourneyContainerMovementsView(MethodView):
     @require_operational_access("shipper", "supervisor", process_scripts=("Shipping/directed_loading.py",))
     @blp.arguments(JourneyContainerMovementSchema)
     def post(self, data, journey_id):
+        """Record a container physically loaded onto a journey, or unloaded to a location."""
         try:
             if data["action"] == "LOAD":
                 result = load_journey_container(

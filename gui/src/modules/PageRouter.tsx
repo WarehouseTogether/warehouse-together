@@ -20,6 +20,8 @@ const PackingBench = React.lazy(() => import('./PackingBench'))
 const InboundSchedulePage = React.lazy(() => import('./InboundSchedulePage'))
 const TimelinePage = React.lazy(() => import('./TimelinePage'))
 const MatrixPage = React.lazy(() => import('./MatrixPage'))
+const RecordPage = React.lazy(() => import('./RecordPage'))
+const AgentPage = React.lazy(() => import('./AgentPage'))
 const DashboardPage = React.lazy(() => import('./DashboardPage'))
 const ReportPage = React.lazy(() => import('./ReportPage'))
 const ZplPreview = React.lazy(() => import('./ZplPreview'))
@@ -297,6 +299,25 @@ const PageRouter = React.memo<{
         )
       }
 
+      if (typeStr === 'agent') {
+        return (
+          <React.Suspense
+            fallback={
+              <DelayedLoading>
+                <div className="p-4 text-slate-600 text-sm">Loading agent…</div>
+              </DelayedLoading>
+            }
+          >
+            <AgentPage
+              pageName={pageName}
+              urlParams={routeParams}
+              pageConfig={pageConfig as PageConfig}
+              onStartProcess={onStartProcessInVirtualHandset}
+            />
+          </React.Suspense>
+        )
+      }
+
       if (typeStr === 'matrix') {
         return (
           <React.Suspense
@@ -307,6 +328,26 @@ const PageRouter = React.memo<{
             }
           >
             <MatrixPage pageName={pageName} urlParams={routeParams} pageConfig={pageConfig as PageConfig} />
+          </React.Suspense>
+        )
+      }
+
+      if (typeStr === 'record') {
+        return (
+          <React.Suspense
+            fallback={
+              <DelayedLoading>
+                <div className="p-4 text-slate-600 text-sm">Loading…</div>
+              </DelayedLoading>
+            }
+          >
+            <RecordPage
+              pageName={pageName}
+              urlParams={routeParams}
+              pageConfig={pageConfig as PageConfig}
+              onParamsChange={params => setRoute({ type: 'dynamic', pageName, params })}
+              refreshToken={refreshToken}
+            />
           </React.Suspense>
         )
       }

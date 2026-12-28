@@ -14,6 +14,14 @@ type Proposal = {
   changes: { op?: string; path: string; before: unknown; after: unknown }[]
   /** Server-side checks on the proposed config: empty fields, request buttons that do not match their API. */
   checks?: string[]
+  run?: RunUsage
+}
+/** Tokens counted by the server for everything one Generate starts. */
+type RunUsage = { used: number; limit: number }
+
+// crypto.randomUUID is unavailable on plain HTTP, which many warehouse networks use.
+function newRunId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** Current page URL parameters, so the assistant previews the same record the user is looking at. */
@@ -112,6 +120,8 @@ async function rendererSource(kind: string) {
   if (kind === 'process_flow') return (await import('../modules/ProcessFlowViewer.tsx?raw')).default
   if (kind === 'packing_bench') return (await import('../modules/PackingBench.tsx?raw')).default
   if (kind === 'inbound_schedule') return (await import('../modules/InboundSchedulePage.tsx?raw')).default
+  if (kind === 'agent') return (await import('../modules/AgentPage.tsx?raw')).default
+  if (kind === 'record') return (await import('../modules/RecordPage.tsx?raw')).default
   if (kind === 'timeline') return (await import('../modules/TimelinePage.tsx?raw')).default
   if (kind === 'matrix')
     return (
@@ -158,6 +168,7 @@ export default function PageAssistant({ page, onPreview, onPublished, onClose, d
   const [includeLibrary, setIncludeLibrary] = useState(true)
   const [fullJson, setFullJson] = useState(true)
   const [status, setStatus] = useState('')
+  const [usage, setUsage] = useState<RunUsage>()
   const [looking, setLooking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -205,10 +216,18 @@ export default function PageAssistant({ page, onPreview, onPublished, onClose, d
     controller.current = request
     const post = <T,>(body: Record<string, unknown>) =>
       http.post<T>(url, { version, config, ...body }, { signal: request.signal })
+    const runId = newRunId()
+    if (action === 'suggest') setUsage(undefined)
     let lookupResults: unknown[] = []
     const repairHistory: string[] = []
     async function suggest(body: Record<string, unknown>): Promise<Proposal> {
-      type Lookup = { lookupResults: unknown[]; resources: string[]; finishLookups: boolean; compacted?: boolean }
+      type Lookup = {
+        lookupResults: unknown[]
+        resources: string[]
+        finishLookups: boolean
+        compacted?: boolean
+        run?: RunUsage
+      }
       let compactLookups = lookupResults.length > 0
       const log: string[] = []
       const seen = new Set<string>()
@@ -218,6 +237,7 @@ export default function PageAssistant({ page, onPreview, onPublished, onClose, d
         while (true) {
           const response: Proposal | Lookup = await post<Proposal | Lookup>({
             ...body,
+            runId,
             stepLookups: true,
             repairHistory: [...repairHistory],
             compactLookups,
@@ -225,6 +245,7 @@ export default function PageAssistant({ page, onPreview, onPublished, onClose, d
             finishLookups,
           })
           request.signal.throwIfAborted()
+          if (response.run) setUsage(response.run)
           if (!('lookupResults' in response)) return { ...response, resources: [...log, ...(response.resources || [])] }
           if (finishLookups) throw new Error('Repeated lookup. Try a more specific request.')
           compactLookups = false
@@ -489,7 +510,7 @@ export default function PageAssistant({ page, onPreview, onPublished, onClose, d
                 >
                   <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
                   <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-                  <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                  <option value="gpt-6-luna">GPT-6 Luna</option>
                   <option value="openai">OpenAI · server default</option>
                 </select>
                 <label>
@@ -666,13 +687,18 @@ export default function PageAssistant({ page, onPreview, onPublished, onClose, d
             {includeApi ? ', matching API docs' : ''}
             {includeDatabase && (fullJson || (query && includeSql)) ? ', database metadata and SQL diagnostics' : ''}
             {source ? ' and renderer source' : ''} to {model === 'openai' ? 'OpenAI' : 'Gemini'} until the draft passes
-            review, progress stops or you stop it. Each model call may increase cost.
+            review, progress stops, the token limit is reached or you stop it. Each model call may increase cost.
           </p>
         </>
       )}
       {status && (
         <p role="status" className="text-xs">
           {status}
+        </p>
+      )}
+      {usage && !editor && (
+        <p className="text-xs text-slate-500">
+          {usage.used.toLocaleString()} of {usage.limit.toLocaleString()} tokens used in this run
         </p>
       )}
       {error && (

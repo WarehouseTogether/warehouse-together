@@ -1838,6 +1838,54 @@ class GlobalSettings(db.Model):
     def __repr__(self):
         return f'<GlobalSettings {self.key}>'
 
+class AgentLog(db.Model):
+    """One step of an agent conversation: a model call with its lookups, or a change the user approved."""
+
+    __tablename__ = 'agent_log'
+    __table_args__ = (
+        Index('ix_agent_log_conversation', 'conversation_id', 'id'),
+        Index('ix_agent_log_started_at', 'started_at'),
+        {'schema': SCHEMA_ENGINE},
+    )
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    conversation_id = Column(String(64), nullable=False)
+    run_id = Column(String(64))
+    page_name = Column(Text, nullable=False)
+    # The agent that asked, when it was not a person.
+    asked_by = Column(Text)
+    # Not a foreign key, so an account can still be deleted.
+    user_id = Column(BigInteger, nullable=False)
+    event = Column(String(20), nullable=False)
+    # A row is written before the model is called, so a step that never came back stays WORKING.
+    status = Column(String(20), nullable=False)
+    model = Column(Text)
+    request = Column(Text)
+    reply = Column(Text)
+    calls = Column(JSONB)
+    error = Column(Text)
+    tokens = Column(BigInteger)
+    started_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
+    finished_at = Column(DateTime(timezone=True))
+
+
+class AgentConversation(db.Model):
+    """One person's saved conversation with an agent page. Only that person can open it."""
+
+    __tablename__ = 'agent_conversations'
+    __table_args__ = (
+        Index('ix_agent_conversations_owner', 'user_id', 'page_name', 'updated_at'),
+        {'schema': SCHEMA_ENGINE},
+    )
+    id = Column(String(64), primary_key=True)
+    page_name = Column(Text, nullable=False)
+    user_id = Column(BigInteger, nullable=False)
+    title = Column(Text, nullable=False)
+    asked_by = Column(Text)
+    params = Column(JSONB, nullable=False)
+    state = Column(JSONB, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
+
+
 class DeploymentHistory(db.Model):
     """Immutable record of install, upgrade, and restore outcomes."""
 

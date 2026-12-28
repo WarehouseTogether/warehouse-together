@@ -14,6 +14,7 @@
 !Web/alembic/script.py.mako
 !Web/alembic/sql/*.sql
 !Web/page_system/catalog/**/*.json
+!Web/page_system/agent_guides/*.md
 !Web/**/*.html
 !Web/templates/**/*.txt
 !Web/static/**

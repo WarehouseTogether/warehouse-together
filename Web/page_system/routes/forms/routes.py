@@ -29,9 +29,12 @@ from Web.page_system.rendering.helpers.button_actions import (
     build_action_parameters,
     build_action_response,
     is_form_page_type,
+    is_record_page_type,
     is_table_page_type,
     is_timeline_page_type,
+    load_all_matching_rows,
     normalize_navigate_config,
+    render_message_template,
     resolve_button_action,
     validate_selection_requirement,
 )
@@ -273,16 +276,31 @@ def _load_page_action_context(page_name: str):
 
     cfg = parse_page_config(page_version)
     page_type = cfg.get("type") or page_obj.type
-    if not (is_form_page_type(page_type) or is_table_page_type(page_type) or is_timeline_page_type(page_type)):
+    if not any(check(page_type) for check in (is_form_page_type, is_table_page_type, is_timeline_page_type, is_record_page_type)):
         return None, jsonify({"error": f"Page '{page_name}' does not support button actions"}), 400
 
     return {
         "page_name": page_name,
         "page_obj": page_obj,
+        "page_version": page_version,
         "cfg": cfg,
         "page_type": page_type,
         "form_structure": cfg.get("form_structure", []),
     }, None, None
+
+
+def _action_record(context, payload):
+    """The record this action belongs to, as (row, error response). Both are None for a page without one."""
+    from Web.page_system import records
+
+    if is_record_page_type(context["page_type"]):
+        row = records.load(context["cfg"], request.args, context["page_name"])
+        if row is None:
+            return None, (jsonify({"error": context["cfg"]["record"].get("not_found") or records.NOT_FOUND}), 404)
+        return row, None
+    if payload.get("record") is None:
+        return None, None
+    return records.for_section(context["page_name"], payload["record"], request.args)
 
 
 def _execute_page_button_action(page_name: str, button_id: str, *, legacy_response: bool = False):
@@ -321,14 +339,51 @@ def _execute_page_button_action(page_name: str, button_id: str, *, legacy_respon
         if action_type == "operation" and not str(resolved.action.get("operation") or "").strip():
             return jsonify({"error": f"Button action '{button_id}' is missing an operation"}), 400
 
+        from Web.page_system.rendering.helpers.param_utils import extract_and_cast
+        url_params = extract_and_cast(request.args, cfg.get("parameters", {}), logger=current_app.logger)
+
+        request_key = request.headers.get("Idempotency-Key") if action_type == "operation" else None
+        sent = {"payload": payload, "params": request.args.to_dict()}
+        if request_key:
+            from Web.page_system.rendering.helpers.page_operations import repeated_page_operation
+
+            # Checked first: the work already done may be what makes the button unavailable now.
+            repeated = repeated_page_operation(
+                resolved.action["operation"], page_name=page_name, button_id=button_id, request_key=request_key, payload=sent
+            )
+            if repeated is not None:
+                return jsonify(build_action_response(
+                    resolved, action_result=repeated, url_params=url_params, form_data=form_data,
+                    selected_row=selected_row, selected_rows=selected_rows, db_session=db.session, pages_model=Pages,
+                    logger=current_app.logger,
+                ))
+
+        record, record_error = _action_record(context, payload)
+        if record_error is not None:
+            return record_error
+        if payload.get("select_all") is not None:
+            if resolved.page_kind != "table" or resolved.action.get("selection") != "multiple":
+                return jsonify({"error": "This action does not take every row"}), 400
+            try:
+                selected_row = {}
+                selected_rows = load_all_matching_rows(
+                    context["page_obj"], context["page_version"], cfg, request.args, payload["select_all"]
+                )
+            except ValueError as exc:
+                db.session.rollback()
+                return jsonify({"error": str(exc)}), 400
+
         from Web.page_system.conditions import behavior_state
         rows = selected_rows or ([selected_row] if selected_row else [])
         condition_context = {"form": form_data, "params": request.args.to_dict(),
                              "row": rows[0] if len(rows) == 1 and isinstance(rows[0], dict) else {},
-                             "selection": {"count": len(rows)}}
+                             "selection": {"count": len(rows)}, "record": record}
         behavior = behavior_state(resolved.button or {}, condition_context)
         if not behavior["visible"] or behavior["disabled"]:
-            return jsonify({"error": (resolved.button or {}).get("disabled_reason") or "This action is unavailable for the current values."}), 400
+            reason = render_message_template((resolved.button or {}).get("disabled_reason") or "", {
+                "form": form_data, "row": condition_context["row"], "params": condition_context["params"], "record": record or {},
+            }).strip()
+            return jsonify({"error": reason or "This action is unavailable for the current values."}), 400
 
         if resolved.page_kind == "form" and action_type != "navigate":
             from Web.page_system.rendering.helpers.form_validator import FormValidator
@@ -352,14 +407,13 @@ def _execute_page_button_action(page_name: str, button_id: str, *, legacy_respon
             if selection_error:
                 return jsonify({"error": selection_error}), 400
 
-        from Web.page_system.rendering.helpers.param_utils import extract_and_cast
-        url_params = extract_and_cast(request.args, cfg.get("parameters", {}), logger=current_app.logger)
         sql_params = build_action_parameters(
             resolved,
             url_params,
             form_data,
             selected_row,
             selected_rows,
+            record=record,
             logger=current_app.logger,
         )
 
@@ -374,9 +428,13 @@ def _execute_page_button_action(page_name: str, button_id: str, *, legacy_respon
                     sql_params,
                     page_name=page_name,
                     button_id=button_id,
+                    request_key=request_key,
+                    payload=sent,
                 )
             else:
-                action_executor_cfg = build_action_executor_config(resolved)
+                action_executor_cfg = build_action_executor_config(
+                    resolved, selected_row=selected_row, selected_rows=selected_rows, record=record
+                )
                 if not action_executor_cfg:
                     return jsonify({"error": f"Unable to execute button action '{button_id}'"}), 400
 
@@ -408,6 +466,7 @@ def _execute_page_button_action(page_name: str, button_id: str, *, legacy_respon
             selected_rows=selected_rows,
             db_session=db.session,
             pages_model=Pages,
+            record=record,
             logger=current_app.logger,
         )
 
@@ -523,20 +582,23 @@ def gui_form_load(page_name):
             from sqlalchemy.exc import SQLAlchemyError
             try:
                 from Web.page_system.assistant_library import preview_safe_sql
+                from Web.page_system.assistant_sql import describe_error, reads_private_data
                 # Previews run read-only: show the next sequence value without consuming it.
                 sql = preview_safe_sql(normalize_rule_sql(load_sql))
                 loader.load_sql = f"SELECT * FROM (\n{sql}\n) AS form_preview LIMIT 1"
                 with db.engine.connect() as conn, conn.begin() as tx:
                     conn.exec_driver_sql("SET TRANSACTION READ ONLY")
                     conn.exec_driver_sql("SET LOCAL statement_timeout = '2500ms'")
+                    # Report mistakes in the query before any row is read.
+                    planned = {name: url_params.get(name) for name in text(loader.load_sql).compile().params}
+                    reads_private_data(conn, loader.load_sql, planned)
                     values, autocomplete_texts = loader.load(url_params, connection=conn)
                     tx.rollback()
             except ValueError as exc:
                 return jsonify(error=str(exc)[:300]), 400
             except SQLAlchemyError as exc:
-                diag = getattr(getattr(exc, "orig", None), "diag", None)
-                reason = getattr(diag, "message_primary", None) or "Check the query and parameters."
-                return jsonify(error=f"Draft load_sql failed: {reason[:300]}"), 400
+                # The designer reports this message to the model, so it must not quote a row.
+                return jsonify(error=f"Draft load_sql failed: {describe_error(exc)['error']}"), 400
             response = jsonify(values=values, autocomplete_texts=autocomplete_texts)
             response.cache_control.no_store = True
             return response
@@ -546,6 +608,8 @@ def gui_form_load(page_name):
     except Exception as e:
         db.session.rollback()
         current_app.logger.exception("Error loading form data")
+        if '_preview_draft' in request.args:
+            return jsonify(error="The draft form could not be loaded."), 500
         return jsonify({"error": admin_error_text(e, "Unable to load this form")}), 500
 
 

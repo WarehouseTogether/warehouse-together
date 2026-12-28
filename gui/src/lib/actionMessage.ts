@@ -27,7 +27,7 @@ export async function showActionMessage(
 }
 
 // Mirrors render_message_template in Web/page_system/rendering/helpers/button_actions.py.
-const MESSAGE_PLACEHOLDER = /\{(result|form|row|params)\.([^{}]+)\}/g
+const MESSAGE_PLACEHOLDER = /\{(result|form|row|params|record)\.([^{}]+)\}/g
 
 function messageText(value: unknown): string {
   if (value === undefined || value === null) return ''
@@ -40,10 +40,10 @@ function messageText(value: unknown): string {
 }
 
 /**
- * Fill `{row.column}`, `{form.field}`, `{params.name}` (and `{result.key}`)
+ * Fill `{row.column}`, `{form.field}`, `{params.name}`, `{record.field}` (and `{result.key}`)
  * placeholders, as the server does for `on_success.message`. Dotted paths reach
  * into objects; a missing value renders as empty text; other braces stay.
- * Used for `confirm` text, which is shown before the action runs.
+ * Used for `confirm` and `disabled_reason` text, which is shown before the action runs.
  */
 export function renderMessageTemplate(template: string, values: Record<string, unknown>): string {
   return String(template).replace(MESSAGE_PLACEHOLDER, (_, namespace: string, path: string) => {

@@ -147,6 +147,7 @@ class ReceiptResource(MethodView):
     @blp.arguments(ReceiptRequestHeaders, location="headers")
     @blp.response(201, ReceiptListEnvelope)
     def post(self, data, headers):
+        """Receive goods that have physically arrived into stock, against a purchase order, an ASN or nothing (blind)."""
         actor_info = g.audit_actor
         actor = (
             f"user:{actor_info['user_id']}" if actor_info.get("user_id") is not None

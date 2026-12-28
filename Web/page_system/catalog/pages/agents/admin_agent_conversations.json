@@ -1,0 +1,159 @@
+{
+  "elements": {
+    "table": {
+      "buttons": {},
+      "columns": {
+        "asked_by": {
+          "link": "",
+          "sort_order": 4,
+          "title": "Asked by agent",
+          "type": "text",
+          "visible": true
+        },
+        "changes": {
+          "display_type": "number",
+          "link": "",
+          "sort_order": 9,
+          "title": "Changes made",
+          "type": "int8",
+          "visible": true
+        },
+        "conversation_id": {
+          "link": "",
+          "sort_order": 0,
+          "title": "Conversation",
+          "type": "varchar",
+          "visible": false
+        },
+        "failed_lookups": {
+          "display_type": "number",
+          "link": "",
+          "sort_order": 8,
+          "title": "Failed lookups",
+          "type": "int8",
+          "visible": true
+        },
+        "first_request": {
+          "link": "",
+          "sort_order": 5,
+          "title": "Asked",
+          "type": "text",
+          "visible": true
+        },
+        "page_name": {
+          "link": "",
+          "sort_order": 2,
+          "title": "Agent",
+          "type": "text",
+          "visible": true
+        },
+        "slowest_step": {
+          "display_type": "number",
+          "link": "",
+          "sort_order": 10,
+          "title": "Slowest step (s)",
+          "type": "int4",
+          "visible": true
+        },
+        "started_at": {
+          "display_type": "datetime",
+          "link": {
+            "link_page": "admin_agent_conversation",
+            "open_mode": "direct",
+            "parameters": {
+              "conversation_id": {
+                "type": "table_column",
+                "value": "conversation_id"
+              }
+            }
+          },
+          "sort_order": 1,
+          "title": "Started",
+          "type": "timestamptz",
+          "visible": true
+        },
+        "status": {
+          "display_type": "status",
+          "link": "",
+          "sort_order": 6,
+          "status_values": {
+            "ANSWERED": {
+              "label": "Answered",
+              "severity": "success"
+            },
+            "ASKED": {
+              "label": "Waiting for another agent",
+              "severity": "info"
+            },
+            "FAILED": {
+              "label": "Failed",
+              "severity": "danger"
+            },
+            "NO_ANSWER": {
+              "label": "No answer",
+              "severity": "danger"
+            },
+            "REFUSED": {
+              "label": "Change refused",
+              "severity": "warning"
+            },
+            "STOPPED": {
+              "label": "Stopped early",
+              "severity": "warning"
+            },
+            "UNKNOWN": {
+              "label": "Result not known",
+              "severity": "danger"
+            },
+            "WAITING": {
+              "label": "Waiting for approval",
+              "severity": "warning"
+            },
+            "WORKING": {
+              "label": "Working",
+              "severity": "info"
+            }
+          },
+          "title": "Ended",
+          "type": "text",
+          "visible": true
+        },
+        "steps": {
+          "display_type": "number",
+          "link": "",
+          "sort_order": 7,
+          "title": "Steps",
+          "type": "int8",
+          "visible": true
+        },
+        "tokens": {
+          "display_type": "number",
+          "link": "",
+          "sort_order": 11,
+          "title": "Tokens",
+          "type": "int8",
+          "visible": true
+        },
+        "user_name": {
+          "link": "",
+          "sort_order": 3,
+          "title": "User",
+          "type": "text",
+          "visible": true
+        }
+      },
+      "search_columns": [
+        "page_name",
+        "user_name",
+        "first_request"
+      ],
+      "sql": "WITH conversations AS (\n  SELECT\n    l.conversation_id,\n    l.page_name,\n    l.user_id,\n    MIN(l.started_at) AS started_at,\n    MAX(l.asked_by) AS asked_by,\n    MAX(l.id) AS last_id,\n    (ARRAY_AGG(LEFT(l.request, 200) ORDER BY l.id) FILTER (WHERE l.request IS NOT NULL AND l.event = 'STEP'))[1] AS first_request,\n    COUNT(*) FILTER (WHERE l.event = 'STEP') AS steps,\n    COUNT(*) FILTER (WHERE l.event = 'CHANGE' AND l.status = 'DONE') AS changes,\n    SUM((SELECT COUNT(*) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(l.calls) = 'array' THEN l.calls ELSE '[]'::jsonb END) AS c WHERE jsonb_typeof(c -> 'result') = 'object' AND jsonb_exists(c -> 'result', 'error'))) AS failed_lookups,\n    MAX(ROUND(EXTRACT(EPOCH FROM COALESCE(l.finished_at, now()) - l.started_at)))::int AS slowest_step,\n    COALESCE(SUM(l.tokens), 0) AS tokens\n  FROM engine.agent_log l\n  GROUP BY l.conversation_id, l.page_name, l.user_id\n)\nSELECT\n  a.conversation_id,\n  a.started_at,\n  a.page_name,\n  COALESCE(u.username, u.email, 'User ' || a.user_id) AS user_name,\n  a.asked_by,\n  a.first_request,\n  CASE\n    WHEN z.status = 'WORKING' AND z.started_at < now() - interval '5 minutes' THEN 'NO_ANSWER'\n    WHEN z.status IN ('CONTINUED', 'ASKED', 'DONE') AND z.finished_at < now() - interval '5 minutes' THEN 'STOPPED'\n    WHEN z.status IN ('CONTINUED', 'DONE') THEN 'WORKING'\n    ELSE z.status\n  END AS status,\n  a.steps,\n  a.failed_lookups,\n  a.changes,\n  a.slowest_step,\n  a.tokens\nFROM conversations a\nJOIN engine.agent_log z ON z.id = a.last_id\nLEFT JOIN public.\"user\" u ON u.id = a.user_id\nORDER BY a.started_at DESC"
+    }
+  },
+  "header": {
+    "header_text": "What people asked each AI agent, what it looked at and how it ended. No answer means a step never came back. Stopped early means the user stopped it, left, or closed the page.",
+    "title": "Agent Conversations"
+  },
+  "parameters": {},
+  "type": "Table"
+}

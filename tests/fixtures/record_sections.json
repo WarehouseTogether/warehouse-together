@@ -1,0 +1,39 @@
+[
+  {
+    "name": "takes values from the address, the record and the settings",
+    "parameters": {
+      "wave_id": { "type": "url_param", "value": "id" },
+      "status": { "type": "record_field", "value": "status" },
+      "kind": { "type": "literal", "value": "OPEN" }
+    },
+    "params": { "id": "7", "other": "x" },
+    "record": { "status": "NEW" },
+    "result": { "wave_id": "7", "status": "NEW", "kind": "OPEN" }
+  },
+  {
+    "name": "leaves out what has no value",
+    "parameters": {
+      "a": { "type": "url_param", "value": "missing" },
+      "b": { "type": "record_field", "value": "missing" },
+      "c": { "type": "record_field", "value": "blank" },
+      "d": { "type": "record_field", "value": "none" },
+      "e": { "type": "record_field", "value": "list" }
+    },
+    "params": {},
+    "record": { "blank": "", "none": null, "list": [1] },
+    "result": {}
+  },
+  {
+    "name": "writes numbers and yes or no the same way on both sides",
+    "parameters": {
+      "whole": { "type": "record_field", "value": "whole" },
+      "zero": { "type": "record_field", "value": "zero" },
+      "part": { "type": "record_field", "value": "part" },
+      "yes": { "type": "record_field", "value": "yes" },
+      "no": { "type": "record_field", "value": "no" }
+    },
+    "params": {},
+    "record": { "whole": 3.0, "zero": 0, "part": 2.5, "yes": true, "no": false },
+    "result": { "whole": "3", "zero": "0", "part": "2.5", "yes": "true", "no": "false" }
+  }
+]

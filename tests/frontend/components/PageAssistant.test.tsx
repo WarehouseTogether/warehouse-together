@@ -48,6 +48,7 @@ describe("AI page designer", () => {
         lookupResults: [{ name: "read_code", query: String(n) }],
         resources: ["read_code · " + n],
         finishLookups: false,
+        run: { used: n * 1000, limit: 1000000 },
       });
     }
     post
@@ -100,6 +101,14 @@ describe("AI page designer", () => {
         prompt: "Change query",
         model: "gemini-3.1-flash-lite",
       });
+      const runs = [0, 1, 5, 7].map(
+        (i) => (post.mock.calls[i][1] as { runId: string }).runId,
+      );
+      expect(runs[0]).toMatch(/^[0-9a-f]{32}$/);
+      expect(new Set(runs).size).toBe(1);
+      expect(host.textContent).toContain(
+        `${(5000).toLocaleString()} of ${(1000000).toLocaleString()} tokens used`,
+      );
       expect(post.mock.calls[5][1]).toMatchObject({
         stepLookups: true,
         lookupResults: [{ name: "read_code", query: "5" }],

@@ -73,6 +73,7 @@ class ClientListView(MethodView):
     @blp.arguments(ClientSchema)
     @blp.response(201, ClientEnvelope)
     def post(self, data):
+        """Create a client."""
         client_id = str(data.get("id") or "").strip()
         if not client_id:
             abort(422, message="Validation failed", errors={"id": "id is required"})
@@ -103,6 +104,7 @@ class ClientDetailView(MethodView):
     @blp.arguments(ClientSchema(partial=True))
     @blp.response(200, ClientEnvelope)
     def patch(self, data, client_id):
+        """Change a client's name, or make it active or inactive."""
         client = Clients.query.get(client_id)
         if client is None:
             abort(404, message="Client not found")
@@ -143,6 +145,7 @@ class OwnerListView(MethodView):
     @blp.arguments(OwnerSchema)
     @blp.response(201, OwnerEnvelope)
     def post(self, data):
+        """Create an owner for a client's stock."""
         owner_id = str(data.get("id") or "").strip()
         if not owner_id:
             abort(422, message="Validation failed", errors={"id": "id is required"})
@@ -179,6 +182,7 @@ class OwnerDetailView(MethodView):
     @blp.arguments(OwnerSchema(partial=True))
     @blp.response(200, OwnerEnvelope)
     def patch(self, data, owner_id):
+        """Change an owner's name, or make it active or inactive."""
         owner = Owners.query.get(owner_id)
         if owner is None:
             abort(404, message="Owner not found")
@@ -260,6 +264,7 @@ class SupplierListView(MethodView):
     @blp.arguments(SupplierSchema)
     @blp.response(201, SupplierEnvelope)
     def post(self, data):
+        """Create a supplier for a client."""
         return create_supplier(data)
 
 def _supplier_or_404(client_id, supplier_id):
@@ -280,4 +285,5 @@ class SupplierDetailView(MethodView):
     @blp.arguments(SupplierSchema(partial=True))
     @blp.response(200, SupplierEnvelope)
     def patch(self, data, client_id, supplier_id):
+        """Change a supplier."""
         return update_supplier(data, client_id, supplier_id)

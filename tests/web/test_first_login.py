@@ -146,3 +146,27 @@ def test_first_account_page(app, monkeypatch):
     assert User.query.one().email == "owner@example.com"
     client.post("/setup", data={**form, "email": "second@example.com"})
     assert User.query.count() == 1
+
+
+def test_sign_in_works_when_the_browser_holds_an_ended_session(app):
+    add_user("picker")
+    client = app.test_client()
+    # The account was removed or its password changed, or the cookie came from another installation.
+    with client.session_transaction() as stored:
+        stored["_user_id"] = "no-longer-known"
+        stored["_fresh"] = True
+    assert client.get("/api/csrf-token").status_code != 200
+    reply = client.post("/api/session/login", json={"email": "picker@example.com", "password": "temporary-1"})
+    assert reply.status_code == 200
+    assert client.get("/api/session/whoami").get_json()["user"]["email"] == "picker@example.com"
+    # Once signed in, changes need the token again.
+    assert client.post("/api/session/getting-started/hide", json={}).status_code == 400
+
+
+def test_a_session_the_api_accepts_always_needs_the_token(app):
+    user = add_user("admin", Role(name="admin"))
+    client = app.test_client()
+    with client.session_transaction() as stored:
+        stored["_user_id"] = str(user.id)
+    assert client.get("/api/session/getting-started").status_code == 200
+    assert client.post("/api/session/getting-started/hide", json={}).status_code == 400

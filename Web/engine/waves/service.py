@@ -6,7 +6,17 @@ from sqlalchemy import func, select
 from Web.database import db
 from Web.engine.lifecycle.signals import compute_wave_readiness
 from Web.engine.orders.demand import orderline_demand
-from Web.models import ACTIVE_QUEUE_STATUSES, AllocationQueue, Allocations, Orders, Orderlines, QueueStatus, WaveOrderlines
+from Web.models import (
+    ACTIVE_QUEUE_STATUSES,
+    AllocationQueue,
+    Allocations,
+    Orderlines,
+    Orders,
+    OutboundShipmentLines,
+    QueueStatus,
+    TaskDetail,
+    WaveOrderlines,
+)
 from .demand import assignment_demand
 
 WAVE_STATUSES_OPEN_FOR_ORDER_CHANGES = ['CREATED', 'ALLOCATING', 'ALLOCATED']
@@ -28,6 +38,31 @@ def wave_order_ids(wave_id):
         .join(WaveOrderlines, WaveOrderlines.orderline_id == Orderlines.id)
         .where(WaveOrderlines.wave_id == wave_id, WaveOrderlines.quantity > 0)
     )
+
+
+def wave_membership_error(wave, *, remove=False):
+    """Why orders can't be added to (or removed from) this wave, or None."""
+    if wave.cancelled_at or wave.released_at or wave.closed_at or wave.clustering_requested_at:
+        return 'Assignments can only be added or removed before clustering and release'
+    if not remove and (wave.status or '').upper() not in WAVE_STATUSES_OPEN_FOR_ORDER_CHANGES:
+        return 'Orders can only be added before clustering or release'
+    return None
+
+
+def wave_has_pick_work(wave_id):
+    return (
+        db.session.query(TaskDetail.id)
+        .join(WaveOrderlines, WaveOrderlines.id == TaskDetail.wave_assignment_id)
+        .filter(WaveOrderlines.wave_id == wave_id, TaskDetail.status != 'CANCELLED')
+        .first()
+        is not None
+    )
+
+
+def open_shipment_lines(wave_id):
+    return OutboundShipmentLines.query.join(
+        WaveOrderlines, WaveOrderlines.id == OutboundShipmentLines.wave_assignment_id
+    ).filter(WaveOrderlines.wave_id == wave_id, OutboundShipmentLines.status == 'OPEN')
 
 
 def wave_has_terminal_order(wave_id):

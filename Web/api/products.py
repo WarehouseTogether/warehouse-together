@@ -676,6 +676,7 @@ class ProductBarcodesView(MethodView):
     @blp.arguments(ProductBarcodeSchema)
     @blp.response(201, BarcodeEnvelope)
     def post(self, data, product_id):
+        """Add a barcode to a product."""
         _barcode_product(product_id)
         return _write_barcode(product_id, data)
 
@@ -686,6 +687,7 @@ class ProductBarcodeView(MethodView):
     @blp.arguments(ProductBarcodeSchema(partial=True))
     @blp.response(200, BarcodeEnvelope)
     def patch(self, data, product_id, barcode_id):
+        """Change a product's barcode."""
         _barcode_product(product_id)
         row = ProductBarcode.query.filter_by(product_id=product_id, id=barcode_id).first_or_404()
         return _write_barcode(product_id, data, row)
@@ -693,6 +695,7 @@ class ProductBarcodeView(MethodView):
     @require_operational_access('configurator', 'supervisor')
     @blp.response(204)
     def delete(self, product_id, barcode_id):
+        """Remove a barcode from a product."""
         _barcode_product(product_id)
         row = ProductBarcode.query.filter_by(product_id=product_id, id=barcode_id).first_or_404()
         db.session.delete(row)

@@ -11,7 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 
 from Web.permissions import BUILTIN_ROLE_NAMES, LEGACY_ROLE_MAPPING
 
@@ -24,6 +24,7 @@ ENGINE_SCHEMA = "engine"
 CATALOG_SOURCE = "core"
 CATALOG_SCHEMA_VERSION = 1
 SUPPORTED_CATALOG_PAGE_TYPES = {
+    "agent",
     "builtin",
     "inspection",
     "form",
@@ -38,6 +39,7 @@ SUPPORTED_CATALOG_PAGE_TYPES = {
     "table",
     "timeline",
     "matrix",
+    "record",
     "wave_order_selection",
     "workbench",
     "warehouse_3d",
@@ -295,6 +297,27 @@ def _validate_workbench_config(
     return errors
 
 
+def _validate_record_sections(
+    page_name: str, page_entry: Dict[str, Any], config: Dict[str, Any], page_entries: Dict[str, Dict[str, Any]]
+) -> List[str]:
+    """A record page's tabs must be active Table or Form pages that everyone who can open the record can open."""
+    from Web.page_system.records import SECTION_PAGE_TYPES
+
+    errors: List[str] = []
+    record = config.get("record")
+    sections = record.get("sections") if isinstance(record, dict) else None
+    for section in sections if isinstance(sections, list) else []:
+        name = section.get("page") if isinstance(section, dict) else None
+        target = page_entries.get(name) if isinstance(name, str) else None
+        if not target or target.get("active") is not True:
+            errors.append(f"record page {page_name!r} section references missing or inactive page {name!r}")
+        elif str(target.get("type") or "").casefold() not in SECTION_PAGE_TYPES:
+            errors.append(f"record page {page_name!r} section {name!r} must be a Table or Form page")
+        elif not set(page_entry.get("roles") or []).issubset(set(target.get("roles") or [])):
+            errors.append(f"record page {page_name!r} section {name!r} is unavailable to some page roles")
+    return errors
+
+
 def validate_catalog(path: Path = MANIFEST_PATH) -> Dict[str, Any]:
     """Validate the production catalog and return its parsed manifest."""
     manifest_path = Path(path).resolve()
@@ -402,6 +425,13 @@ def validate_catalog(path: Path = MANIFEST_PATH) -> Dict[str, Any]:
                     errors.append(f"dashboard {page_name!r} references an invalid widget {name!r}")
                 elif not set(page_entry.get("roles") or []).issubset(set(target.get("roles") or [])):
                     errors.append(f"dashboard {page_name!r} widget {name!r} is unavailable to some page roles")
+        if str(page_entry.get("type") or "").casefold() == "record":
+            errors.extend(
+                _validate_record_sections(page_name, page_entry, loaded_configs.get(page_name, {}), page_entries)
+            )
+        access_like = page_entry.get("access_like")
+        if access_like is not None and access_like not in page_entries:
+            errors.append(f"page {page_name!r} access_like names an unknown page {access_like!r}")
         if str(page_entry.get("type") or "").casefold() == "warehouse_3d":
             config = loaded_configs.get(page_name, {})
             settings = config.get("warehouse_3d")
@@ -582,6 +612,24 @@ def _sync_roles(db, Role, PagePermissions, page_id: int, role_names: List[str]) 
         db.session.add(PagePermissions(page_id=page_id, role_id=role.id))
 
 
+def _copy_site_roles(db, Pages, PagePermissions, page_id: int, source_name: str) -> List[str]:
+    """Give a new page the permission groups a site made itself that can open ``source_name``."""
+    source = db.session.query(Pages).filter_by(name=source_name).first()
+    if source is None:
+        return []
+    names = [name for name in _role_names_for_page(db, source.id) if name not in MANAGED_ROLE_NAMES]
+    for (role_id,) in db.session.execute(
+        text(
+            "SELECT pp.role_id FROM engine.page_permissions pp JOIN role r ON r.id = pp.role_id "
+            "WHERE pp.page_id = :page_id AND r.name NOT IN :managed"
+        ).bindparams(bindparam("managed", expanding=True)),
+        {"page_id": source.id, "managed": sorted(MANAGED_ROLE_NAMES)},
+    ).fetchall():
+        db.session.add(PagePermissions(page_id=page_id, role_id=role_id))
+    db.session.flush()
+    return names
+
+
 def sync_catalog(
     manifest_path: Path = MANIFEST_PATH,
     *,
@@ -730,6 +778,10 @@ def sync_catalog(
                     )
                     db.session.add(page)
                     db.session.flush()
+                    if page_entry.get("access_like"):
+                        copied = _copy_site_roles(db, Pages, PagePermissions, page.id, page_entry["access_like"])
+                        if copied:
+                            result.add("copy_site_roles", page_name, ",".join(copied))
             else:
                 metadata_changes = []
                 desired_folder_id = folder.id if folder else page.folder_id

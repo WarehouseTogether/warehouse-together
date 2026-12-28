@@ -279,6 +279,9 @@ class ActionExecutor:
         csrf_token = request.headers.get("X-CSRFToken") or request.headers.get("X-CSRF-Token")
         if csrf_token:
             headers["X-CSRFToken"] = csrf_token
+        # Keep one request ID through the audit log.
+        if request.headers.get("X-Request-Id"):
+            headers["X-Request-Id"] = request.headers["X-Request-Id"]
 
         self.logger.info("Calling REST for action '%s': %s %s", self.action_id, method, full_url)
         with requests.Session() as s:

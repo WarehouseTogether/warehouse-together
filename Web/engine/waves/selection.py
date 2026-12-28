@@ -6,11 +6,12 @@ import re
 from sqlalchemy import select, text
 from Web.database import db
 from Web.models import Allocations, Orders, Orderlines, TaskDetail, WaveOrderlines
-from Web.engine.orders.demand import orderline_demand
 from .demand import unassigned_demand
 from Web.engine.allocation_statuses import ACTIVE_ALLOCATION_STATUSES
 
 DEFAULT_SELECTION_SQL = 'SELECT orderline_id FROM wave_candidates WHERE available_quantity > 0'
+# PostgreSQL underestimates a long list of lines and then compares every line with every other.
+BALANCE_BATCH = 250
 
 
 def validate_selection_sql(sql):
@@ -60,7 +61,6 @@ def candidate_query(*, order_ids=None, orderline_ids=None, exclude_wave_id=None)
     if orderline_ids is not None:
         scope = scope.where(Orderlines.id.in_(orderline_ids))
     available = unassigned_demand(orderline_ids=scope).subquery('available_demand')
-    demand = orderline_demand(orderline_ids=scope).subquery('line_demand')
     query = (
         select(
             Orders.id.label('order_id'),
@@ -74,10 +74,8 @@ def candidate_query(*, order_ids=None, orderline_ids=None, exclude_wave_id=None)
             Orderlines.owner_id,
             Orderlines.ordered_quantity,
             Orderlines.fulfilment_quantity,
-            demand.c.shipped_quantity,
-            (Orderlines.fulfilment_quantity - demand.c.shipped_quantity - available.c.available_quantity).label(
-                'assigned_remaining_quantity'
-            ),
+            available.c.shipped_quantity,
+            available.c.assigned_remaining_quantity,
             available.c.available_quantity,
             available.c.unallocated_quantity,
         )
@@ -87,7 +85,6 @@ def candidate_query(*, order_ids=None, orderline_ids=None, exclude_wave_id=None)
             available,
             available.c.orderline_id == Orderlines.id,
         )
-        .join(demand, demand.c.id == Orderlines.id)
         .where(Orders.cancelled_at.is_(None), ~unwaved_pick_work())
     )
     if order_ids is not None:
@@ -136,12 +133,14 @@ def select_wave_lines(*, profile=None, order_ids=None, exclude_wave_id=None, sql
     if not selections:
         return []
     # Re-read balances only for the selected lines rather than every candidate.
-    candidates = {
-        row['orderline_id']: dict(row)
-        for row in db.session.execute(
-            candidate_query(order_ids=order_ids, orderline_ids=list(seen), exclude_wave_id=exclude_wave_id)
-        ).mappings()
-    }
+    candidates, line_ids = {}, sorted(seen, key=str)
+    for start in range(0, len(line_ids), BALANCE_BATCH):
+        batch = candidate_query(
+            order_ids=order_ids,
+            orderline_ids=line_ids[start : start + BALANCE_BATCH],
+            exclude_wave_id=exclude_wave_id,
+        )
+        candidates.update((row['orderline_id'], dict(row)) for row in db.session.execute(batch).mappings())
     result = []
     for selected in selections:
         line_id = selected['orderline_id']

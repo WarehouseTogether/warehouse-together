@@ -1,4 +1,4 @@
-export type LinkParamMapping = { type: 'table_column' | 'url_param' | 'literal'; value: string }
+export type LinkParamMapping = { type: 'table_column' | 'url_param' | 'record_field' | 'literal'; value: string }
 /** A target page: a page name, an app route such as "#/admin/pages", or a value source. */
 export type LinkPage = string | { type: string; value: string }
 export type LinkConfig = { link_page?: LinkPage; parameters?: Record<string, any> }
@@ -25,7 +25,7 @@ export function describeLinkPage(page: LinkPage | undefined | null): string {
  */
 export function resolveLinkPage(
   page: LinkPage | undefined | null,
-  sources: { row?: any; urlParams?: URLSearchParams; form?: Record<string, any> } = {}
+  sources: { row?: any; urlParams?: URLSearchParams; form?: Record<string, any>; record?: Record<string, unknown> } = {}
 ): string {
   if (!page) return ''
   if (typeof page === 'string') return page
@@ -34,6 +34,7 @@ export function resolveLinkPage(
   if (page.type === 'table_column' || page.type === 'column') value = getNestedValue(sources.row, key)
   else if (page.type === 'url_param') value = sources.urlParams?.get(key)
   else if (page.type === 'form_field') value = sources.form?.[key]
+  else if (page.type === 'record_field') value = sources.record?.[key]
   else if (page.type === 'literal') value = key
   return value == null ? '' : String(value).trim()
 }
@@ -111,12 +112,13 @@ export function shouldShowViews(params?: URLSearchParams): boolean {
 export function buildLinkHref(
   link: LinkConfig | string | null | undefined,
   rowOriginal: any,
-  urlParams: URLSearchParams | undefined
+  urlParams: URLSearchParams | undefined,
+  record?: Record<string, unknown>
 ): string {
   try {
     if (!link) return '#'
     if (typeof link === 'string') return buildPageHash(link, undefined, { defaultView: VIEW_NONE_VALUE })
-    const page = resolveLinkPage(link.link_page, { row: rowOriginal, urlParams })
+    const page = resolveLinkPage(link.link_page, { row: rowOriginal, urlParams, record })
     if (!page) return '#'
     const params = new URLSearchParams()
     const mappings = link.parameters || {}
@@ -128,6 +130,7 @@ export function buildLinkHref(
         if (typed.type === 'literal') params.set(paramKey, String(typed.value ?? ''))
         else if (typed.type === 'table_column') params.set(paramKey, String(rowOriginal?.[typed.value] ?? ''))
         else if (typed.type === 'url_param') params.set(paramKey, String(urlParams?.get(typed.value) ?? ''))
+        else if (typed.type === 'record_field') params.set(paramKey, String(record?.[typed.value] ?? ''))
         return
       }
       // Legacy mapping: { 'mapping-type': 'string' | 'column' | 'default', value?: any, column?: string }
@@ -169,13 +172,14 @@ export function resolveOpenMode(link: any): 'direct' | 'modal' | 'side' {
 export function openLink(args: {
   link: any
   rowOriginal?: any
+  record?: Record<string, unknown>
   urlParams?: URLSearchParams
   title?: string
   setOverlay?: (o: { mode: 'modal' | 'side'; title: string; page: string; params: URLSearchParams }) => void
   closeAllOverlays?: () => void
 }) {
-  const { link, rowOriginal, urlParams, title, setOverlay, closeAllOverlays } = args
-  const href = buildLinkHref(link, rowOriginal, urlParams)
+  const { link, rowOriginal, record, urlParams, title, setOverlay, closeAllOverlays } = args
+  const href = buildLinkHref(link, rowOriginal, urlParams, record)
   const mode = resolveOpenMode(link)
   // App routes are other parts of the app, not pages, so they always open directly.
   if (!href || href === '#' || mode === 'direct' || !setOverlay || !href.startsWith('#/pages/')) {

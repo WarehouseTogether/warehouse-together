@@ -92,5 +92,5 @@ Password reset links need a mail server. Sign in as an administrator, open **Adm
 
 - The server must accept a user name and password over SMTP. Some providers need an app password, or need this turned on. Services made for sending application email also work.
 - `WEB_BASE_URL` must be the address users open, because reset links use it.
-- The mail password is encrypted with `SECRET_KEY`. Enter it again after changing that key or restoring onto a server with a different one.
+- The mail password and AI provider keys are encrypted with `SECRET_KEY`. Enter them again after changing that key or restoring onto a server with a different one.
 - If a reset email cannot be sent, the Email page shows why.

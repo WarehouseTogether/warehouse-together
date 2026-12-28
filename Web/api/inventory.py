@@ -527,6 +527,7 @@ class InventoryDetailView(MethodView):
     @blp.arguments(InventoryTraceabilityUpdateSchema)
     @blp.response(200, InventoryPatchEnvelope)
     def patch(self, data, inventory_id):
+        """Correct the expiry date, lot details or condition of one stock record. Quantity does not change."""
         try:
             if "condition_change" in data:
                 return _apply_condition_change(inventory_id, data['condition_change'])
@@ -605,6 +606,7 @@ class InventoryAdjustView(MethodView):
     @blp.arguments(InventoryAdjustmentSchema)
     @blp.response(200, InventoryAdjustmentEnvelope)
     def post(self, data):
+        """Adjust the quantity of stock held, with a reason."""
         def apply(**options):
             result = adjust_inventory(**data, change_source="api.inventory.adjust", **options)
             result["source_rows"] = _load_inventory_rows_by_ids(result.get("source_inventory_ids") or [])

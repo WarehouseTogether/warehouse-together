@@ -650,12 +650,13 @@ export default function PageManager({ onNavigateToPage, routeParams }: PageManag
                         <option value="dashboard">Dashboard</option>
                         <option value="report">Report</option>
                         <option value="label">Label</option>
-                        <option value="wave_order_selection">Wave Screen</option>
                         <option value="process_flow">Process Flow Diagram</option>
                         <option value="packing_bench">Pack Bench</option>
                         <option value="inbound_schedule">Inbound Schedule</option>
                         <option value="timeline">Timeline</option>
                         <option value="matrix">Matrix</option>
+                        <option value="agent">AI Agent</option>
+                        <option value="record">Record (Details + Tabs)</option>
                         <option value="workbench">Workbench (Form + Table)</option>
                         <option value="inspection">Inspection</option>
                         <option value="warehouse_3d">Warehouse 3D</option>

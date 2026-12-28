@@ -13,21 +13,6 @@
           "sort_order": 1,
           "title": "Create Wave"
         },
-        "btn_1755809537538": {
-          "display_mode": "LINE_SELECTED",
-          "link": {
-            "link_page": "wave_orders",
-            "open_mode": "modal",
-            "parameters": {
-              "wave_id": {
-                "type": "table_column",
-                "value": "id"
-              }
-            }
-          },
-          "sort_order": 2,
-          "title": "View Orders"
-        },
         "btn_1760823607456": {
           "display_mode": "LINE_SELECTED",
           "link": {
@@ -39,14 +24,14 @@
               }
             }
           },
-          "sort_order": 3,
+          "sort_order": 2,
           "title": "Manage Wave"
         },
         "btn_remove_empty_wave": {
           "action_type": "sql",
           "colour": "#dc2626",
           "display_mode": "LINE_SELECTED",
-          "sort_order": 4,
+          "sort_order": 3,
           "title": "Remove Wave",
           "action": {
             "type": "sql",
@@ -73,7 +58,7 @@
         "created_at": {
           "link": "",
           "sort_order": 9,
-          "title": "created_at",
+          "title": "Created",
           "type": "timestamp",
           "visible": false
         },
@@ -85,7 +70,16 @@
           "visible": true
         },
         "name": {
-          "link": "",
+          "link": {
+            "link_page": "wave_order_selection",
+            "open_mode": "direct",
+            "parameters": {
+              "wave_id": {
+                "type": "table_column",
+                "value": "id"
+              }
+            }
+          },
           "sort_order": 2,
           "title": "Name",
           "type": "text",
@@ -110,7 +104,70 @@
           "sort_order": 7,
           "title": "Status",
           "type": "varchar",
-          "visible": true
+          "visible": true,
+          "display_type": "status",
+          "status_values": {
+            "CREATED": {
+              "label": "Created",
+              "severity": "neutral"
+            },
+            "ALLOCATING": {
+              "label": "Allocating",
+              "severity": "info"
+            },
+            "ALLOCATED": {
+              "label": "Allocated",
+              "severity": "info"
+            },
+            "CLUSTERING": {
+              "label": "Clustering",
+              "severity": "info"
+            },
+            "CLUSTERED": {
+              "label": "Clustered",
+              "severity": "info"
+            },
+            "READY": {
+              "label": "Ready",
+              "severity": "success"
+            },
+            "RELEASED": {
+              "label": "Released",
+              "severity": "info"
+            },
+            "PICKING": {
+              "label": "Picking",
+              "severity": "info"
+            },
+            "PICKED": {
+              "label": "Picked",
+              "severity": "success"
+            },
+            "PICKED_WITH_SHORTS": {
+              "label": "Picked with shorts",
+              "severity": "warning"
+            },
+            "PACKING": {
+              "label": "Packing",
+              "severity": "info"
+            },
+            "SHIPPED": {
+              "label": "Shipped",
+              "severity": "success"
+            },
+            "COMPLETE": {
+              "label": "Complete",
+              "severity": "success"
+            },
+            "COMPLETE_WITH_SHORTS": {
+              "label": "Complete with shorts",
+              "severity": "warning"
+            },
+            "CANCELLED": {
+              "label": "Cancelled",
+              "severity": "danger"
+            }
+          }
         },
         "updated_at": {
           "date_style": "medium",

@@ -11,6 +11,7 @@ imports or adding one-off HTTP endpoints.
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Dict, Mapping, Optional
+from uuid import uuid4
 
 from Web.database import db
 from Web.engine.inventory.service import (
@@ -241,13 +242,19 @@ PAGE_OPERATIONS: Dict[str, PageOperation] = {
 }
 
 
-def execute_page_operation(
-    operation_name: Any,
-    params: Mapping[str, Any],
-    *,
-    page_name: str,
-    button_id: str,
-) -> Dict[str, Any]:
+def recorded(operation: PageOperation) -> PageOperation:
+    """Mark an operation that leaves the commit to its caller.
+
+    Its request and result are then recorded in the same transaction as its
+    changes, so a repeat of the request, such as after a lost connection, gets
+    the first result instead of doing the work twice. Operations that commit
+    for themselves cannot be recorded.
+    """
+    operation.recorded = True  # type: ignore[attr-defined]
+    return operation
+
+
+def find_page_operation(operation_name: Any) -> PageOperation:
     normalized_name = str(operation_name or "").strip()
     operation = PAGE_OPERATIONS.get(normalized_name)
     if operation is None:
@@ -256,6 +263,62 @@ def execute_page_operation(
         operation = admin_operations().get(normalized_name)
     if operation is None:
         raise ValueError(f"Unsupported page operation '{normalized_name or 'unknown'}'")
+    return operation
 
+
+def _actor() -> str:
+    """Who a recorded request belongs to. One user's key can never fetch another user's result."""
+    from flask_login import current_user
+
+    from Web.engine.integration.requests import request_actor
+
+    user_id = getattr(current_user, "id", None)
+    return f"user:{user_id}" if user_id is not None else request_actor()
+
+
+def _request_operation(page_name: str, button_id: str) -> str:
+    return f"PAGE:{page_name}:{button_id}"[:160]
+
+
+def repeated_page_operation(
+    operation_name: Any, *, page_name: str, button_id: str, request_key: Optional[str], payload: Any
+) -> Optional[Dict[str, Any]]:
+    """The first result, when this request repeats one that has already finished."""
+    if not request_key or not getattr(find_page_operation(operation_name), "recorded", False):
+        return None
+    from Web.engine.integration.requests import recorded_response
+
+    return recorded_response(db.session, _actor(), _request_operation(page_name, button_id), request_key, payload)
+
+
+def execute_page_operation(
+    operation_name: Any,
+    params: Mapping[str, Any],
+    *,
+    page_name: str,
+    button_id: str,
+    request_key: Optional[str] = None,
+    payload: Any = None,
+) -> Dict[str, Any]:
+    """Run a registered operation.
+
+    ``request_key`` is the browser's Idempotency-Key and ``payload`` what it
+    sent. They only matter to operations marked ``recorded``.
+    """
+    operation = find_page_operation(operation_name)
     change_source = f"page.{page_name}.{button_id}"[:100]
-    return operation(params, change_source)
+    if not getattr(operation, "recorded", False):
+        return operation(params, change_source)
+
+    from Web.engine.integration.requests import record_request
+
+    result, _status, _replayed = record_request(
+        db.session,
+        _actor(),
+        _request_operation(page_name, button_id),
+        request_key or uuid4().hex,
+        dict(params) if payload is None else payload,
+        lambda: operation(params, change_source),
+        status_code=200,
+    )
+    return result

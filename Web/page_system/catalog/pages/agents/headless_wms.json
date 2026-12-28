@@ -1,0 +1,23 @@
+{
+  "agent": {
+    "can_ask": true,
+    "can_change": true,
+    "can_open_handsets": true,
+    "can_query": true,
+    "can_read_code": true,
+    "can_use_api": true,
+    "examples": [
+      "Which orders are past their ship-by date, and why?",
+      "Where is my stock of an item, and how much can I use?",
+      "What is due in today?",
+      "Who is working now, and on what?"
+    ],
+    "instructions": "You help with anything in this warehouse."
+  },
+  "header": {
+    "header_text": "Ask about anything in the warehouse, or say what you want done. It works through the same pages you can open, and asks you before it changes anything.",
+    "title": "Headless WMS"
+  },
+  "parameters": {},
+  "type": "agent"
+}

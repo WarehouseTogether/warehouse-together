@@ -76,6 +76,12 @@ def gui_page_config(page_name):
         if page_obj.type.lower() == 'timeline' and not current_user.has_role('admin'):
             from Web.page_system.timelines import public_config
             data = public_config(parse_page_config(page_version))
+        if page_obj.type.lower() == 'record' and not current_user.has_role('admin'):
+            from Web.page_system.records import public_config as public_record_config
+            data = public_record_config(parse_page_config(page_version))
+        if page_obj.type.lower() == 'agent' and not current_user.has_role('admin'):
+            from Web.page_system.agents import public_config as public_agent_config
+            data = public_agent_config(parse_page_config(page_version))
         if page_obj.type.lower() == 'matrix' and not current_user.has_role('admin'):
             from Web.page_system.matrices import public_config as public_matrix_config
             data = public_matrix_config(parse_page_config(page_version))
@@ -254,6 +260,35 @@ def gui_page_timeline(page_name):
     return response
 
 
+@gui_pages_config_bp.route('/gui/page/<page_name>/record')
+@login_required
+def gui_page_record(page_name):
+    """The row a record page shows, or null when there is no such record."""
+    from Web.page_system.access import check_page_access
+    from Web.page_system import records
+
+    page_name = unquote(page_name)
+    access, error = check_page_access(page_name)
+    if error:
+        return error
+    if access['page'].type.lower() != 'record':
+        return jsonify(error='Expected a record page'), 400
+    try:
+        response = jsonify(record=records.load(access['config'], request.args, page_name))
+    except ValueError as exc:
+        db.session.rollback()
+        return jsonify(error=str(exc)), 400
+    except Exception as exc:
+        db.session.rollback()
+        current_app.logger.warning("Record page %s failed to load", page_name, exc_info=True)
+        message = 'Unable to load this record.'
+        if current_user.has_role('admin'):
+            message += ' ' + str(getattr(exc, 'orig', exc)).split('\n')[0][:240]
+        return jsonify(error=message), 500
+    response.cache_control.no_store = True
+    return response
+
+
 def _matrix_access(page_name):
     from Web.page_system.access import check_page_access
 
@@ -315,7 +350,7 @@ def gui_page_matrix_save(page_name):
 @gui_pages_config_bp.route('/gui/page/<page_name>/assistant', methods=['POST'])
 @login_required
 def gui_page_assistant(page_name):
-    from Web.page_system import page_assistant
+    from Web.page_system import assistant_run, page_assistant
 
     page = get_page_by_name(unquote(page_name))
     if not page or not page.active:
@@ -342,6 +377,12 @@ def gui_page_assistant(page_name):
     if action in ("save_draft", "load_draft", "publish_draft"):
         return _assistant_version(page, live, body)
     kind = page.type.lower()
+    run = None
+    if action == 'suggest':
+        try:
+            run = _assistant_run(body)
+        except ValueError:
+            return jsonify(error="Reload the page before using the designer."), 409
     # Release the DB connection before waiting on an external service.
     db.session.rollback()
     try:
@@ -350,14 +391,33 @@ def gui_page_assistant(page_name):
         if body.get('action') == 'check':
             return jsonify(columns=page_assistant.sql_check(body['config'], kind))
         if body.get('action') == 'suggest':
-            return jsonify(page_assistant.propose(body['config'], kind, body, page_name=page_name))
+            with assistant_run.use(run):
+                proposal = page_assistant.propose(body['config'], kind, body, page_name=page_name)
+            return jsonify({**proposal, "run": run.summary()})
         return jsonify(error="Unknown design action"), 400
+    except assistant_run.RunLimitReached as exc:
+        return jsonify(error=str(exc)), 429
     except page_assistant.ProviderError as exc:
         return jsonify(error=str(exc)), 503
     except ValueError as exc:
         return jsonify(error=str(exc)[:500]), 400
     except (KeyError, TypeError, AttributeError, IndexError):
         return jsonify(error="Invalid page or suggestion. Try a smaller change."), 400
+
+
+def _assistant_run(body, lower=None):
+    """The token count for this run, using the administrator's limit or a lower one."""
+    from Web.api.login_rate_limit import limiter
+    from Web.models import GlobalSettings
+    from Web.page_system import assistant_run
+    from Web.services import secret_settings
+
+    secret_settings.encrypt_saved()
+    saved = db.session.query(GlobalSettings.value).filter_by(key=assistant_run.SETTING).scalar()
+    limit = assistant_run.parse_limit(saved)
+    return assistant_run.Run(
+        limiter.storage, current_user.id, body.get('runId'), min(limit, lower) if lower else limit
+    )
 
 
 def _assistant_version(page, live, body):

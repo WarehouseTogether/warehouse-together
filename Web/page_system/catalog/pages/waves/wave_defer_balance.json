@@ -1,0 +1,92 @@
+{
+  "type": "Form",
+  "header": {
+    "title": "Defer Balance",
+    "header_text": "Deferred units stay outstanding on the customer order. No new wave is created."
+  },
+  "parameters": {
+    "wave_id": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "form_layout": {
+    "mode": "grid",
+    "columns": {
+      "md": 1,
+      "xl": 1
+    },
+    "gap": "normal",
+    "label_position": "side"
+  },
+  "load_source": {
+    "type": "operation",
+    "operation": "waves.defer_preview"
+  },
+  "form_structure": [
+    {
+      "name": "deferred_units",
+      "label": "Units To Defer",
+      "type": "number",
+      "readOnly": true,
+      "autoPopulateColumn": "deferred_units"
+    },
+    {
+      "name": "lines",
+      "label": "Order Lines",
+      "type": "textarea",
+      "readOnly": true,
+      "autoPopulateColumn": "lines"
+    },
+    {
+      "name": "reason",
+      "label": "Reason",
+      "type": "text",
+      "required": true,
+      "autoPopulateColumn": "reason"
+    },
+    {
+      "name": "expected_versions",
+      "label": "Versions",
+      "type": "hidden",
+      "autoPopulateColumn": "expected_versions"
+    },
+    {
+      "name": "btn_defer",
+      "id": "defer",
+      "label": "Button",
+      "type": "button",
+      "button_label": "Defer Balance",
+      "disabled_when": {
+        "source": "form",
+        "field": "deferred_units",
+        "op": "lte",
+        "value": 0
+      },
+      "disabled_reason": "There is nothing to defer.",
+      "action": {
+        "type": "operation",
+        "operation": "waves.defer",
+        "selection": "none",
+        "input": {
+          "wave_id": {
+            "type": "url_param",
+            "value": "wave_id"
+          },
+          "reason": {
+            "type": "form_field",
+            "value": "reason"
+          },
+          "expected_versions": {
+            "type": "form_field",
+            "value": "expected_versions"
+          }
+        },
+        "on_success": {
+          "message": "Balance deferred.",
+          "refresh": "close_and_refresh"
+        }
+      }
+    }
+  ]
+}

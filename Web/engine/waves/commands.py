@@ -16,7 +16,9 @@ from Web.models import (
 from Web.engine.lifecycle import recompute_for_orders, recompute_wave_status, release_wave_tasks
 from .service import (
     normalize_order_ids,
-    WAVE_STATUSES_OPEN_FOR_ORDER_CHANGES,
+    open_shipment_lines,
+    wave_has_pick_work,
+    wave_membership_error,
     wave_order_ids,
     wave_release_error,
     cancel_assignment_queue,
@@ -25,6 +27,13 @@ from .service import (
 from .demand import assignment_demand, validate_line_commitments
 from .selection import select_wave_lines
 from Web.engine.allocation_statuses import ACTIVE_ALLOCATION_STATUSES
+
+
+FINISHED = 'Finished or cancelled waves cannot be changed'
+FINISH_BLOCKED = 'Picked stock or open shipments still need shipping before this wave can finish'
+CLUSTER_BLOCKED = 'Allocate or defer missing quantities before clustering'
+CANCEL_BLOCKED = 'Cancel linked picking work before cancelling this wave'
+NOTHING_TO_ALLOCATE = 'Wave has no outstanding assignments'
 
 
 class WaveOperationError(ValueError):
@@ -152,10 +161,9 @@ def change_membership(wave_id, order_ids, *, remove=False, deallocate=False):
     order_ids = normalize_order_ids(order_ids)
     if not order_ids or len(order_ids) > 500:
         raise WaveOperationError('Provide between 1 and 500 order IDs', 422)
-    if wave.cancelled_at or wave.released_at or wave.closed_at or wave.clustering_requested_at:
-        raise WaveOperationError('Assignments can only be added or removed before clustering and release')
-    if not remove and (wave.status or '').upper() not in WAVE_STATUSES_OPEN_FOR_ORDER_CHANGES:
-        raise WaveOperationError('Orders can only be added before clustering or release')
+    error = wave_membership_error(wave, remove=remove)
+    if error:
+        raise WaveOperationError(error)
     orders = _lock_orders(order_ids)
     line_ids = [row[0] for row in db.session.query(Orderlines.id).filter(Orderlines.order_id.in_(order_ids)).all()]
     validate_line_commitments(db.session, line_ids)
@@ -253,7 +261,7 @@ def queue_wave(wave_id, *, retry_failed=False):
         raise WaveOperationError('Cannot allocate a finished or cancelled wave')
     ids = [row.id for row in WaveOrderlines.query.filter_by(wave_id=wave_id, settled_at=None).all()]
     if not ids:
-        raise WaveOperationError('Wave has no outstanding assignments')
+        raise WaveOperationError(NOTHING_TO_ALLOCATE)
     from Web.engine.allocation.requests import queue_orders
 
     statistics = queue_orders(
@@ -324,16 +332,10 @@ def defer_remainder(wave, *, assignment_ids=None, expected_versions=None, reason
             for row in demand.values()
             if row['picked_quantity'] > 0
         ]
-        open_lines = (
-            OutboundShipmentLines.query.join(
-                WaveOrderlines, WaveOrderlines.id == OutboundShipmentLines.wave_assignment_id
-            )
-            .filter(WaveOrderlines.wave_id == wave.id, OutboundShipmentLines.status == 'OPEN')
-            .all()
-        )
+        open_lines = open_shipment_lines(wave.id).all()
         if blockers or open_lines:
             raise WaveOperationError(
-                'Picked stock or open shipments still need shipping before this wave can finish',
+                FINISH_BLOCKED,
                 picked_stock=blockers,
                 shipments=sorted({line.outbound_shipment_id for line in open_lines}),
             )
@@ -432,7 +434,7 @@ def change_status(
             return dict(success=True, wave_id=wave_id, status=wave.status, new_status=wave.status)
         if target == 'CANCELLED' and wave.cancelled_at:
             return dict(success=True, wave_id=wave_id, status=wave.status, new_status=wave.status)
-        raise WaveOperationError('Finished or cancelled waves cannot be changed')
+        raise WaveOperationError(FINISHED)
     if target in {'DEFER_REMAINDER', 'FINISH'}:
         return defer_remainder(
             wave,
@@ -443,15 +445,12 @@ def change_status(
             finish=target == 'FINISH',
         )
     if target == 'CANCELLED':
-        if (
-            db.session.query(TaskDetail.id)
-            .join(WaveOrderlines, WaveOrderlines.id == TaskDetail.wave_assignment_id)
-            .filter(WaveOrderlines.wave_id == wave_id, TaskDetail.status != 'CANCELLED')
-            .first()
-        ):
-            raise WaveOperationError('Cancel linked picking work before cancelling this wave')
-        defer_remainder(wave, reason='Wave cancelled')
+        if wave_has_pick_work(wave_id):
+            raise WaveOperationError(CANCEL_BLOCKED)
+        # Recorded first, or giving every unit back would finish the wave as complete.
         wave.cancelled_at = datetime.now(timezone.utc)
+        # Give everything back: nothing can be removed or deferred once the wave is cancelled.
+        defer_remainder(wave, reason=reason or 'Wave cancelled', release_reserved=True)
     elif target == 'RELEASED':
         line_ids = [row[0] for row in db.session.query(WaveOrderlines.orderline_id).filter_by(wave_id=wave_id).all()]
         validate_line_commitments(db.session, line_ids)
@@ -464,7 +463,7 @@ def change_status(
         from Web.engine.lifecycle.signals import compute_wave_readiness
 
         if not compute_wave_readiness(wave)['all_orderlines_allocated']:
-            raise WaveOperationError('Allocate or defer missing quantities before clustering')
+            raise WaveOperationError(CLUSTER_BLOCKED)
         wave.clustering_requested_at = datetime.now(timezone.utc)
     else:
         wave.clustering_requested_at = None

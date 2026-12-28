@@ -19,6 +19,8 @@ A page's queries and buttons run against the live database. Work on a test syste
 - [Values passed to links and actions](#values-passed-to-links-and-actions)
 - [Conditional behaviour](#conditional-behaviour)
 - [Dashboards and widgets](#dashboards-and-widgets)
+- [Record pages](#record-pages)
+- [AI agent pages](#ai-agent-pages)
 - [Timelines](#timelines)
 - [Matrices](#matrices)
 - [Workbenches](#workbenches)
@@ -183,6 +185,8 @@ These are all the types a page can have. The first group is for pages you design
 | `widget` | Widget | One number, chart or short list. |
 | `timeline` | Timeline | People or places down the side and time across. |
 | `matrix` | Matrix | A grid of values to edit together. |
+| `record` | Record (Details + Tabs) | One thing, such as a wave or an order, with its facts, buttons and lists. |
+| `agent` | AI Agent | A chat that finds things in your other pages and prepares changes. |
 | `report` | Report | A printable document. |
 | `label` | Label | A label for a ZPL printer. |
 
@@ -192,7 +196,7 @@ The second group holds special screens. The layout and behaviour are built in, a
 | --- | --- | --- |
 | `inbound_schedule` | Inbound Schedule | Booking deliveries into receiving slots. |
 | `packing_bench` | Pack Bench | Packing. |
-| `wave_order_selection` | Wave Screen | Choosing orders for a wave. |
+| `wave_order_selection` | Wave Screen | Deprecated. The earlier Manage Wave screen. Existing pages keep working in 1.x; use a [record page](#record-pages) instead. |
 | `inspection` | Inspection | Recording an inspection. |
 | `process_flow` | Process Flow Diagram | A diagram of a process. |
 | `warehouse_3d` | Warehouse 3D | The warehouse model. Its settings are `source_page`, `edit_page` and `units`. |
@@ -448,6 +452,12 @@ A link has a `link_page`, an `open_mode` and `parameters`. The open mode is `dir
 
 To open a table with filters already applied, save a global view and mark it as the default. See [working with data](../../user-guide/working-with-data.md).
 
+### Select every row
+
+`"select_all": true` on `elements.table` lets a button with `"selection": "multiple"` act on every row that matches the search and filters, not only the page on screen. Tick the box in the table heading and the table offers **Select all N rows**. The limit is 5,000 rows.
+
+The browser sends the search, the filters and the number shown. The server finds the rows again, and refuses if the number has changed. Turn it on only for buttons whose action can handle that many rows in one go.
+
 ### Rows from an operation
 
 ```json
@@ -475,6 +485,8 @@ A button on a form or table does its work through `action`.
 | `on_success` | What to do afterwards. |
 
 **Prefer `request` or `operation` for anything that moves stock.** They go through the application's own checks. SQL that changes stock tables directly skips those checks and can leave stock wrong.
+
+An operation can be marked `@recorded` in its Python code. If the answer is lost and the user presses the button again within 10 minutes, they get the first result and the work is not done twice. Operations that commit for themselves cannot be marked.
 
 ### Call a route
 
@@ -535,6 +547,7 @@ Use a dialog for something the user must not miss, such as a key that is shown o
 | `{form.field}` | What the user entered. |
 | `{row.column}` | From the selected row, or the first of several. |
 | `{params.name}` | A page parameter. |
+| `{record.column}` | From the record, on a [record page](#record-pages) and in its tabs. |
 
 `message`, `copy` and `confirm` accept them. In `confirm`, nothing has run yet, so `{result...}` is empty. A missing value shows as nothing. Any other prefix is refused when you save.
 
@@ -548,6 +561,7 @@ Links, `input` and the request mappings all use the same form, `{"type": ..., "v
 | `form_field` | A field on the form. |
 | `url_param` | A page parameter. |
 | `table_column` | A column of the selected row. |
+| `record_field` | A column of the record, on a [record page](#record-pages) and in its tabs. |
 | `selected_rows` | All the selected rows. |
 | `action_result` | A value from the result, for use after the action. |
 
@@ -594,6 +608,7 @@ Three rules change a field or button while the user works.
 | `row` | Table buttons | A column of the selected row, when exactly one is selected. |
 | `selection` | Table buttons | The field `count`, the number of rows selected. |
 | `params` | Both | A page parameter. |
+| `record` | Record pages, and the pages in their tabs | A column of the record. |
 
 | Operator | True when |
 | --- | --- |
@@ -651,6 +666,53 @@ A widget shows one thing from one query. A dashboard arranges widgets, and each 
 ```
 
 `width` is 3, 4, 6, 8, 9 or 12 of 12 columns, and the default is 6. `height` is 1, 2 or 3. `refresh` is `0` or 15 to 86400 seconds. A reader sees "Widget unavailable or access denied." for a widget page that their group cannot open, so give the groups access to the widgets as well.
+
+## Record pages
+
+A `record` page shows one thing, such as a wave or an order: its facts, its progress, its buttons, and other pages as tabs. **Manage Wave** is one.
+
+```json
+{
+  "type": "record",
+  "header": {"title": "Order"},
+  "parameters": {"order_id": {"type": "string", "required": true}},
+  "record": {
+    "sql": "SELECT o.id, o.customer, o.status, CASE WHEN o.status <> 'NEW' THEN 'Picking has started' ELSE '' END AS cancel_blocked FROM wms.orders o WHERE o.id = :order_id",
+    "title": "Order {record.id}",
+    "not_found": "This order does not exist.",
+    "refresh": 5,
+    "refresh_when": {"source": "record", "field": "status", "op": "in", "value": ["NEW", "PICKING"]},
+    "fields": {"customer": {"title": "Customer", "sort_order": 1}, "status": {"title": "Status", "sort_order": 2}},
+    "steps": {"field": "status", "items": [{"title": "New", "values": ["NEW"]}, {"title": "Pick", "values": ["PICKING", "PICKED"]}]},
+    "buttons": {
+      "cancel": {
+        "title": "Cancel Order",
+        "disabled_when": {"source": "record", "field": "cancel_blocked", "op": "not_empty"},
+        "disabled_reason": "{record.cancel_blocked}",
+        "action": {"type": "request", "selection": "none", "confirm": "Cancel order {record.id}?", "request": {"method": "POST", "url": "/api/orders/{id}/cancel", "path_mapping": {"id": {"type": "record_field", "value": "id"}}}}
+      }
+    },
+    "sections": [{"title": "Lines", "page": "order_lines", "parameters": {"Order_ID": {"type": "url_param", "value": "order_id"}}}]
+  }
+}
+```
+
+- `sql` returns one row. Use `source` instead to take the row from a page operation, as a table does.
+- `fields` are set up like table columns. The row may hold more than `fields` shows.
+- `steps` shows progress. A value in no step highlights nothing, so your own statuses are safe.
+- `buttons` are table buttons that need no selected row.
+- `sections` are Table or Form pages, shown as tabs. Each still works on its own and keeps its own permissions. A tab the user may not open is left out. The open tab is kept in the address.
+- `refresh` works as it does for a table. `refresh_when` limits it, so a finished record is left alone.
+
+To say why a button is off, return the reason as a column and use it as above. The server checks the same rule when the button is pressed.
+
+Pages shown as sections can use the record too: `{"source": "record", ...}` in conditions, `{"type": "record_field", "value": "status"}` in links and action inputs, and `{record.status}` in confirm text and reasons. A button that uses the record is hidden when its page is opened on its own. The browser sends only which record page it is; the server loads the record itself.
+
+The settings are listed at the top of `Web/page_system/records.py`. Edit them on the **JSON** tab.
+
+## AI agent pages
+
+An `agent` page is a chat with an AI agent. Its `agent` section sets what the agent is for, which pages it may use and whether it may prepare changes. See [AI agents](../ai-agent/agents.md#page-settings).
 
 ## Timelines
 

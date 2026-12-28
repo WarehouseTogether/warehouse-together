@@ -148,6 +148,7 @@ class OrderLinesView(MethodView):
     @blp.arguments(OrderLineWriteSchema)
     @blp.response(201, wrap_schema_data(OrderlineSchema))
     def post(self, data, order_id):
+        """Add a line to an order."""
         return _mutate(service.create_line, order_id, data)
 
 
@@ -157,11 +158,13 @@ class OrderLineView(MethodView):
     @blp.arguments(OrderLineWriteSchema(partial=True))
     @blp.response(200, wrap_schema_data(OrderlineSchema))
     def patch(self, data, order_id, line_id):
+        """Change a line on an order."""
         return _mutate(service.update_line, order_id, line_id, data)
 
     @require_operational_access("supervisor")
     @blp.response(204)
     def delete(self, order_id, line_id):
+        """Remove a line from an order."""
         _mutate(service.update_line, order_id, line_id, delete=True)
 
 

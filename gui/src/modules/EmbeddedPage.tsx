@@ -17,6 +17,7 @@ const DashboardPage = React.lazy(() => import('./DashboardPage'))
 const ReportPage = React.lazy(() => import('./ReportPage'))
 const LabelPage = React.lazy(() => import('./LabelPage'))
 const DynamicTable = React.lazy(() => import('./DynamicTable'))
+const RecordPage = React.lazy(() => import('./RecordPage'))
 
 type EmbeddedPageProps = {
   onLayoutDraft?: (draft: PageConfig | null) => void
@@ -261,6 +262,28 @@ export default function EmbeddedPage({
           }
         >
           <WorkbenchPage pageName={pageName} urlParams={localParams} pageConfig={pageConfig as PageConfig} />
+        </React.Suspense>
+      </div>
+    )
+  }
+  if (typeStr === 'record') {
+    return (
+      <div ref={containerRef}>
+        <PageGuidance config={pageConfig?.config} />
+        <React.Suspense
+          fallback={
+            <DelayedLoading>
+              <div className="p-4 text-sm text-slate-600">Loading…</div>
+            </DelayedLoading>
+          }
+        >
+          <RecordPage
+            pageName={pageName}
+            urlParams={localParams}
+            pageConfig={pageConfig as PageConfig}
+            onParamsChange={next => setLocalParams(new URLSearchParams(next))}
+            refreshToken={refreshToken}
+          />
         </React.Suspense>
       </div>
     )

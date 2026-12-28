@@ -206,3 +206,38 @@ def test_keeping_local_changes_resolves_the_conflict_until_the_source_changes_ag
 
     update_source(catalog, "Third source change")
     assert len(core.sync_catalog(catalog.path).conflicts) == 1
+
+
+def test_a_new_page_opens_for_the_groups_a_site_gave_a_similar_page(catalog):
+    track(catalog, "Live")
+    session = catalog.db.session
+    session.add_all([Role(id=2, name="wave_desk"), Role(id=3, name="superuser"), Permission(page_id=1, role_id=2)])
+    session.commit()
+    manifest = json.loads(catalog.path.read_text())
+    items = manifest["folders"][0]["pages"][0]
+    manifest["folders"][0]["pages"].append({**items, "name": "items_add", "alias": "Add Items", "roles": ["superuser"], "access_like": "items"})
+    catalog.path.write_text(json.dumps(manifest))
+
+    def groups(name):
+        page = session.query(Page).filter_by(name=name).one()
+        query = session.query(Role.name).join(Permission, Permission.role_id == Role.id)
+        return {role for (role,) in query.filter(Permission.page_id == page.id)}
+
+    core.sync_catalog(catalog.path, apply=True)
+    assert groups("items_add") == {"superuser", "wave_desk"}
+    assert groups("items") == {"stock_control", "wave_desk"}
+
+    # Only when the page is new: what a site takes away later stays away.
+    page = session.query(Page).filter_by(name="items_add").one()
+    session.delete(session.get(Permission, (page.id, 2)))
+    session.commit()
+    core.sync_catalog(catalog.path, apply=True)
+    assert groups("items_add") == {"superuser"}
+
+
+def test_access_like_must_name_a_page_in_the_catalogue(catalog):
+    manifest = json.loads(catalog.path.read_text())
+    manifest["folders"][0]["pages"][0]["access_like"] = "nowhere"
+    catalog.path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="access_like"):
+        core.validate_catalog(catalog.path)

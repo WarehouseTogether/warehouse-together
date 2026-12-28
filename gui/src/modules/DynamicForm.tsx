@@ -2,7 +2,7 @@ import { confirmDialog } from '../lib/dialogs'
 import { FormAutocomplete } from '../components/core/FormAutocomplete'
 import { DelayedLoading } from '../components/core/DelayedLoading'
 import { usePageLoading } from '../components/core/PageLoadingContext'
-import { behaviorState, type ConditionalBehavior } from '../lib/pageConditions'
+import { behaviorState, type ConditionalBehavior, type RecordContext } from '../lib/pageConditions'
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   executePageButtonAction,
@@ -41,6 +41,8 @@ type DynamicFormProps = {
   configOverride?: PageConfig | null
   refreshToken?: number
   onActionSuccess?: (response: PageButtonActionResponse) => boolean | void
+  /** Set when this form is a section of a record page. */
+  record?: RecordContext
   fieldLayout?: 'standard' | 'stacked'
   fullWidth?: boolean
 }
@@ -148,8 +150,9 @@ export default function DynamicForm({
   onActionSuccess,
   fieldLayout = 'standard',
   fullWidth = false,
+  record,
 }: DynamicFormProps) {
-  const { showFlash } = usePageSystem()
+  const { closeAllOverlays, showFlash } = usePageSystem()
   const reactFormId = useId()
   const formInstanceId = useMemo(
     () =>
@@ -286,7 +289,7 @@ export default function DynamicForm({
     }
   }, [layoutPage])
 
-  const conditionContext = { form: values, params: Object.fromEntries(urlParams || []) }
+  const conditionContext = { form: values, params: Object.fromEntries(urlParams || []), record: record?.row }
 
   const formLayout = useMemo(() => resolveFormLayout(layoutPage?.config?.form_layout), [layoutPage])
   const labelsAreStacked = fieldLayout === 'stacked' || formLayout.labelPosition === 'top'
@@ -513,6 +516,8 @@ export default function DynamicForm({
 
     const href = buildPageHash(resp.navigate.page, params, { defaultView: VIEW_NONE_VALUE })
     if (href === '#') return false
+    // The next page opens underneath, so a form in a pop-up must not stay on top of it.
+    if (rootRef.current?.closest('[data-overlay-id]')) closeAllOverlays()
     window.location.hash = href
     return true
   }
@@ -546,9 +551,7 @@ export default function DynamicForm({
     }
 
     const confirmTemplate = getConfirmMessage(actionBtn)
-    const confirmMessage = confirmTemplate
-      ? renderMessageTemplate(confirmTemplate, { form: values, params: Object.fromEntries(urlParams || []) })
-      : null
+    const confirmMessage = confirmTemplate ? renderMessageTemplate(confirmTemplate, conditionContext) : null
     if (
       confirmMessage &&
       !(await confirmDialog(confirmMessage, {
@@ -565,7 +568,7 @@ export default function DynamicForm({
       const resp: PageButtonActionResponse = await executePageButtonAction(
         pageName,
         actionId,
-        { form_data: payloadValues },
+        { form_data: payloadValues, ...(record && { record: { page: record.page, params: record.params } }) },
         urlParams
       )
       const buildSubmitMessage = (base: string, details?: string, errorId?: string) => {
@@ -758,7 +761,9 @@ export default function DynamicForm({
                       className="inline-flex items-center justify-center rounded-lg border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:border-indigo-700 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                       style={style}
                       disabled={!!layoutEditing || submitting || behavior.disabled}
-                      title={behavior.disabled ? b.disabled_reason : undefined}
+                      title={
+                        behavior.disabled ? renderMessageTemplate(b.disabled_reason || '', conditionContext) : undefined
+                      }
                       onClick={() => doSubmit(buttonActionId)}
                     >
                       {b.button_label || 'Submit'}

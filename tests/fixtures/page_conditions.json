@@ -267,5 +267,37 @@
       }
     },
     "result": true
+  },
+  {
+    "name": "record field is not empty",
+    "rule": {
+      "source": "record",
+      "field": "blocked",
+      "op": "not_empty"
+    },
+    "context": {
+      "record": {
+        "blocked": "Already shipped"
+      }
+    },
+    "result": true
+  },
+  {
+    "name": "record and row are separate",
+    "rule": {
+      "source": "record",
+      "field": "status",
+      "op": "eq",
+      "value": "NEW"
+    },
+    "context": {
+      "row": {
+        "status": "NEW"
+      },
+      "record": {
+        "status": "DONE"
+      }
+    },
+    "result": false
   }
 ]
