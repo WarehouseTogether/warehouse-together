@@ -65,7 +65,9 @@ function menuHint(folders: string[], page: string): TourHint {
   for (const folder of folders) {
     const button = items.find(item => item.hasAttribute('aria-expanded') && words(item) === folder)
     if (!button) return waiting(`Find ${folder} in the menu on the left.`)
-    if (button.getAttribute('aria-expanded') === 'false') return { text: `Open ${folder} in the menu.`, target: button }
+    if (button.getAttribute('aria-expanded') === 'false') {
+      return { text: `To get to ${page}, open ${folder} in the menu.`, target: button }
+    }
   }
   return { text: `Choose ${page}.`, target: menuPage(page) }
 }
@@ -143,7 +145,10 @@ function processHint(screen: HandsetScreen, path: string[], inside: boolean): To
   for (const label of [...path].reverse()) {
     const target = screen.button(label)
     // "Receive" is also on the first menu, where it does not lead to receiving.
-    if (target && !(screen.title === 'Menu' && label !== path[0])) return { text: `Choose ${label}.`, target }
+    if (target && !(screen.title === 'Menu' && label !== path[0])) {
+      const goal = path[path.length - 1]
+      return { text: label === goal ? `Choose ${label}.` : `To get to ${goal}, choose ${label}.`, target }
+    }
   }
   const back = screen.button('Back') ?? screen.button('No') ?? screen.button('Continue')
   return { text: 'Go back to the handset menu.', target: back }

@@ -217,6 +217,53 @@ describe("the card", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it("dims the page for something to read, and points an arrow at something to do", async () => {
+    vi.spyOn(http, "post").mockResolvedValue({ purchase_order: "PO-30012" });
+    // Everything has a size, so that it can be pointed at.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(400, 300, 100, 40));
+    await openTour();
+    const nav = document.body.appendChild(document.createElement("nav"));
+    nav.setAttribute("aria-label", "Primary navigation");
+    const highlight = () => container.querySelector("[data-tour-highlight]")?.getAttribute("data-tour-highlight");
+    const arrow = () => container.querySelector("[data-tour-arrow]");
+    click("Next");
+    expect(highlight()).toBe("spotlight");
+    expect(arrow()).toBeNull();
+    for (let i = 0; i < 7; i++) {
+      const button = [...container.querySelectorAll("button")].find((b) => /^(Next|Skip this step)$/.test(b.textContent!));
+      act(() => button!.click());
+    }
+    expect(highlight()).toBe("outline");
+    expect(arrow()?.textContent).toBe("Type here");
+    click("Fill it in");
+    act(() => void vi.advanceTimersByTime(300));
+    expect(arrow()?.textContent).toBe("Click here");
+  });
+
+  it("puts the arrow below a column's filter, and beside a menu entry, so it covers neither", async () => {
+    vi.spyOn(http, "post").mockResolvedValue({ purchase_order: "PO-30012" });
+    await openTour();
+    const rects = new Map<Element, DOMRect>();
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return rects.get(this) ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    });
+    const page = document.body.appendChild(document.createElement("div"));
+    page.innerHTML = `<nav aria-label="Primary navigation"><button aria-expanded="false">Inbound</button></nav>
+      <div data-page-canvas><table><thead><tr><th>Purchase Order<button></button></th></tr></thead></table></div>`;
+    rects.set(page.querySelector("nav")!, new DOMRect(0, 0, 200, 700));
+    rects.set(page.querySelector("nav button")!, new DOMRect(0, 200, 200, 40));
+    rects.set(page.querySelector("tr")!, new DOMRect(210, 100, 700, 50));
+    rects.set(page.querySelector("th button")!, new DOMRect(400, 110, 30, 30));
+    const side = () => container.querySelector("[data-tour-arrow]")?.getAttribute("data-tour-arrow");
+    ["Next", "Next", "Skip this step"].forEach(click);
+    expect(container.textContent).toContain("To get to Purchase Orders, open Inbound in the menu.");
+    expect(side()).toBe("right");
+    goTo("purchase_orders");
+    act(() => void vi.advanceTimersByTime(300));
+    expect(container.textContent).toContain("Open the filter beside Purchase Order");
+    expect(side()).toBe("below");
+  });
+
   it("falls back to the shared order", async () => {
     vi.spyOn(http, "post").mockRejectedValue(new Error("offline"));
     await openTour();

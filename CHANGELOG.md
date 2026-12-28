@@ -6,6 +6,10 @@ The public releases start at 0.2.0. Earlier versions were private, and most were
 
 ## [Unreleased]
 
+### Changed
+
+- The demo tour points an arrow at each thing to click or type into and leaves the rest of the page visible. It only dims the page when there is something to read.
+
 ## [1.0.0] - 2026-12-25
 
 The first stable release. From now on, [versions and compatibility](docs/operations/versioning.md) says what stays the same between releases.
