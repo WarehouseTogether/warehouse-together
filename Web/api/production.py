@@ -210,6 +210,7 @@ def list_boms():
 @boms_blp.route('', methods=['POST'])
 @command(master=True)
 def create_bom():
+    """Create a draft bill of materials (BOM), or a new revision by copying one with copy_from_id."""
     return {'data': service.create_bom(body(BOMCreate), g.production_actor)}, 201
 
 
@@ -222,18 +223,21 @@ def get_bom(bom_id):
 @boms_blp.route('/<int:bom_id>', methods=['PATCH'])
 @command(master=True)
 def edit_bom(bom_id):
+    """Change a draft BOM, release it, or retire a released one."""
     return {'data': service.update_bom(bom_id, body(BOMEdit), g.production_actor)}
 
 
 @boms_blp.route('/<int:bom_id>/lines', methods=['POST'])
 @command(master=True)
 def add_line(bom_id):
+    """Add a component line to a draft BOM."""
     return {'data': service.change_line(bom_id, body(LineAdd))}, 201
 
 
 @boms_blp.route('/<int:bom_id>/lines/<path:product_id>', methods=['PATCH', 'DELETE'])
 @command(master=True)
 def edit_line(bom_id, product_id):
+    """Change or remove a component line on a draft BOM."""
     deleting = request.method == 'DELETE'
     data = Version().load(request.args) if deleting else body(LineEdit)
     return {'data': service.change_line(bom_id, data, product_id=product_id, delete=deleting)}
@@ -261,6 +265,7 @@ def list_orders():
 @work_orders_blp.route('', methods=['POST'])
 @command()
 def create_order():
+    """Create a draft work order to make a product from a released BOM."""
     return {'data': service.create_order(body(OrderCreate), g.production_actor)}, 201
 
 
@@ -273,12 +278,14 @@ def get_order(order_id):
 @work_orders_blp.route('/<string:order_id>', methods=['PATCH'])
 @command()
 def edit_order(order_id):
+    """Change a work order's details or status. Recipe, owner, location and quantity are fixed once it is released."""
     return {'data': service.update_order(order_id, body(OrderEdit), g.production_actor)}
 
 
 @work_orders_blp.route('/<string:order_id>/completions', methods=['POST'])
 @command()
 def complete_order(order_id):
+    """Record finished quantity against a work order, in part or in full."""
     data = body(Completion)
     code, attributes = data.pop('lot_code', None), data.pop('lot_attributes', None)
     if code or attributes:

@@ -11,6 +11,7 @@ from flask_login import current_user
 from Web.api.allocations import blp as allocations_blueprint
 from Web.api.allocation_search_engine import blp as allocation_search_engine_blueprint
 from Web.api.allocation_templates_engine import blp as allocation_templates_engine_blueprint
+from Web.api.auth_utils import _get_session_authenticated_user
 from Web.api.client_owner import blp as client_owner_blueprint
 from Web.api.containers import blp as containers_blueprint
 from Web.api.counts import blp as counts_blueprint
@@ -191,10 +192,13 @@ def _register_session_api_csrf_gate(app) -> None:
             return None
         # Loading current_user restores remembered logins before deciding whether
         # this is a browser request. A token header must not bypass browser CSRF.
-        browser_authenticated = (
-            bool(current_user.is_authenticated) if hasattr(app, "login_manager") else False
-        )
-        if not (browser_authenticated or session.get("_user_id")):
+        # An ended session can still hold a user id. It grants nothing and cannot
+        # get a token, so it must not stop the person from signing in again.
+        if hasattr(app, "login_manager"):
+            browser_authenticated = bool(current_user.is_authenticated or _get_session_authenticated_user())
+        else:
+            browser_authenticated = bool(session.get("_user_id"))
+        if not browser_authenticated:
             return None
 
         try:

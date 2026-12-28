@@ -1,38 +1,343 @@
 {
-  "form_structure": [],
+  "type": "record",
   "header": {
-    "title": "Wave Orders"
+    "title": "Manage Wave"
   },
   "parameters": {
     "wave_id": {
-      "type": "string"
+      "type": "string",
+      "required": true
     }
   },
-  "type": "wave_order_selection",
-  "wave_config": {
-    "allowed_remove_statuses": "CREATED, ALLOCATING, ALLOCATED",
-    "allowed_statuses": "CREATED",
-    "auto_refresh_enabled": false,
-    "auto_refresh_interval": 5,
-    "wave_process": {
-      "allocation_queue_mode": "manual",
-      "allocation_statuses": "CREATED",
-      "clustering_mode": "manual",
-      "clustering_statuses": "ALLOCATED",
-      "confirm_allocation": true,
-      "confirm_clustering": true,
-      "confirm_release": true,
-      "release_mode": "manual",
-      "release_statuses": "READY"
-    }
-  },
-  "form_layout": {
-    "mode": "grid",
-    "columns": {
-      "md": 1,
-      "xl": 1
+  "record": {
+    "source": {
+      "type": "operation",
+      "operation": "waves.record"
     },
-    "gap": "normal",
-    "label_position": "side"
+    "title": "{record.name}",
+    "not_found": "Wave was not found.",
+    "refresh": 5,
+    "refresh_when": {
+      "source": "record",
+      "field": "is_moving",
+      "op": "eq",
+      "value": true
+    },
+    "fields": {
+      "status": {
+        "title": "Status",
+        "sort_order": 1,
+        "display_type": "status",
+        "status_values": {
+          "CREATED": {
+            "label": "Created",
+            "severity": "neutral"
+          },
+          "ALLOCATING": {
+            "label": "Allocating",
+            "severity": "info"
+          },
+          "ALLOCATED": {
+            "label": "Allocated",
+            "severity": "info"
+          },
+          "CLUSTERING": {
+            "label": "Clustering",
+            "severity": "info"
+          },
+          "CLUSTERED": {
+            "label": "Clustered",
+            "severity": "info"
+          },
+          "READY": {
+            "label": "Ready",
+            "severity": "success"
+          },
+          "RELEASED": {
+            "label": "Released",
+            "severity": "info"
+          },
+          "PICKING": {
+            "label": "Picking",
+            "severity": "info"
+          },
+          "PICKED": {
+            "label": "Picked",
+            "severity": "success"
+          },
+          "PICKED_WITH_SHORTS": {
+            "label": "Picked with shorts",
+            "severity": "warning"
+          },
+          "PACKING": {
+            "label": "Packing",
+            "severity": "info"
+          },
+          "SHIPPED": {
+            "label": "Shipped",
+            "severity": "success"
+          },
+          "COMPLETE": {
+            "label": "Complete",
+            "severity": "success"
+          },
+          "COMPLETE_WITH_SHORTS": {
+            "label": "Complete with shorts",
+            "severity": "warning"
+          },
+          "CANCELLED": {
+            "label": "Cancelled",
+            "severity": "danger"
+          }
+        }
+      },
+      "wave_profile_name": {
+        "title": "Wave Profile",
+        "sort_order": 2
+      },
+      "number_of_orders": {
+        "title": "Orders",
+        "sort_order": 3,
+        "display_type": "number"
+      },
+      "allocation_percentage": {
+        "title": "Allocated",
+        "sort_order": 4,
+        "display_type": "percentage",
+        "show_progress_bar": true
+      },
+      "picked_percentage": {
+        "title": "Picked",
+        "sort_order": 5,
+        "display_type": "percentage",
+        "show_progress_bar": true
+      },
+      "priority": {
+        "title": "Priority",
+        "sort_order": 6
+      },
+      "automatic_steps": {
+        "title": "Automatic Steps",
+        "sort_order": 7
+      }
+    },
+    "steps": {
+      "field": "status",
+      "items": [
+        {
+          "title": "Allocate",
+          "values": [
+            "CREATED",
+            "ALLOCATING"
+          ]
+        },
+        {
+          "title": "Cluster",
+          "values": [
+            "ALLOCATED",
+            "CLUSTERING"
+          ]
+        },
+        {
+          "title": "Release",
+          "values": [
+            "CLUSTERED",
+            "READY"
+          ]
+        },
+        {
+          "title": "Pick",
+          "values": [
+            "RELEASED",
+            "PICKING"
+          ]
+        },
+        {
+          "title": "Pack and ship",
+          "values": [
+            "PICKED",
+            "PICKED_WITH_SHORTS",
+            "PACKING"
+          ]
+        },
+        {
+          "title": "Done",
+          "values": [
+            "SHIPPED",
+            "COMPLETE",
+            "COMPLETE_WITH_SHORTS"
+          ]
+        }
+      ]
+    },
+    "buttons": {
+      "allocate": {
+        "title": "Queue Allocation",
+        "sort_order": 1,
+        "disabled_when": {
+          "source": "record",
+          "field": "allocate_blocked",
+          "op": "not_empty"
+        },
+        "disabled_reason": "{record.allocate_blocked}",
+        "action": {
+          "type": "operation",
+          "operation": "waves.allocate",
+          "selection": "none",
+          "input": {
+            "wave_id": {
+              "type": "url_param",
+              "value": "wave_id"
+            }
+          },
+          "confirm": "Allocate stock to this wave? Automatic steps: {record.automatic_steps}.",
+          "on_success": {
+            "message": "Allocation queued.",
+            "refresh": "page"
+          }
+        }
+      },
+      "cluster": {
+        "title": "Request Clustering",
+        "sort_order": 2,
+        "disabled_when": {
+          "source": "record",
+          "field": "cluster_blocked",
+          "op": "not_empty"
+        },
+        "disabled_reason": "{record.cluster_blocked}",
+        "action": {
+          "type": "operation",
+          "operation": "waves.cluster",
+          "selection": "none",
+          "input": {
+            "wave_id": {
+              "type": "url_param",
+              "value": "wave_id"
+            }
+          },
+          "confirm": "Request pick tasks for this wave? Automatic steps: {record.automatic_steps}.",
+          "on_success": {
+            "message": "Clustering requested.",
+            "refresh": "page"
+          }
+        }
+      },
+      "release": {
+        "title": "Release Wave",
+        "sort_order": 3,
+        "disabled_when": {
+          "source": "record",
+          "field": "release_blocked",
+          "op": "not_empty"
+        },
+        "disabled_reason": "{record.release_blocked}",
+        "action": {
+          "type": "operation",
+          "operation": "waves.release",
+          "selection": "none",
+          "input": {
+            "wave_id": {
+              "type": "url_param",
+              "value": "wave_id"
+            }
+          },
+          "confirm": "Release this wave for picking?",
+          "on_success": {
+            "message": "Wave released.",
+            "refresh": "page"
+          }
+        }
+      },
+      "defer": {
+        "title": "Defer Balance",
+        "sort_order": 4,
+        "disabled_when": {
+          "source": "record",
+          "field": "defer_blocked",
+          "op": "not_empty"
+        },
+        "disabled_reason": "{record.defer_blocked}",
+        "link": {
+          "link_page": "wave_defer_balance",
+          "open_mode": "modal",
+          "parameters": {
+            "wave_id": {
+              "type": "url_param",
+              "value": "wave_id"
+            }
+          }
+        }
+      },
+      "finish": {
+        "title": "Finish Wave",
+        "sort_order": 5,
+        "disabled_when": {
+          "source": "record",
+          "field": "finish_blocked",
+          "op": "not_empty"
+        },
+        "disabled_reason": "{record.finish_blocked}",
+        "link": {
+          "link_page": "wave_finish",
+          "open_mode": "modal",
+          "parameters": {
+            "wave_id": {
+              "type": "url_param",
+              "value": "wave_id"
+            }
+          }
+        }
+      },
+      "cancel": {
+        "title": "Cancel Wave",
+        "sort_order": 6,
+        "colour": "#dc2626",
+        "disabled_when": {
+          "source": "record",
+          "field": "cancel_blocked",
+          "op": "not_empty"
+        },
+        "disabled_reason": "{record.cancel_blocked}",
+        "action": {
+          "type": "operation",
+          "operation": "waves.cancel",
+          "selection": "none",
+          "input": {
+            "wave_id": {
+              "type": "url_param",
+              "value": "wave_id"
+            }
+          },
+          "confirm": "Cancel this wave? Its orders and reserved stock are given back. This cannot be undone.",
+          "on_success": {
+            "message": "Wave cancelled.",
+            "refresh": "page"
+          }
+        }
+      }
+    },
+    "sections": [
+      {
+        "title": "Orders",
+        "page": "wave_orders",
+        "parameters": {
+          "wave_id": {
+            "type": "url_param",
+            "value": "wave_id"
+          }
+        }
+      },
+      {
+        "title": "Lines",
+        "page": "wave_lines",
+        "parameters": {
+          "wave_id": {
+            "type": "url_param",
+            "value": "wave_id"
+          }
+        }
+      }
+    ]
   }
 }

@@ -51,6 +51,7 @@ export default function FormEditorPopover({ initialConfig, onClose, onDeployed }
   const isInboundSchedule = initialConfig.page.type === 'inbound_schedule'
   const isReport = initialConfig.page.type === 'report'
   const isWorkbench = initialConfig.page.type === 'workbench'
+  const isRecord = initialConfig.page.type === 'record'
   const [activeTab, setActiveTab] = useState<TabKey>(
     isWaveScreen
       ? 'wave_screen'
@@ -58,7 +59,7 @@ export default function FormEditorPopover({ initialConfig, onClose, onDeployed }
         ? 'packing_bench'
         : isInboundSchedule
           ? 'inbound_schedule'
-          : isReport || isWorkbench
+          : isReport || isWorkbench || isRecord
             ? 'json'
             : 'form'
   )
@@ -224,10 +225,10 @@ export default function FormEditorPopover({ initialConfig, onClose, onDeployed }
   const tabs = [
     { key: 'general' as const, label: 'General' },
     { key: 'parameters' as const, label: 'Parameters' },
-    ...(!isWaveScreen && !isPackingBench && !isInboundSchedule && !isReport && !isWorkbench
+    ...(!isWaveScreen && !isPackingBench && !isInboundSchedule && !isReport && !isWorkbench && !isRecord
       ? [{ key: 'form' as const, label: 'Form Builder' }]
       : []),
-    ...(!isWaveScreen && !isPackingBench && !isInboundSchedule && !isReport && !isWorkbench
+    ...(!isWaveScreen && !isPackingBench && !isInboundSchedule && !isReport && !isWorkbench && !isRecord
       ? [{ key: 'load_sql' as const, label: 'Load SQL' }]
       : []),
     ...(isWaveScreen ? [{ key: 'wave_screen' as const, label: 'Wave Screen' }] : []),

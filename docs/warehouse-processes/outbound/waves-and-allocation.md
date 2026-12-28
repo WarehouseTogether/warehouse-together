@@ -61,13 +61,13 @@ Each profile has three tick boxes. Tick any combination; a step that is not tick
 
 | Tick box | What the wave does by itself |
 | --- | --- |
-| **Allocate Automatically** | Queues orders for allocation as soon as they are added. Add all the orders at once, because the wave accepts no more after that. |
+| **Allocate Automatically** | Queues orders for allocation as soon as they are added. If the wave also clusters automatically, add all the orders at once, because it accepts no more once clustering starts. |
 | **Cluster Automatically** | Requests clustering once every line is allocated. |
 | **Release Automatically** | Releases the wave once every line has its pick work. |
 
 With all three ticked, a small wave is usually ready to pick a few seconds after its orders are added. Large waves take longer to allocate.
 
-- A wave that is short of stock waits in `ALLOCATING`. It continues when the stock arrives, or when someone selects **Defer Unallocated Balance**.
+- A wave that is short of stock waits in `ALLOCATING`. It continues when the stock arrives, or when someone selects **Defer Balance**.
 - The choices are copied to a wave when it is created. Changing a profile affects new waves only.
 - The strategy's clustering job still decides how the work is clustered. The profile only decides whether to wait for a person.
 - New profiles start with all three off, and so do existing profiles after an upgrade.
@@ -75,29 +75,33 @@ With all three ticked, a small wave is usually ready to pick a few seconds after
 ## Create and fill a wave
 
 1. Open **Pick → Waves → Waves** and select **Create Wave**.
-2. Enter a **Wave Name** and choose a **Wave Profile**. Names must be unique, ignoring upper and lower case. The wave starts as `CREATED`.
-3. Select the wave and open **Manage Wave**.
-4. Select **Add Orders**. Search, sort or filter the list, then tick orders or use **Select All**.
-5. Select **Add Selected**. One request can add up to 500 orders.
-6. Check **Current Orders** and the unit columns.
+2. Enter a **Wave Name** and choose a **Wave Profile**. Names must be unique, ignoring upper and lower case. The wave starts as `CREATED` and opens in **Manage Wave**. To open it again, select its name in the **Waves** list.
+3. On the **Orders** tab, select **Add Orders**. The list holds the orders that the profile selects and that still have units to wave.
+4. Search, sort or filter the list, then tick orders. To take every order that matches, up to 5,000 at once, tick the box in the heading and choose **Select all**.
+5. Select **Add To Wave**.
+6. Check the **Orders** and **Lines** tabs.
 
-The list shows target, selected, available, assigned and shipped units for each order. **Selected units** is what this wave would take. It can be less than the target when another wave already has part of the order. See [split orders across waves](split-orders-across-waves.md).
+**Units To Wave** is what this wave would take. It can be less than the order's total when another wave already has part of the order. See [split orders across waves](split-orders-across-waves.md).
 
-To take orders out, select **Remove Orders**, tick them, choose **Remove Selected**, then choose:
+To take orders out, tick them on the **Orders** tab, then choose:
 
-| Choice | Effect |
+| Button | Effect |
 | --- | --- |
-| **Remove and deallocate** | The order leaves the wave and its stock becomes free. |
-| **Remove only** | The order leaves the wave and keeps its reserved stock. |
+| **Remove And Release Stock** | The order leaves the wave and its stock becomes free. |
+| **Remove, Keep Stock Reserved** | The order leaves the wave and keeps its reserved stock. |
 
-As installed, you can add orders only while the wave is `CREATED`. You can remove them while it is `CREATED`, `ALLOCATING` or `ALLOCATED`. Once the wave has pick tasks, defer the quantity instead.
+You can add and remove orders until clustering starts. If you add orders after allocating, allocate again. Once the wave has pick tasks, defer the quantity instead.
+
+**Cancel Wave** gives back all reserved stock and all orders, so they can go on another wave. It is not available once there is pick work.
+
+A button that cannot be used yet is grey. Hold the pointer over it to see why.
 
 **Remove Wave** on the **Waves** page deletes a wave only if it has never held an order.
 
 ## Allocate the wave
 
 1. In **Manage Wave**, select **Queue Allocation** and confirm.
-2. Reload the page to see progress. As installed, the page refreshes itself only while the wave is taking [automatic steps](#automatic-steps).
+2. Watch the progress. The page updates by itself while the wave is being worked on.
 3. Wait for the status to become `ALLOCATED`.
 
 This queues the outstanding quantity of each line. Allocation normally starts straight away. A scheduled job picks up anything missed. The engine uses the matching allocation template and its rules. Without a template, it uses stock in location types that allow picking.
@@ -164,8 +168,8 @@ A released wave cannot go back. Check the orders and the clustering result first
 | Message | What to do |
 | --- | --- |
 | "Wave has no assigned quantities" | Add orders. |
-| "Some assigned quantities are not fully allocated; allocate or defer the missing balance" | Retry the short lines or select **Defer Unallocated Balance**. |
-| "Wave clustering is still in progress" | Wait and reload. |
+| "Some assigned quantities are not fully allocated; allocate or defer the missing balance" | Retry the short lines or select **Defer Balance**. |
+| "Wave clustering is still in progress" | Wait. The page updates by itself. |
 | "Wave is not ready: current allocations need pick tasks" | Request clustering again. |
 | "Wave contains a cancelled order" | Remove the cancelled order. |
 | "Wave has already been released" | Reload the page. |
@@ -176,8 +180,8 @@ An order that has already shipped part of its quantity can still be in a wave fo
 
 After release, a short can leave some quantity without stock. You have three choices:
 
-- **Retry Allocation** finds more stock. When every order is fully allocated, **Request Clustering** creates extra tasks. They go straight to pickers.
-- **Defer Unpicked Balance** sends the unpicked quantity back to the order for another wave.
+- **Queue Allocation** looks for more stock. When every order is fully allocated, **Request Clustering** creates extra tasks. They go straight to pickers.
+- **Defer Balance** sends the unpicked quantity back to the order for another wave.
 - **Finish Wave** defers everything left and closes the wave. Picked stock must ship first.
 
 [Split orders across waves](split-orders-across-waves.md) has a worked example.

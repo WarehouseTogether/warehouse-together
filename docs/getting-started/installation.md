@@ -59,7 +59,7 @@ The installer also creates two things in the project folder:
 
    ```bash
    git tag
-   git checkout v1.0.0
+   git checkout v1.1.0
    ```
 
 3. Create the settings file and set the first administrator:

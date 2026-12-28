@@ -1,6 +1,6 @@
 {
   "catalog_schema": 1,
-  "catalog_version": "2026.12.24",
+  "catalog_version": "2026.12.28",
   "folders": [
     {
       "icon": "mdi-cube",
@@ -1218,14 +1218,14 @@
           "active": true,
           "alias": "Waves",
           "config": "pages/waves/view_waves.json",
-          "hash": "sha256:7d805cf072d8510a22d54bc326ba7eba2a6a617e03589cde9998c04d066bd17d",
+          "hash": "sha256:f2cdd576efa126f102a35c470d2eb8a5e9c640b610b1ad497d3736a09f89715d",
           "name": "view_waves",
           "roles": [
             "shift_manager",
             "superuser"
           ],
           "source_live": true,
-          "source_version": "Canonical page schema and validation",
+          "source_version": "Record page 2026.12.27",
           "type": "Table",
           "visible_on_menu": true,
           "weight": 1
@@ -1234,14 +1234,14 @@
           "active": true,
           "alias": "Wave Orders",
           "config": "pages/waves/wave_orders.json",
-          "hash": "sha256:5af4db328b565758468cbd60f8563384abdbb4fe4341fbbb16f924ba829c5547",
+          "hash": "sha256:4a4c17c08c4bb4489034e4066f06a6efa16320e8ab07aeace64e739bf66b3813",
           "name": "wave_orders",
           "roles": [
             "shift_manager",
             "superuser"
           ],
           "source_live": true,
-          "source_version": "Fix wave orders quantity query",
+          "source_version": "Record page 2026.12.27",
           "type": "Table",
           "visible_on_menu": false,
           "weight": 2
@@ -1250,14 +1250,14 @@
           "active": true,
           "alias": "Wave Lines",
           "config": "pages/waves/wave_lines.json",
-          "hash": "sha256:1de1a1fb8e219814592f463da262cbd5e8c96359da3eadbd891b5d6559da6254",
+          "hash": "sha256:f8dbe41f634332d58e50618656f0c55d72ac900b7cc86f88a132913075d59c4b",
           "name": "wave_lines",
           "roles": [
             "shift_manager",
             "superuser"
           ],
           "source_live": true,
-          "source_version": "Orderline quantity semantics 2026-08-23",
+          "source_version": "Record page 2026.12.27",
           "type": "Table",
           "visible_on_menu": false,
           "weight": 3
@@ -1266,31 +1266,31 @@
           "active": true,
           "alias": "Create Wave",
           "config": "pages/waves/frm_create_wave.json",
-          "hash": "sha256:57c1ed7321fe1130286b125be5485c88845a2f787eda3025265a36921af54818",
+          "hash": "sha256:b558a0046de8204aca9b42fa4fe736594c0ae27a6253181c8dea26b14e0b4b9d",
           "name": "frm_create_wave",
           "roles": [
             "shift_manager",
             "superuser"
           ],
           "source_live": true,
-          "source_version": "Canonical page schema and validation",
+          "source_version": "Record page 2026.12.27",
           "type": "NewForm",
           "visible_on_menu": false,
           "weight": 4
         },
         {
           "active": true,
-          "alias": "Wave Order Selection",
+          "alias": "Manage Wave",
           "config": "pages/waves/wave_order_selection.json",
-          "hash": "sha256:70eae7f14b10d7dfa020ef15bbeb94ec458a1f0acfb732ec5fd8c8e61e1adc80",
+          "hash": "sha256:23c2a19b0ed5d9abfd0adcf68f06c427d52249bc353528423c5ea8e8dd18ce4e",
           "name": "wave_order_selection",
           "roles": [
             "shift_manager",
             "superuser"
           ],
           "source_live": true,
-          "source_version": "Canonical page schema and validation",
-          "type": "wave_order_selection",
+          "source_version": "Record page 2026.12.27",
+          "type": "record",
           "visible_on_menu": false,
           "weight": 5
         },
@@ -1338,6 +1338,57 @@
           "type": "NewForm",
           "visible_on_menu": false,
           "weight": 99
+        },
+        {
+          "access_like": "wave_order_selection",
+          "active": true,
+          "alias": "Add Orders To Wave",
+          "config": "pages/waves/wave_available_orders.json",
+          "hash": "sha256:1503d48abbeb5f28636a3ca858b463d4fa2a71582d2f158e9d47a65e6c25343c",
+          "name": "wave_available_orders",
+          "roles": [
+            "shift_manager",
+            "superuser"
+          ],
+          "source_live": true,
+          "source_version": "Record page 2026.12.27",
+          "type": "Table",
+          "visible_on_menu": false,
+          "weight": 10
+        },
+        {
+          "access_like": "wave_order_selection",
+          "active": true,
+          "alias": "Defer Balance",
+          "config": "pages/waves/wave_defer_balance.json",
+          "hash": "sha256:a3ee347346c18c9384ae1d6e48466682d9d8c61678e130f01bc74fead3bb41ae",
+          "name": "wave_defer_balance",
+          "roles": [
+            "shift_manager",
+            "superuser"
+          ],
+          "source_live": true,
+          "source_version": "Record page 2026.12.27",
+          "type": "Form",
+          "visible_on_menu": false,
+          "weight": 11
+        },
+        {
+          "access_like": "wave_order_selection",
+          "active": true,
+          "alias": "Finish Wave",
+          "config": "pages/waves/wave_finish.json",
+          "hash": "sha256:65ef03c4426c91979d4596c9618f3b2f63d4ae289599f27fc6e0717c1a133757",
+          "name": "wave_finish",
+          "roles": [
+            "shift_manager",
+            "superuser"
+          ],
+          "source_live": true,
+          "source_version": "Record page 2026.12.27",
+          "type": "Form",
+          "visible_on_menu": false,
+          "weight": 12
         }
       ],
       "parent": "Pick",
@@ -6819,6 +6870,59 @@
       ],
       "parent": "Admin",
       "weight": 99
+    },
+    {
+      "icon": "mdi-robot",
+      "name": "AI Agents",
+      "pages": [
+        {
+          "active": true,
+          "alias": "Headless WMS",
+          "config": "pages/agents/headless_wms.json",
+          "hash": "sha256:b67a40c69ff457c39fefae7233b26787ecd438f4704577dcf67a5d194a532680",
+          "name": "headless_wms",
+          "roles": [
+            "admin"
+          ],
+          "source_live": true,
+          "source_version": "agent pages",
+          "type": "agent",
+          "visible_on_menu": true,
+          "weight": 1
+        },
+        {
+          "active": true,
+          "alias": "Agent Conversations",
+          "config": "pages/agents/admin_agent_conversations.json",
+          "hash": "sha256:74d27bffe6edd63b2ce8be39bf359c78a4dd3163dfa3d844a258ab830c5c2ec9",
+          "name": "admin_agent_conversations",
+          "roles": [
+            "admin"
+          ],
+          "source_live": true,
+          "source_version": "agent pages",
+          "type": "Table",
+          "visible_on_menu": true,
+          "weight": 2
+        },
+        {
+          "active": true,
+          "alias": "Agent Conversation",
+          "config": "pages/agents/admin_agent_conversation.json",
+          "hash": "sha256:437d3dc52f8d91351d93179c54b5b02b32bac1d948292b432dd242af142dd751",
+          "name": "admin_agent_conversation",
+          "roles": [
+            "admin"
+          ],
+          "source_live": true,
+          "source_version": "agent pages",
+          "type": "Table",
+          "visible_on_menu": false,
+          "weight": 3
+        }
+      ],
+      "parent": null,
+      "weight": 90
     }
   ],
   "generated_at": "2026-05-29T08:53:03.935726+00:00",

@@ -24,6 +24,25 @@ def request_actor():
     return actor.get("username") or f"api-key:{getattr(g, 'api_key_name', 'unknown')}"
 
 
+def _fingerprint(payload):
+    return hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), default=str, allow_nan=False,
+    ).encode()).hexdigest()
+
+
+def recorded_response(session, actor, operation, request_key, payload):
+    """The response recorded for this same request, or None if it has not been completed.
+
+    Lets a caller answer a repeat before checks that the first request has made fail.
+    """
+    entry = session.query(APIRequest).filter_by(actor=actor, operation=operation, request_key=request_key).first()
+    if entry is None or entry.response is None:
+        return None
+    if entry.payload_hash != _fingerprint(payload):
+        raise RequestConflict("Idempotency-Key was already used with a different payload for this operation")
+    return entry.response
+
+
 def record_request(session, actor, operation, request_key, payload, callback, status_code=201):
     """Return (original JSON, HTTP status, replayed), committing once.
 
@@ -37,9 +56,7 @@ def record_request(session, actor, operation, request_key, payload, callback, st
         raise ValueError("Idempotency-Key must contain 1–128 letters, digits, dots, colons, underscores or hyphens")
     if not operation or len(operation) > 160 or not actor or len(actor) > 255:
         raise ValueError("Invalid command identity")
-    fingerprint = hashlib.sha256(json.dumps(
-        payload, sort_keys=True, separators=(",", ":"), default=str, allow_nan=False,
-    ).encode()).hexdigest()
+    fingerprint = _fingerprint(payload)
     try:
         session.execute(insert(APIRequest).values(
             actor=actor, operation=operation, request_key=request_key,

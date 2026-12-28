@@ -138,6 +138,7 @@ class InboundOrderList(MethodView):
     @blp.arguments(InboundOrderSchema)
     @blp.response(201, InboundOrderEnvelope)
     def post(self, data):
+        """Create a purchase order or other inbound order, with its lines."""
         _authorize_document_type(data.get("type"))
         client, owner = _run(_resolve_inbound_order_scope, owner_id=data.get("owner_id"), client_id=data.get("client_id"))
         order = _run(create_order_with_lines, data, owner=owner, client=client,
@@ -160,6 +161,7 @@ class InboundOrderView(MethodView):
     @blp.arguments(InboundOrderSchema(partial=True))
     @blp.response(200, InboundOrderEnvelope)
     def patch(self, data, inbound_order_id):
+        """Change an inbound order, or close it with status CLOSED."""
         # Handset closure scripts may only close the document.
         if set(data) - {"status", "closure_date"} or data.get("status") != "CLOSED":
             check_operational_access("receiver", "supervisor")
@@ -176,6 +178,7 @@ class InboundOrderLineView(MethodView):
     @blp.arguments(InboundOrderLineSchema)
     @blp.response(201, InboundOrderLineEnvelope)
     def post(self, data, inbound_order_id):
+        """Add a line to an inbound order."""
         order = _run(documents.get_order, inbound_order_id, lock=True)
         _authorize_document_type(order.type)
         return {"data": _run(documents.write_line, order, data,
@@ -188,6 +191,7 @@ class InboundOrderLineDetailView(MethodView):
     @blp.arguments(InboundOrderLineSchema(partial=True))
     @blp.response(200, InboundOrderLineEnvelope)
     def patch(self, data, inbound_order_id, line_id):
+        """Change a line on an inbound order."""
         order = _run(documents.get_order, inbound_order_id, lock=True)
         _authorize_document_type(order.type)
         return {"data": _run(documents.write_line, order, data, line_id=line_id,

@@ -6,6 +6,54 @@ The public releases start at 0.2.0. Earlier versions were private, and most were
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+Talk to your warehouse with AI agents, and shape Manage Wave and pages like it in the page editor.
+
+### Added
+
+- AI agents, a new page type: you talk to the page, and it finds and reads your other pages and prepares changes for you to approve. Page permissions decide who can use each one. Agents send the data they read to your AI provider.
+- Headless WMS, a supplied agent that can use every page its user can. Only administrators see it until you change its permissions.
+- Agents can ask each other for help. Every change still comes to you for approval.
+- When an agent asks to make a change, you can allow it once, or always allow that kind of change for the rest of the chat.
+- Agents can use the published API. For administrators, they can also run read-only SQL, look up the database structure and read the application's source. Each has its own page setting, and Headless WMS has them all.
+- Agents can do the work of purpose-built screens, such as the packing bench, through the API operations those screens use. They look for one before saying something cannot be done.
+- Agent chats are saved for the person who had them, and administrators can see what each agent did on the Agent Conversations page. Both are kept for 30 days; change it with the global setting `agent_log_days`.
+- Each AI page designer run has a token limit, shown in the panel. The default is 1,000,000; change it with the global setting `ai_run_token_limit`. Older lookups are shortened as a run goes on.
+- Record pages, a new page type: one thing, such as a wave or an order, with its facts, progress, buttons and lists on one page. You set it up like any other page. See [record pages](docs/components/gui/page-configuration.md#record-pages).
+- Tables can offer **Select all** for every row that matches the search and filters, up to 5,000, with `select_all`.
+
+### Changed
+
+- Manage Wave is now a record page that you can change in the page editor. It shows the wave's progress, orders and lines, updates by itself while the wave is being worked on, and says why a button cannot be used yet. Add Orders is an ordinary list with search and filters. Everyone who could use Manage Wave can use its lists and pop-ups.
+- Manage Wave no longer allocates, clusters or releases from the browser. If you had set that on the page, tick the steps on the wave profile instead.
+- Orders can be added to a wave until clustering starts, not only before allocation.
+- Create Wave opens the new wave, ready for its orders.
+- Pressing a wave button again after a lost connection no longer repeats the work.
+- The AI model list offers GPT-6 Luna, which uses your OpenAI key. Gemini 3.8 Flash has been removed.
+- AI provider keys are encrypted in the database and are not shown again after you save them. Upgrading encrypts existing keys. We recommend replacing them, because older backups hold them as ordinary text.
+- The AI page designer tells the provider whether form fields are filled or empty, not what they contain, and its SQL checks no longer pass on database messages that can include record values.
+
+### Deprecated
+
+- The page type `wave_order_selection`, the earlier Manage Wave screen. Pages that use it keep working in 1.x. Use a record page instead.
+
+### Fixed
+
+- Cancelling a wave left its reserved stock reserved and its orders unable to join another wave. The cancelled wave could also show as Complete.
+- Adding or removing more than 500 orders at once on Manage Wave failed.
+- Finding orders for a wave took up to a minute on large databases.
+- Orders taken off a wave stayed in its order and line lists.
+- A form in a pop-up stayed open on top of the page it had just opened.
+- **Return To Queue**, **Cancel Count** and **Take Off Hold** did not work, because the selected row did not reach the request.
+- Signing in could fail with "CSRF token missing or invalid" when the browser still held a session that had ended.
+- The AI page designer stopped with INVALID_JSON when an OpenAI model's reply held working notes or more than one answer.
+
+### Upgrading
+
+- If you changed Manage Wave, Waves, Wave Orders, Wave Lines or Create Wave, the dry run lists it. See [when your changes and ours conflict](docs/operations/migration-policy.md#when-your-changes-and-ours-conflict). If you keep your own Wave Orders page, the new Manage Wave shows it without the buttons to add and remove orders.
+- Apply migrations `20261225_120001` and `20261227_120001` before restarting the web server. `./warehouse-together upgrade` does this for you.
+
 ## [1.0.0] - 2026-12-25
 
 The first stable release. From now on, [versions and compatibility](docs/operations/versioning.md) says what stays the same between releases.

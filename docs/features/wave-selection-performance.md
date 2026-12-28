@@ -1,5 +1,11 @@
 # Wave selection performance
 
+**Manage Wave** is now an ordinary [record page](../components/gui/page-configuration.md#record-pages). Its **Add Orders** list takes its rows from the page operation `waves.available_orders`, which uses the same batched query as below. Finding the orders that still have units to wave no longer joins the order lines a second time. On a database with 1,000,507 orders, of which 1,817 were open, that took it from about 40 seconds to 0.1 seconds, with the same orders returned.
+
+The balances of the chosen lines are then read again in batches of 250. One read of all 5,337 lines that a multi-line profile chose took between 8 and 24 seconds on that database, because PostgreSQL underestimates a long list of ids.
+
+The rest of this page describes the screen before that change. It still serves pages of the `wave_order_selection` type, which is deprecated and keeps working in 1.x.
+
 The wave order selection screen is a native React page (`WaveOrderSelection`),
 not a SQL-backed dynamic table. Its live configuration supplies `wave_id` and
 can enable timed refreshes. It uses the existing wave-management endpoints.

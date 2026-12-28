@@ -136,7 +136,7 @@ def gui_admin_create_page():
       folder_id: number,
       name: string,
       alias: string,
-      type: 'Table'|'Form'|'NewForm'|'report'|'label'|'wave_order_selection'|
+      type: 'Table'|'Form'|'NewForm'|'report'|'label'|'record'|
             'process_flow'|'packing_bench'|'inbound_schedule'|'timeline'|'matrix'|'workbench'
     }
     """

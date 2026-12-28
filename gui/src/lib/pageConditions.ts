@@ -4,7 +4,7 @@ export type Condition =
   | { any: Condition[] }
   | { not: Condition }
   | {
-      source: 'form' | 'params' | 'row' | 'selection'
+      source: 'form' | 'params' | 'row' | 'selection' | 'record'
       field: string
       op: 'eq' | 'ne' | 'in' | 'not_in' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'not_empty'
       value?: string | number | boolean | null | Array<string | number | boolean | null>
@@ -15,7 +15,11 @@ export type ConditionalBehavior = {
   disabled_when?: Condition
   disabled_reason?: string
 }
-export type ConditionContext = Partial<Record<'form' | 'params' | 'row' | 'selection', Record<string, unknown>>>
+export type ConditionContext = Partial<
+  Record<'form' | 'params' | 'row' | 'selection' | 'record', Record<string, unknown>>
+>
+/** The record a page is shown in: its page, that page's parameters, and the row on screen. */
+export type RecordContext = { page: string; params: Record<string, string>; row: Record<string, unknown> }
 const empty = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && !v.trim())
 const scalar = (v: unknown) => v !== null && ['string', 'boolean', 'number'].includes(typeof v)
 const equal = (a: unknown, b: unknown) => scalar(a) && scalar(b) && String(a) === String(b)
@@ -58,12 +62,22 @@ export function matchesCondition(rule: Condition, context: ConditionContext, dep
     }
   }
 }
+/** True for settings that need a record. Mirrors uses_record in Web/page_system/conditions.py. */
+export function usesRecord(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(usesRecord)
+  if (!value || typeof value !== 'object') return false
+  const item = value as Record<string, unknown>
+  if (item.type === 'record_field' || (item.source === 'record' && 'op' in item)) return true
+  return Object.values(item).some(usesRecord)
+}
 export function behaviorState(
   config: ConditionalBehavior & { required?: boolean; readOnly?: boolean },
   context: ConditionContext
 ) {
+  // Opened on its own, a section page has no record, so what depends on one is hidden.
+  const missingRecord = !context.record && usesRecord(config)
   return {
-    visible: !config.visible_when || matchesCondition(config.visible_when, context),
+    visible: !missingRecord && (!config.visible_when || matchesCondition(config.visible_when, context)),
     required: !!config.required || (!!config.required_when && matchesCondition(config.required_when, context)),
     disabled: !!config.readOnly || (!!config.disabled_when && matchesCondition(config.disabled_when, context)),
   }

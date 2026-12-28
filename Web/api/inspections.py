@@ -254,12 +254,14 @@ def configuration():
 @blp.route('/profiles', methods=['POST'])
 @access(admin=True)
 def save_profile():
+    """Create or change an inspection profile: its questions and outcomes."""
     return service.save_profile(body(), g.inspection_actor)
 
 
 @blp.route('/types', methods=['POST'])
 @access(admin=True)
 def save_type():
+    """Create or change an inspection type."""
     data = body()
     kind = code(data.get('id'), 'Inspection type')
     if not isinstance(data.get('name'), str) or not data['name'].strip() or len(data['name']) > 255:
@@ -283,6 +285,7 @@ def save_type():
 @blp.route('/assignments', methods=['POST'])
 @access(admin=True)
 def save_assignment():
+    """Choose the inspection profile a product uses for a type of inspection. Leave the profile empty to remove it."""
     data = body()
     product_id, type_id = data.get('product_id'), data.get('inspection_type_id')
     if not db.session.get(Products, product_id) or not db.session.get(InspectionTypes, type_id):
@@ -306,6 +309,7 @@ def save_assignment():
 @blp.route('/preview', methods=['POST'])
 @access(admin=True)
 def preview():
+    """Try an inspection profile with sample answers. Nothing is saved."""
     data = body()
     profile = validate_profile(data.get('profile'))
     answers = data.get('answers', {})
@@ -346,6 +350,7 @@ def stock():
 @blp.route('', methods=['POST'])
 @access()
 def start():
+    """Start an inspection of one stock record."""
     data = body()
     if isinstance(data.get('inventory_id'), bool) or not isinstance(data.get('inventory_id'), int):
         raise ValueError('Inventory ID must be an integer')
@@ -361,6 +366,7 @@ def get_inspection(inspection_id):
 @blp.route('/<int:inspection_id>/steps', methods=['POST'])
 @access()
 def submit(inspection_id):
+    """Answer the current step of an inspection."""
     channel = (
         'HANDSET' if getattr(g, 'handset_user', None) else ('SYSTEM' if getattr(g, 'api_key_name', None) else 'DESKTOP')
     )
@@ -370,6 +376,7 @@ def submit(inspection_id):
 @blp.route('/<int:inspection_id>/cancel', methods=['POST'])
 @access()
 def cancel(inspection_id):
+    """Cancel an inspection that is in progress."""
     data = body()
     return service.cancel(inspection_id, data.get('revision'), data.get('reason'))
 

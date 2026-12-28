@@ -29,7 +29,7 @@ The container image fixes the Python and Node versions, installs the pinned Pyth
 ## Install
 
 ```bash
-git clone --branch v1.0.0 https://github.com/WarehouseTogether/warehouse-together.git
+git clone --branch v1.1.0 https://github.com/WarehouseTogether/warehouse-together.git
 cd warehouse-together
 ./warehouse-together install --generate-secrets
 ```
@@ -45,7 +45,7 @@ The installer refuses an unrecognised non-empty database. It is idempotent for a
 ./warehouse-together backup
 ./warehouse-together upgrade --dry-run
 ./warehouse-together upgrade
-./warehouse-together restore /backups/warehouse-together-1.0.0-TIMESTAMP.dump --confirm
+./warehouse-together restore /backups/warehouse-together-1.1.0-TIMESTAMP.dump --confirm
 ```
 
 See [deployment and configuration](docs/operations/deployment.md), [backup and rollback](docs/operations/backup-and-rollback.md), [versions and compatibility](docs/operations/versioning.md), and [troubleshooting](docs/operations/troubleshooting.md).

@@ -2,7 +2,7 @@ import { useColumnLayout } from '../components/ColumnDesigner'
 import type { LayoutEditing } from '../components/LayoutActions'
 import { alertDialog, confirmDialog } from '../lib/dialogs'
 import { DelayedLoading } from '../components/core/DelayedLoading'
-import { behaviorState, type ConditionalBehavior } from '../lib/pageConditions'
+import { behaviorState, type ConditionalBehavior, type RecordContext } from '../lib/pageConditions'
 import { StatusBadge, type StatusMapping } from '../components/core/StatusBadge'
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Filter as FilterIcon } from 'lucide-react'
@@ -97,6 +97,8 @@ type DynamicTableProps = {
   resolvedConfig?: PageConfig | null
   refreshToken?: number
   fitContainer?: boolean
+  /** Set when this table is a section of a record page. */
+  record?: RecordContext
 }
 
 export type TableColumn = {
@@ -181,7 +183,7 @@ function formatDateColumnValue(value: unknown, config: TableColumn): string | nu
   }).format(parsed)
 }
 
-function TableColumnValue({ value, config }: { value: unknown; config: TableColumn }) {
+export function TableColumnValue({ value, config }: { value: unknown; config: TableColumn }) {
   const fallback = String(value ?? '').trim()
 
   if (config.display_type === 'status') return <StatusBadge value={value} mapping={config.status_values} />
@@ -242,6 +244,8 @@ type ButtonConfig = ConditionalBehavior & {
   link?: any
 }
 
+// Mirrors SELECT_ALL_LIMIT in Web/page_system/rendering/helpers/button_actions.py.
+const SELECT_ALL_LIMIT = 5000
 const FILTER_MENU_WIDTH = 320 // Tailwind w-80
 const FILTER_MENU_ESTIMATED_HEIGHT = 420
 const FILTER_MENU_VIEWPORT_PADDING = 8
@@ -919,6 +923,7 @@ export default function DynamicTable({
   layoutEditing,
   refreshToken,
   fitContainer = false,
+  record,
 }: DynamicTableProps) {
   const { openOverlay, closeAllOverlays, dataRefreshToken, refreshData, showFlash } = usePageSystem()
   const browserTimeZone = useMemo(() => {
@@ -933,9 +938,13 @@ export default function DynamicTable({
   const [data, setData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [smoothLoading, setSmoothLoading] = useState(false)
+  // A button's action is on its way; another must wait for its answer.
+  const [running, setRunning] = useState(false)
   type TableError = { message: string; status?: number; data?: unknown }
   const [error, setError] = useState<TableError | null>(null)
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([])
+  // Every row matching the search and filters, on this page or not (elements.table.select_all).
+  const [allMatching, setAllMatching] = useState(false)
   const rowMouseDownRef = useRef<{ rowId: string; x: number; y: number } | null>(null)
   const [viewsData, setViewsData] = useState<TableViewListResponse | null>(null)
   const viewsPage = useRef(pageName)
@@ -1754,14 +1763,28 @@ export default function DynamicTable({
     [data, selectedRowIds]
   )
 
-  const selectedRow = useMemo(() => selectedRows[0] ?? null, [selectedRows])
+  const wholePageSelected = data.length > 0 && selectedRows.length === data.length
+  const canSelectAll =
+    pageConfig?.config?.elements?.table?.select_all === true &&
+    requiresMultiSelect &&
+    !pageConfig?.previewRows &&
+    wholePageSelected &&
+    totalRecords > data.length
+  const selectsAll = allMatching && canSelectAll
+  const selectedRow = useMemo(() => (selectsAll ? null : (selectedRows[0] ?? null)), [selectedRows, selectsAll])
 
-  const selectedCount = selectedRows.length
+  const selectedCount = selectsAll ? totalRecords : selectedRows.length
 
   // Another page, sort order or filter (in the toolbar too) starts with nothing selected.
   useEffect(() => {
     setSelectedRowIds([])
   }, [pagination.pageIndex, sorting, filters, dataParamsKey])
+
+  // Every row stays chosen only while the whole page does and the number shown is still right.
+  useEffect(() => {
+    if (!wholePageSelected) setAllMatching(false)
+  }, [wholePageSelected])
+  useEffect(() => setAllMatching(false), [totalRecords, searchTerm])
 
   // A timed reload keeps the selected records. After an action or a closed form, nothing stays
   // selected, so the next action cannot reach records chosen for the last one.
@@ -1985,6 +2008,7 @@ export default function DynamicTable({
       ? renderMessageTemplate(confirmTemplate, {
           row: selectedRow || {},
           params: Object.fromEntries(pageParams || []),
+          record: record?.row,
         })
       : null
     if (
@@ -1998,15 +2022,24 @@ export default function DynamicTable({
     }
 
     try {
+      setRunning(true)
       const response = await executePageButtonAction(
         pageName,
         button.key,
         {
-          selected_row: selectedRow || undefined,
-          selected_rows: selectedRows,
+          ...(selectsAll && getActionSelectionRequirement(button) === 'multiple'
+            ? {
+                select_all: {
+                  search: lastRequest.current.search || '',
+                  filters: lastRequest.current.filters || '',
+                  count: totalRecords,
+                },
+              }
+            : { selected_row: selectedRow || undefined, selected_rows: selectedRows }),
+          ...(record && { record: { page: record.page, params: record.params } }),
         },
         pageParams
-      )
+      ).finally(() => setRunning(false))
 
       if (response.errors && Object.keys(response.errors).length > 0) {
         showFlash(Object.values(response.errors).join(', '), 'error')
@@ -2054,6 +2087,7 @@ export default function DynamicTable({
     params: Object.fromEntries(pageParams || []),
     row: selectedCount === 1 ? selectedRow || {} : {},
     selection: { count: selectedCount },
+    record: record?.row,
   }
 
   const runButton = async (button: ButtonConfig) => {
@@ -2067,6 +2101,7 @@ export default function DynamicTable({
       openLink({
         link: button.link,
         rowOriginal: selectedRow || {},
+        record: record?.row,
         urlParams: pageParams,
         title: button.title,
         setOverlay: openOverlay,
@@ -2087,13 +2122,20 @@ export default function DynamicTable({
         : selectionRequirement === 'single'
           ? selectedCount === 1
           : selectedCount > 0
-    const disabled = !selectionSatisfied || !(buttonHasTableAction(btn) || Boolean(btn.link)) || behavior.disabled
+    const disabled =
+      running || !selectionSatisfied || !(buttonHasTableAction(btn) || Boolean(btn.link)) || behavior.disabled
     const displayTitle = btn.title || (btn as any).label || btn.key
     return [
       {
         key: btn.key,
         label: displayTitle,
-        title: behavior.disabled ? btn.disabled_reason || displayTitle : displayTitle,
+        title: behavior.disabled
+          ? renderMessageTemplate(btn.disabled_reason || '', {
+              row: conditionContext.row,
+              params: conditionContext.params,
+              record: record?.row,
+            }) || displayTitle
+          : displayTitle,
         disabled,
         style: btn.colour
           ? { backgroundColor: btn.colour, borderColor: btn.colour, color: getButtonTextColour(btn.colour) }
@@ -2111,16 +2153,18 @@ export default function DynamicTable({
         className={`rounded-2xl border shadow-sm bg-white overflow-visible relative ${fitContainer ? 'flex max-h-full min-h-0 flex-col' : ''}`}
       >
         <DelayedLoading
-          active={loading || smoothLoading || viewsReadyPage !== pageName}
+          active={loading || smoothLoading || running || viewsReadyPage !== pageName}
           fallback={
-            loading || smoothLoading || viewsReadyPage !== pageName ? <div className="absolute inset-0 z-10" /> : null
+            loading || smoothLoading || running || viewsReadyPage !== pageName ? (
+              <div className="absolute inset-0 z-10" />
+            ) : null
           }
         >
           <div className="absolute inset-0 bg-white/50 flex items-center justify-center z-10 transition-opacity duration-200">
             <div className="flex flex-col items-center gap-2">
               <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
               <div className="text-sm text-indigo-700 font-medium bg-white/80 px-2 py-0.5 rounded shadow-sm">
-                {smoothLoading ? 'Updating...' : 'Loading...'}
+                {running ? 'Working...' : smoothLoading ? 'Updating...' : 'Loading...'}
               </div>
             </div>
           </div>
@@ -2407,6 +2451,38 @@ export default function DynamicTable({
                 />
               )}
             </TableToolbar>
+          )}
+
+          {canSelectAll && (
+            <div
+              data-select-all
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-indigo-100 bg-indigo-50 px-4 py-2 text-sm text-slate-700"
+            >
+              <span role="status">
+                {selectsAll
+                  ? `All ${totalRecords.toLocaleString()} rows are selected.`
+                  : `The ${data.length.toLocaleString()} rows on this page are selected.`}
+              </span>
+              {selectsAll ? (
+                <button
+                  type="button"
+                  className="font-medium text-indigo-700 hover:underline"
+                  onClick={() => setSelectedRowIds([])}
+                >
+                  Clear selection
+                </button>
+              ) : totalRecords <= SELECT_ALL_LIMIT ? (
+                <button
+                  type="button"
+                  className="font-medium text-indigo-700 hover:underline"
+                  onClick={() => setAllMatching(true)}
+                >
+                  Select all {totalRecords.toLocaleString()} rows
+                </button>
+              ) : (
+                <span>Filter the list to {SELECT_ALL_LIMIT.toLocaleString()} rows or fewer to select them all.</span>
+              )}
+            </div>
           )}
 
           {/* Keep rows scrollable independently of the toolbar and pagination. */}

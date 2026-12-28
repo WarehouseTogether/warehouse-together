@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from Web.database import db
 from Web.models import APIKey, User
 from Web.permissions import ensure_builtin_roles
+from Web.services.secret_settings import encrypt_saved
 
 
 def provision_scheduler():
@@ -57,6 +58,7 @@ def main() -> None:
 
     with app.app_context():
         provision_scheduler()
+        encrypt_saved()  # Runs on every install and upgrade.
         if args.scheduler_only:
             db.session.commit()
             return

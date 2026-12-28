@@ -11,6 +11,7 @@ from flask_security import login_required
 from Web.database import db
 from Web.models import GlobalSettings
 from Web.admin.security import protect_admin_blueprint
+from Web.services import secret_settings
 
 gui_admin_settings_bp = Blueprint('gui_admin_settings', __name__)
 protect_admin_blueprint(gui_admin_settings_bp)
@@ -27,7 +28,8 @@ def gui_admin_settings():
                 'settings': [
                     {
                         'key': r.key,
-                        'value': r.value,
+                        # Provider keys are write-only here.
+                        'value': None if r.key in secret_settings.PROVIDER_KEYS else r.value,
                         'description': r.description,
                         'updated_at': r.updated_at.isoformat() if r.updated_at else None,
                     } for r in rows
@@ -38,7 +40,10 @@ def gui_admin_settings():
             key = (payload.get('key') or '').strip()
             if not key:
                 return jsonify({'error': 'Missing key'}), 400
-            value = payload.get('value')
+            try:
+                value = secret_settings.protect(key, payload.get('value'))
+            except secret_settings.SecretSettingError as exc:
+                return jsonify({'error': str(exc)}), 400
             description = payload.get('description')
             rec = db.session.query(GlobalSettings).filter_by(key=key).first()
             if rec:

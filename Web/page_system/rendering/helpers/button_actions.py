@@ -12,6 +12,8 @@ VALID_SELECTION_MODES = {"none", "single", "multiple"}
 VALID_REFRESH_MODES = {"none", "page", "table", "close_and_refresh"}
 VALID_OPEN_MODES = {"direct", "modal", "side"}
 _SKIP_VALUE = object()
+# Value sources read from the selected rows, or from the record a page belongs to.
+ROW_SOURCES = {"selected_row", "table_column", "column", "selected_rows", "record_field"}
 
 
 @dataclass
@@ -33,6 +35,10 @@ def is_table_page_type(page_type: Any) -> bool:
 
 def is_timeline_page_type(page_type: Any) -> bool:
     return str(page_type or "").strip().lower() == "timeline"
+
+
+def is_record_page_type(page_type: Any) -> bool:
+    return str(page_type or "").strip().lower() == "record"
 
 
 def get_form_button_id(button_cfg: Dict[str, Any], index: Optional[int] = None) -> Optional[str]:
@@ -82,6 +88,16 @@ def resolve_button_action(
             action=action,
             page_kind="table",
             form_structure=[],
+        )
+
+    if is_record_page_type(page_type):
+        buttons = (config.get("record") or {}).get("buttons") or {}
+        button = buttons.get(button_id) if isinstance(buttons, dict) else None
+        action = normalize_button_action(button, default_selection="none")
+        if not action:
+            return None
+        return ResolvedButtonAction(
+            button_id=button_id, button=button, action=action, page_kind="record", form_structure=[]
         )
 
     if is_timeline_page_type(page_type):
@@ -202,14 +218,49 @@ def normalize_navigate_config(navigate: Any) -> Optional[Dict[str, Any]]:
     }
 
 
-def build_action_executor_config(resolved: ResolvedButtonAction) -> Dict[str, Any]:
+def build_action_executor_config(
+    resolved: ResolvedButtonAction,
+    *,
+    selected_row: Optional[Mapping[str, Any]] = None,
+    selected_rows: Optional[List[Mapping[str, Any]]] = None,
+    record: Optional[Mapping[str, Any]] = None,
+) -> Dict[str, Any]:
     action = resolved.action
     cfg: Dict[str, Any] = {"id": resolved.button_id}
     if action.get("type") == "sql":
         cfg["action_sql"] = action.get("sql")
     if action.get("request"):
-        cfg["action_rest"] = action.get("request")
+        cfg["action_rest"] = _request_with_row_values(
+            action["request"], selected_row or {}, selected_rows or [], record or {}
+        )
     return cfg
+
+
+def _request_with_row_values(
+    request_cfg: Mapping[str, Any],
+    selected_row: Mapping[str, Any],
+    selected_rows: List[Mapping[str, Any]],
+    record: Mapping[str, Any],
+) -> Dict[str, Any]:
+    """Fill a request's row and record mappings here, as the request step only knows form, URL and SQL values."""
+    filled = dict(request_cfg)
+    for name in ("json_mapping", "query_mapping", "path_mapping"):
+        mapping = request_cfg.get(name)
+        if not isinstance(mapping, dict):
+            continue
+        filled[name] = {
+            key: {
+                "type": "literal",
+                "value": resolve_mapping_value(
+                    spec, url_params={}, form_data={}, selected_row=selected_row or (selected_rows or [{}])[0],
+                    selected_rows=selected_rows, action_result=None, record=record,
+                ),
+            }
+            if isinstance(spec, dict) and str(spec.get("type") or "").strip().lower() in ROW_SOURCES
+            else spec
+            for key, spec in mapping.items()
+        }
+    return filled
 
 
 def build_action_parameters(
@@ -219,6 +270,7 @@ def build_action_parameters(
     selected_row: Optional[Dict[str, Any]],
     selected_rows: Optional[List[Dict[str, Any]]],
     *,
+    record: Optional[Mapping[str, Any]] = None,
     logger: Optional[Any] = None,
 ) -> Dict[str, Any]:
     from Web.page_system.rendering.helpers.form_action_executor import ActionExecutor
@@ -245,9 +297,41 @@ def build_action_parameters(
         selected_row=selected_row or {},
         selected_rows=selected_rows or [],
         action_result=None,
+        record=record,
     )
     params.update(mapped_values)
     return params
+
+
+SELECT_ALL_LIMIT = 5000
+
+
+def load_all_matching_rows(page: Any, version: Any, config: Dict[str, Any], args: Any, choice: Any) -> List[Dict[str, Any]]:
+    """Every row matching the search and filters on screen, found again on the server.
+
+    ``choice`` is ``{"search", "filters", "count"}`` from the browser. ``count``
+    is the number of rows the user was told about.
+    """
+    from types import SimpleNamespace
+
+    from werkzeug.datastructures import MultiDict
+
+    from Web.page_system.routes.tables.renderer import TableRenderer
+
+    if not isinstance(choice, dict) or ((config.get("elements") or {}).get("table") or {}).get("select_all") is not True:
+        raise ValueError("All rows cannot be selected on this page")
+    request_args = MultiDict(args)
+    request_args.setlist("start", ["0"])
+    request_args.setlist("length", [str(SELECT_ALL_LIMIT)])
+    for key in ("search", "filters"):
+        request_args.setlist(key, [str(choice.get(key) or "")])
+    answer = TableRenderer(config, page, version).handle_json(SimpleNamespace(args=request_args))
+    total = answer.get("recordsTotal") or 0
+    if total > SELECT_ALL_LIMIT:
+        raise ValueError(f"{total:,} rows match. Filter the list to {SELECT_ALL_LIMIT:,} or fewer")
+    if total != choice.get("count"):
+        raise ValueError(f"The list has changed and now has {total:,} rows. Check it and select all again")
+    return answer.get("data") or []
 
 
 def validate_selection_requirement(
@@ -276,6 +360,7 @@ def resolve_input_mapping_values(
     selected_row: Mapping[str, Any],
     selected_rows: List[Mapping[str, Any]],
     action_result: Optional[Mapping[str, Any]],
+    record: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
     resolved: Dict[str, Any] = {}
     for target_key, spec in dict(mapping or {}).items():
@@ -286,6 +371,7 @@ def resolve_input_mapping_values(
             selected_row=selected_row,
             selected_rows=selected_rows,
             action_result=action_result,
+            record=record,
         )
         if value is _SKIP_VALUE:
             continue
@@ -301,6 +387,7 @@ def resolve_mapping_value(
     selected_row: Mapping[str, Any],
     selected_rows: List[Mapping[str, Any]],
     action_result: Optional[Mapping[str, Any]],
+    record: Optional[Mapping[str, Any]] = None,
 ) -> Any:
     if not isinstance(spec, dict):
         return spec
@@ -328,6 +415,8 @@ def resolve_mapping_value(
         if not source_value:
             return [dict(row or {}) for row in selected_rows]
         return [get_nested_value(row, str(source_value)) for row in selected_rows]
+    if source_type == "record_field":
+        return get_nested_value(record or {}, str(source_value or ""))
     if source_type in {"action_result", "action_sql"}:
         if not isinstance(action_result, Mapping):
             return None
@@ -345,6 +434,7 @@ def build_action_response(
     selected_rows: List[Mapping[str, Any]],
     db_session,
     pages_model,
+    record: Optional[Mapping[str, Any]] = None,
     logger: Optional[Any] = None,
 ) -> Dict[str, Any]:
     normalized_result = normalize_mapping_values(action_result or {}) if isinstance(action_result, dict) else action_result
@@ -366,6 +456,7 @@ def build_action_response(
             "form": form_data,
             "row": selected_row or (selected_rows[0] if selected_rows else {}),
             "params": url_params,
+            "record": record or {},
         }
         response["message"] = render_message_template(message, template_values)
         if on_success.get("message_mode") == "dialog":
@@ -388,6 +479,7 @@ def build_action_response(
                 action_result=normalized_result if isinstance(normalized_result, dict) else {},
                 db_session=db_session,
                 pages_model=pages_model,
+                record=record,
             )
         except Exception as exc:
             if logger:
@@ -401,7 +493,7 @@ def build_action_response(
     return response
 
 
-MESSAGE_PLACEHOLDER = re.compile(r"\{(result|form|row|params)\.([^{}]+)\}")
+MESSAGE_PLACEHOLDER = re.compile(r"\{(result|form|row|params|record)\.([^{}]+)\}")
 
 
 def _message_text(value: Any) -> str:
@@ -417,7 +509,7 @@ def _message_text(value: Any) -> str:
 
 
 def render_message_template(template: str, values: Mapping[str, Any]) -> str:
-    """Fill ``{result.key}``, ``{form.field}``, ``{row.column}`` and ``{params.name}``.
+    """Fill ``{result.key}``, ``{form.field}``, ``{row.column}``, ``{params.name}`` and ``{record.field}``.
 
     Dotted paths reach into nested objects (``{result.key.id}``). A missing
     value renders as empty text. Other braces are left as written.
@@ -438,6 +530,7 @@ def resolve_navigation_config(
     action_result: Mapping[str, Any],
     db_session,
     pages_model,
+    record: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
     normalized = normalize_navigate_config(navigate)
     if not normalized:
@@ -452,6 +545,7 @@ def resolve_navigation_config(
             selected_row=selected_row,
             selected_rows=selected_rows,
             action_result=action_result,
+            record=record,
         )
         target_page_name = "" if target_page_name is None else str(target_page_name).strip()
     from Web.page_system.config_validator import is_app_route
@@ -474,6 +568,7 @@ def resolve_navigation_config(
         selected_row=selected_row,
         selected_rows=selected_rows,
         action_result=action_result,
+        record=record,
     )
     sanitized_params: Dict[str, Any] = {}
     for key, value in params.items():

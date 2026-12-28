@@ -217,6 +217,7 @@ class ShipmentView(MethodView):
     @blp.arguments(InboundShipmentScheduleUpdateSchema)
     @blp.response(200, InboundShipmentEnvelope)
     def patch(self, data, shipment_id):
+        """Change an inbound shipment's status, planned times or receiving slot."""
         shipment = InboundShipments.query.filter_by(id=shipment_id).with_for_update().populate_existing().first()
         if shipment is None:
             abort(404, message="Shipment not found")
@@ -293,6 +294,7 @@ class ShipmentLinesView(MethodView):
     @blp.arguments(ShipmentLineWriteSchema)
     @blp.response(201, wrap_schema_data(InboundShipmentLineSchema))
     def post(self, data, shipment_id):
+        """Add a planned line to an inbound shipment."""
         return _mutate(documents.create_line, shipment_id, data)
 
 
@@ -302,9 +304,11 @@ class ShipmentLineView(MethodView):
     @blp.arguments(ShipmentLineWriteSchema(partial=True))
     @blp.response(200, wrap_schema_data(InboundShipmentLineSchema))
     def patch(self, data, shipment_id, line_id):
+        """Change a planned line on an inbound shipment."""
         return _mutate(documents.update_line, shipment_id, line_id, data)
 
     @require_operational_access("receiver", "supervisor")
     @blp.response(204)
     def delete(self, shipment_id, line_id):
+        """Remove a planned line from an inbound shipment."""
         _mutate(documents.update_line, shipment_id, line_id, delete=True)

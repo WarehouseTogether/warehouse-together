@@ -166,7 +166,7 @@ def test_google_setting_and_structured_edits(monkeypatch, model):
     connection.scalar.return_value = None
     with pytest.raises(ai.ProviderError, match="google_api_key"):
         ai.generate({}, model)
-    with pytest.raises(ValueError, match="Unknown"):
+    with pytest.raises(ValueError, match="not available"):
         ai.generate({}, "unsupported")
     assert post.call_count == 3
 
@@ -239,27 +239,27 @@ def test_full_json_draft_can_patch_nonvisual_settings(monkeypatch):
     model.assert_called_once()
 
 
-def test_flash_interactions_uses_final_output_and_patch_schema(monkeypatch):
+@pytest.mark.parametrize("choice, sent, effort", [("gpt-6-luna", "gpt-6-luna", "low"), ("openai", "from-server", "none")])
+def test_openai_models_use_the_chosen_name_and_strict_schema(monkeypatch, choice, sent, effort):
     database = MagicMock()
     monkeypatch.setattr(ai, "db", database)
+    monkeypatch.setenv("WT_PAGE_AI_MODEL", "from-server")
     database.engine.connect.return_value.__enter__.return_value.scalar.return_value = "test"
-    post = Mock()
+    text = {"type": "output_text", "text": '{"summary":"Done","edits":[]}'}
+    reply = {"status": "completed", "output": [{"type": "reasoning"}, {"type": "message", "content": [text]}]}
+    post = Mock(return_value=Mock(status_code=200, json=lambda: reply))
     monkeypatch.setattr(ai.requests, "post", post)
-    post.return_value.status_code = 200
-    post.return_value.json.return_value = {
-        "status": "completed",
-        "steps": [
-            {"type": "thought"},
-            {"type": "model_output", "content": [{"type": "text", "text": '{"summary":"Done","edits":[]}'}]},
-        ],
-    }
-    result, model = ai.generate({"config": {}}, "gemini-3.8-flash")
-    assert result["summary"] == "Done"
-    assert post.call_args.args[0].endswith("/interactions")
+    result, model = ai.generate({"config": {}}, choice)
     body = post.call_args.kwargs["json"]
-    assert body["store"] is False and "tools" not in body
-    assert body["response_format"]["schema"] == ai.PATCH_SCHEMA
-    assert body["generation_config"]["thinking_level"] == "medium"
+    assert result["summary"] == "Done" and model == body["model"] == sent
+    assert post.call_args.args[0] == "https://api.openai.com/v1/responses"
+    assert body["store"] is False and body["reasoning"] == {"effort": effort}
+    assert body["text"]["format"]["strict"] and body["text"]["format"]["schema"] == ai.PATCH_SCHEMA
+
+
+def test_a_model_that_was_removed_is_refused():
+    with pytest.raises(ValueError, match="not available"):
+        ai.provider_key("gemini-3.8-flash")
 
 
 def test_unavailable_diagnostic_excludes_secrets_and_page_content(monkeypatch, caplog):
@@ -270,9 +270,9 @@ def test_unavailable_diagnostic_excludes_secrets_and_page_content(monkeypatch, c
     monkeypatch.setattr(ai.requests, "post", post)
     post.return_value.status_code = 503
     post.return_value.text = "private-response"
-    with pytest.raises(ai.ProviderError, match=r"gemini-3.8-flash.*HTTP 503") as failure:
-        ai.generate({"prompt": "private-prompt"}, "gemini-3.8-flash")
-    assert "endpoint=interactions" in caplog.text and "failure=503" in caplog.text
+    with pytest.raises(ai.ProviderError, match=r"gpt-6-luna.*HTTP 503") as failure:
+        ai.generate({"prompt": "private-prompt"}, "gpt-6-luna")
+    assert "endpoint=responses" in caplog.text and "failure=503" in caplog.text
     assert "private-" not in caplog.text + str(failure.value)
     post.assert_called_once()
 
@@ -528,23 +528,17 @@ def test_workbench_review_includes_only_bounded_diagnostics(monkeypatch):
     assert "private" not in json.dumps(layout)
 
 
-@pytest.mark.parametrize("model", ["gemini-3.1-flash-lite", "gemini-3.8-flash", "openai"])
+@pytest.mark.parametrize("model", ["gemini-3.1-flash-lite", "gpt-6-luna", "openai"])
 def test_incomplete_turn_retries_with_same_draft_and_lookups(monkeypatch, model):
     database = MagicMock()
     monkeypatch.setattr(ai, "db", database)
     database.engine.connect.return_value.__enter__.return_value.scalar.return_value = "test"
     answer = json.dumps({"summary": "Recovered", "edits": []})
-    if model == "openai":
+    if not model.startswith("gemini"):
         first = {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}}
         second = {
             "status": "completed",
             "output": [{"type": "message", "content": [{"type": "output_text", "text": answer}]}],
-        }
-    elif model == "gemini-3.8-flash":
-        first = {"status": "incomplete"}
-        second = {
-            "status": "completed",
-            "steps": [{"type": "model_output", "content": [{"type": "text", "text": answer}]}],
         }
     else:
         first = {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "partial"}]}}]}
@@ -717,9 +711,9 @@ def test_read_models_finds_table_definitions():
 def test_budget_follows_model_window(monkeypatch):
     lib = ai.assistant_library
     monkeypatch.delenv("WT_PAGE_AI_CONTEXT_TOKENS", raising=False)
-    assert lib.context_chars("gemini-3.8-flash") > 2_000_000
+    assert lib.context_chars("gpt-6-luna") > 2_000_000
     monkeypatch.setenv("WT_PAGE_AI_CONTEXT_TOKENS", "20000")
-    assert lib.context_chars("gemini-3.8-flash") == lib.DEFAULT_BUDGET
+    assert lib.context_chars("gpt-6-luna") == lib.DEFAULT_BUDGET
     seen = []
     monkeypatch.delenv("WT_PAGE_AI_CONTEXT_TOKENS")
     monkeypatch.setattr(ai, "generate", lambda ctx, model: (seen.append(lib.budget()) or ({"summary": "ok", "edits": []}, "m")))
@@ -771,3 +765,46 @@ def test_closed_lookups_keep_returned_edits():
     model = Mock(return_value=({"calls": [{"name": "x", "query": "y"}], "edits": edits, "summary": "s"}, "t"))
     answer, _, _ = ai.assistant_library.run_with_tools({"type": "table"}, {}, None, model)
     assert answer["edits"] == edits and answer["calls"] == [] and model.call_count == 1
+
+
+NOTE = '{"summary":"Looking","edits":[]}'
+FINAL = '{"summary":"Final","edits":[]}'
+LOOKUP = '{"summary":"Look","edits":[],"calls":[{"name":"x","query":"y"}]}'
+
+
+def _openai_reply(*messages):
+    return {"status": "completed", "output": [
+        {"type": "message", "phase": phase, "content": [{"type": "output_text", "text": text}]} for phase, text in messages
+    ]}
+
+
+@pytest.mark.parametrize("messages, expected", [
+    ([("commentary", "I will check the orders."), ("final_answer", FINAL)], "Final"),
+    ([("commentary", NOTE), ("final_answer", FINAL)], "Final"),
+    ([(None, "I will check the orders."), (None, FINAL)], "Final"),
+    ([("final_answer", FINAL + "\n" + NOTE)], "Final"),
+    ([("final_answer", FINAL + "\n\n{")], "Final"),
+    ([("final_answer", '{"summary":"Two\nlines","edits":[]}')], "Two\nlines"),
+    # An answer written alongside a lookup has not seen its result.
+    ([("commentary", LOOKUP), ("final_answer", FINAL)], "Look"),
+    ([("final_answer", LOOKUP + FINAL)], "Look"),
+])
+def test_an_openai_reply_in_several_parts_is_understood(monkeypatch, messages, expected):
+    database = MagicMock()
+    monkeypatch.setattr(ai, "db", database)
+    database.engine.connect.return_value.__enter__.return_value.scalar.return_value = "test"
+    post = Mock(return_value=Mock(status_code=200, json=lambda: _openai_reply(*messages)))
+    monkeypatch.setattr(ai.requests, "post", post)
+    assert ai.generate({"config": {}}, "gpt-6-luna")[0]["summary"] == expected
+    post.assert_called_once()
+
+
+def test_an_unusable_reply_logs_its_shape_and_not_its_words(monkeypatch, caplog):
+    database = MagicMock()
+    monkeypatch.setattr(ai, "db", database)
+    database.engine.connect.return_value.__enter__.return_value.scalar.return_value = "test"
+    reply = _openai_reply(("private-phase", "private-words {"), ("final_answer", '{"private-key": 1}'))
+    monkeypatch.setattr(ai.requests, "post", Mock(return_value=Mock(status_code=200, json=lambda: reply)))
+    with pytest.raises(ai.ProviderError, match="INVALID_JSON"):
+        ai.generate({"config": {}}, "gpt-6-luna")
+    assert "final_answer:18:1,none:15:1" in caplog.text and "private-" not in caplog.text

@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from Web.api.sql_rule_common import normalize_rule_sql
 
 from Web.database import db
+from Web.page_system import assistant_sql
 from Web.models import LookupSources, Pages, PageVersions
 
 
@@ -32,25 +33,37 @@ OUTPUT_RESERVE_TOKENS = 16384
 MODEL_CONTEXT_TOKENS = {
     "gemini-3.1-flash-lite": 1_048_576,
     "gemini-3.5-flash-lite": 1_048_576,
-    "gemini-3.8-flash": 1_048_576,
+    "gpt-6-luna": 922_000,
     "gpt-5.4-mini": 400_000,
     "gpt-5.4": 400_000,
 }
 FALLBACK_CONTEXT_TOKENS = 128_000
+# Lookups kept when the page itself fills the working budget, so the model does not repeat them.
+HISTORY_FLOOR = 24000
 _BUDGET = contextvars.ContextVar("page_assistant_budget", default=DEFAULT_BUDGET)
+_WINDOW = contextvars.ContextVar("page_assistant_window", default=None)
 
 
 def budget():
-    """Character budget for one model request in the current designer call."""
+    """Characters to aim for in one model request. Falls as the run's token limit is spent."""
     return _BUDGET.get()
+
+
+def window():
+    """Most characters the selected model can accept in one request."""
+    return _WINDOW.get() or budget()
+
+
+def openai_model(model_choice):
+    """The model name to send to OpenAI. "openai" means the one set on the server."""
+    return model_choice if model_choice != "openai" else os.getenv("WT_PAGE_AI_MODEL") or "gpt-5.4-mini"
 
 
 def model_context_tokens(model_choice):
     override = os.getenv("WT_PAGE_AI_CONTEXT_TOKENS", "")
     if override.isdigit():
         return int(override)
-    model = model_choice if str(model_choice).startswith("gemini") else os.getenv("WT_PAGE_AI_MODEL") or "gpt-5.4-mini"
-    return MODEL_CONTEXT_TOKENS.get(model, FALLBACK_CONTEXT_TOKENS)
+    return MODEL_CONTEXT_TOKENS.get(openai_model(model_choice), FALLBACK_CONTEXT_TOKENS)
 
 
 def context_chars(model_choice):
@@ -59,11 +72,13 @@ def context_chars(model_choice):
 
 
 @contextmanager
-def use_budget(chars):
+def use_budget(chars, window_chars=None):
     token = _BUDGET.set(int(chars))
+    window_token = _WINDOW.set(int(window_chars or chars))
     try:
         yield
     finally:
+        _WINDOW.reset(window_token)
         _BUDGET.reset(token)
 
 
@@ -294,6 +309,8 @@ def renderer_lines(kind):
         "process_flow": ["ProcessFlowViewer.tsx"],
         "packing_bench": ["PackingBench.tsx"],
         "inbound_schedule": ["InboundSchedulePage.tsx"],
+        "agent": ["AgentPage.tsx"],
+        "record": ["RecordPage.tsx"],
         "timeline": ["TimelinePage.tsx"],
         "matrix": ["MatrixPage.tsx"],
         "workbench": ["WorkbenchPage.tsx", "workbenchConfig.ts"],
@@ -472,80 +489,80 @@ def param_values(config, page_params):
     return values
 
 
-def _run_preview(sql, values, limit):
-    stmt = text(f"SELECT * FROM (\n{preview_safe_sql(normalize_rule_sql(sql))}\n) AS designer_check LIMIT {int(limit)}")
-    required = set(stmt.compile().params)
+def _run_preview(sql, values):
+    """Return columns, the first row and the parameters used. The row is None when nothing matched.
+
+    Queries on private tables are described without reading a row, reported by the last value.
+    """
+    checked = preview_safe_sql(normalize_rule_sql(sql))
+    query = f"SELECT * FROM (\n{checked}\n) AS designer_check LIMIT "
+    required = set(text(query + "1").compile().params)
+    bound = {name: values.get(name) for name in required}
     with db.engine.connect() as conn, conn.begin() as tx:
         conn.exec_driver_sql("SET TRANSACTION READ ONLY")
         conn.exec_driver_sql("SET LOCAL statement_timeout = '2500ms'")
-        result = conn.execute(stmt, {name: values.get(name) for name in required})
+        private = assistant_sql.reads_private_data(conn, query + "1", bound)
+        result = conn.execute(text(query + ("0" if private else "1")), bound)
         columns = list(result.keys())
-        rows = [dict(row) for row in result.mappings()] if limit else []
+        row = None if private else next((dict(row) for row in result.mappings()), None)
         result.close()
         tx.rollback()
-    return columns, rows, required
-
-
-def _sql_error(exc):
-    orig = getattr(exc, "orig", None)
-    code = getattr(orig, "pgcode", None)
-    diag = getattr(orig, "diag", None)
-    message = getattr(diag, "message_primary", None) or "Query could not be checked."
-    return {"error": message[:300], "sqlstate": code}
+    return columns, row, required, private
 
 
 def check_select(query, parameters, values=None):
-    """Ask PostgreSQL to run a SELECT against one real row using the page's parameters."""
+    """Ask PostgreSQL to run a SELECT against one real row. Never returns anything from that row."""
     try:
         sql = normalize_rule_sql(query)
         required = set(text(f"SELECT * FROM ({sql}) AS q").compile().params)
         missing = required - set(parameters)
         if missing:
             return {"error": "Undeclared parameters", "missing": sorted(missing)}
-        columns, rows, required = _run_preview(sql, values or {}, 1)
-        return {"columns": columns, "parameters": sorted(required), "rowFound": bool(rows)}
+        columns, row, required, private = _run_preview(sql, values or {})
+        found = {"rowFound": row is not None}
+        if private:
+            found = {"note": "Columns are valid. Rows were not read because the query uses private tables."}
+        return {"columns": columns, "parameters": sorted(required), **found}
     except ValueError as exc:
         return {"error": str(exc)[:240]}
     except SQLAlchemyError as exc:
-        return _sql_error(exc)
-
-
-def _short(value):
-    text_value = value if isinstance(value, (int, float, bool)) or value is None else str(value)
-    return text_value[:200] if isinstance(text_value, str) else text_value
+        return assistant_sql.describe_error(exc)
 
 
 def preview_form(config, values):
-    """Load the form as the page would and report fields that stay empty."""
+    """Load the form as the page would and report which fields stay empty, never what they hold."""
     fields = [f for f in _items(config).get("form_structure") or [] if isinstance(f, dict)]
     expected = {f["name"]: f["autoPopulateColumn"] for f in fields if f.get("name") and f.get("autoPopulateColumn")}
     sql = config.get("load_sql")
     if not sql:
         return {"issues": [f"{name}: autoPopulateColumn '{col}' but there is no load_sql" for name, col in expected.items()]}
     try:
-        columns, rows, _ = _run_preview(sql, values, 1)
+        columns, row, _, private = _run_preview(sql, values)
     except ValueError as exc:
         return {"error": str(exc)[:240], "issues": ["load_sql: " + str(exc)[:240]]}
     except SQLAlchemyError as exc:
-        error = _sql_error(exc)
+        error = assistant_sql.describe_error(exc)
         return {**error, "issues": ["load_sql failed: " + error["error"]]}
-    row = rows[0] if rows else None
     issues = []
+    states = {}
     lowered = {c.lower(): c for c in columns}
     for name, column in expected.items():
+        states[name] = "not checked" if private else "filled" if row and row.get(column) is not None else "empty"
         if column not in columns:
             hint = ""
             if column.lower() in lowered:
                 hint = f' (PostgreSQL lower-cases unquoted aliases: alias it as "{column}")'
             issues.append(f"{name}: autoPopulateColumn '{column}' is not a load_sql column{hint}")
+        elif private:
+            continue
         elif row is None:
-            issues.append(f"{name}: load_sql returned no row for parameters {json.dumps(values, default=str)[:200]}")
+            issues.append(f"{name}: load_sql returned no row for the current parameters ({', '.join(values) or 'none'})")
         elif row[column] is None:
             issues.append(f"{name}: load_sql column '{column}' is null")
     return {
-        "parameters": {k: _short(v) for k, v in values.items()},
+        "parameters": {k: "supplied" if v not in (None, "") else "empty" for k, v in values.items()},
         "columns": columns,
-        "fields": {name: _short(row.get(col)) if row else None for name, col in expected.items()},
+        "fields": states,
         "issues": issues,
     }
 
@@ -690,7 +707,7 @@ def available_tools(context, body, pages):
                         return "Pass a JSON object of parameter values, or 'current'."
                 return preview_form(config, param_values(config, {**page_params, **_items(overrides)}))
 
-            tools["preview_page"]=("'current' or a JSON object of parameter values. Loads the current form config as the page would and reports each field's loaded value and fields that stay empty.",preview_page)
+            tools["preview_page"]=("'current' or a JSON object of parameter values. Loads the current form config as the page would and reports whether each field is filled or empty. Values are never shown.",preview_page)
     if pages is not None:
 
         def search_pages(query):
@@ -798,7 +815,9 @@ def _digest(entry):
 def compact_history(context, history, *, review=False):
     # Compact once lookups approach the model's window, in batches to avoid thrashing near the limit.
     limit = budget()
-    available = max(0, min(limit * 5 // 8, limit - 3000 - _size(context)))
+    used = _size(context) + 3000
+    room = min(max(limit - used, HISTORY_FLOOR), window() - used)
+    available = max(0, min(limit * 5 // 8, room))
     if not history or (not review and _size(history) <= available):
         return history
     target = min(available, 6000) if review else max(available * 2 // 3, min(available, 8600))
@@ -820,7 +839,7 @@ def run_with_tools(context, body, pages, generate):
     model = body.get("model", "openai")
     # The browser requests one provider turn at a time so Stop prevents further calls.
     history = body.get("lookupResults", [])
-    if not isinstance(history, list) or _size(history) > budget() or not all(isinstance(x, dict) for x in history):
+    if not isinstance(history, list) or _size(history) > window() or not all(isinstance(x, dict) for x in history):
         raise ValueError("Invalid designer lookup history.")
     history = compact_history(context, history, review=body.get("compactLookups") is True)
     seen = {(str(x.get("name")), str(x.get("query")).casefold()) for x in history if not x.get("compacted")}
@@ -830,7 +849,7 @@ def run_with_tools(context, body, pages, generate):
         request = dict(context)
         if history:
             request["toolResults"] = history
-        if tools and not body.get("finishLookups") and _size(request) < budget() - 1000:
+        if tools and not body.get("finishLookups") and _size(request) < window() - 1000:
             request["tools"] = {name: description for name, (description, _) in tools.items()}
         else:
             request.pop("tools", None)

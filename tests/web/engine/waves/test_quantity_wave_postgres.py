@@ -80,6 +80,32 @@ def test_single_sql_selects_separate_quantities_and_rejects_duplicates(waves):
         select_wave_lines(sql="SELECT 'OL' AS orderline_id, 0 AS quantity UNION ALL SELECT 'OL',0")
 
 
+def test_a_long_selection_reads_balances_in_batches(waves, monkeypatch):
+    """One read with thousands of line ids took up to 24 seconds on a database with a million orders."""
+    from Web.engine.waves import selection
+    from Web.models import Orderlines
+
+    session, a, _ = waves
+    session.add_all(
+        Orderlines(
+            id=f'OL{n}', order_id='ORDER', product_id='SKU', owner_id='OWNER', ordered_quantity=n, fulfilment_quantity=n
+        )
+        for n in range(1, 5)
+    )
+    assign(session, a, 4)
+    reads, build = [], selection.candidate_query
+    monkeypatch.setattr(selection, 'BALANCE_BATCH', 2)
+    monkeypatch.setattr(
+        selection, 'candidate_query', lambda **scope: reads.append(scope.get('orderline_ids')) or build(**scope)
+    )
+
+    lines = selection.select_wave_lines(order_ids=['ORDER'])
+
+    assert {line['orderline_id']: line['quantity'] for line in lines} == {'OL': 6, 'OL1': 1, 'OL2': 2, 'OL3': 3, 'OL4': 4}
+    # The first read offers every line to the profile. The rest read the chosen lines, two at a time.
+    assert reads == [None, ['OL', 'OL1'], ['OL2', 'OL3'], ['OL4']]
+
+
 @pytest.mark.parametrize('picked', [True, False])
 def test_unwaved_pick_work_is_not_offered_for_waving(waves, picked):
     from Web.models import Allocations, Inventory, TaskDetail, TaskHeader, WaveOrderlines

@@ -116,6 +116,8 @@ class PageOperationsTest(unittest.TestCase):
             {"inventory_id": "41", "quantity": 2, "quantity_to_move": 2},
             page_name="complete_putaway",
             button_id="confirm",
+            request_key=None,
+            payload={"payload": {"form_data": {"quantity": 2}}, "params": {"inventory_id": "41"}},
         )
 
     def test_loose_operation_reuses_exact_service_with_page_audit_source(self):

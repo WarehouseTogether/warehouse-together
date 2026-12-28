@@ -49,7 +49,7 @@ A dry run finds conflicts before anything is stopped or changed. To resolve them
   ```
 
   This keeps your version of everything on the list. Later upgrades keep it too, and stop again only if the supplied version changes again. You do not get the fixes in the supplied version unless you copy them, so test those pages afterwards.
-- **Take ours.** Make your copy the same as the new version. For a page, paste the new version's **JSON** into the page editor and publish it. Then run the normal upgrade.
+- **Take ours.** Make your copy the same as the new version. For a page, open **Version Control** in the page editor and choose **Set Live** on the last supplied version, or paste the new version's **JSON** into the page editor and publish it. Then run the normal upgrade. If the new version has another page type, use **Set Live**: the page cannot show the new JSON until the upgrade changes its type.
 
 Do not force a sync, because that overwrites all your changed pages.
 

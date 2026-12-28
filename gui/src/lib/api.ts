@@ -1,5 +1,6 @@
 import { http, HttpError, fetchCsrfToken } from './http'
 import { saveFile } from './download'
+import { newRequestId } from './requestId'
 
 export type CurrentUser = {
   id: number | null
@@ -190,6 +191,14 @@ export async function saveMatrixCells(
 
 export async function getTimelineData(pageName: string, params: URLSearchParams): Promise<TimelineData> {
   return http.get<TimelineData>(`/gui/page/${encodeURIComponent(pageName)}/timeline?${params.toString()}`)
+}
+
+/** The row a record page shows, or null when there is no such record. */
+export async function getRecordData(
+  pageName: string,
+  params: URLSearchParams
+): Promise<{ record: Record<string, any> | null }> {
+  return http.get(`/gui/page/${encodeURIComponent(pageName)}/record?${params.toString()}`)
 }
 
 export async function getPageConfig(pageName: string, params?: URLSearchParams): Promise<PageConfig> {
@@ -595,6 +604,10 @@ export type PageButtonActionPayload = {
   form_data?: Record<string, any>
   selected_row?: Record<string, any>
   selected_rows?: Array<Record<string, any>>
+  /** Act on every row matching this search and these filters. `count` is the number the user was shown. */
+  select_all?: { search: string; filters: string; count: number }
+  /** The record page this page is a section of. The server loads the record itself. */
+  record?: { page: string; params: Record<string, string> }
 }
 
 export type PageButtonNavigateResponse = {
@@ -623,6 +636,19 @@ export type PageButtonActionResponse = {
 
 export type FormSubmitResponse = PageButtonActionResponse
 
+// An action whose answer never arrived may still have been carried out. Trying the same thing again
+// sends the same key, so an operation that records its requests answers instead of repeating the work.
+const RETRY_WINDOW_MS = 10 * 60 * 1000
+const unansweredActions = new Map<string, { key: string; sentAt: number }>()
+
+function actionRequestKey(request: string): string {
+  const now = Date.now()
+  unansweredActions.forEach((entry, name) => now - entry.sentAt > RETRY_WINDOW_MS && unansweredActions.delete(name))
+  const key = unansweredActions.get(request)?.key || newRequestId()
+  unansweredActions.set(request, { key, sentAt: now })
+  return key
+}
+
 export async function executePageButtonAction(
   pageName: string,
   buttonId: string,
@@ -631,16 +657,18 @@ export async function executePageButtonAction(
 ): Promise<PageButtonActionResponse> {
   const actionParams = new URLSearchParams(params)
   actionParams.set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const qs = `?${actionParams.toString()}`
+  const url = `/gui/page/${encodeURIComponent(pageName)}/actions/${encodeURIComponent(buttonId)}/execute?${actionParams.toString()}`
+  const request = `${url} ${JSON.stringify(payload)}`
+  const headers = { 'Idempotency-Key': actionRequestKey(request) }
   try {
-    const response = await http.post<PageButtonActionResponse>(
-      `/gui/page/${encodeURIComponent(pageName)}/actions/${encodeURIComponent(buttonId)}/execute${qs}`,
-      payload
-    )
+    const response = await http.post<PageButtonActionResponse>(url, payload, { headers })
+    unansweredActions.delete(request)
     // An operation can answer with a file, such as a blank template.
     if (response?.result?.download?.content) saveFile(response.result.download)
     return response
   } catch (e: any) {
+    // A refusal is an answer. A gateway error or a lost connection is not.
+    if (e instanceof HttpError && e.status < 500) unansweredActions.delete(request)
     if (e instanceof HttpError && e.status === 400) {
       const data = e.data || {}
       const errors =

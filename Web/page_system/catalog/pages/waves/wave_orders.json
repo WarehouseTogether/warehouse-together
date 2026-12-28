@@ -14,23 +14,99 @@
               }
             }
           },
-          "sort_order": 1,
+          "sort_order": 2,
           "title": "See Line Level Status"
         },
-        "btn_1759676355874": {
+        "add_orders": {
+          "title": "Add Orders",
           "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "disabled_when": {
+            "source": "record",
+            "field": "add_blocked",
+            "op": "not_empty"
+          },
+          "disabled_reason": "{record.add_blocked}",
           "link": {
-            "link_page": "wave_order_selection",
+            "link_page": "wave_available_orders",
             "open_mode": "modal",
             "parameters": {
               "wave_id": {
-                "type": "table_column",
+                "type": "url_param",
                 "value": "wave_id"
               }
             }
+          }
+        },
+        "remove_orders": {
+          "title": "Remove, Keep Stock Reserved",
+          "display_mode": "ALWAYS",
+          "sort_order": 3,
+          "disabled_when": {
+            "source": "record",
+            "field": "remove_blocked",
+            "op": "not_empty"
           },
-          "sort_order": 2,
-          "title": "Add Orders To Wave"
+          "disabled_reason": "{record.remove_blocked}",
+          "action": {
+            "type": "operation",
+            "operation": "waves.remove_orders",
+            "selection": "multiple",
+            "input": {
+              "wave_id": {
+                "type": "url_param",
+                "value": "wave_id"
+              },
+              "order_ids": {
+                "type": "selected_rows",
+                "value": "order_id"
+              },
+              "deallocate": {
+                "type": "literal",
+                "value": false
+              }
+            },
+            "confirm": "Remove the selected orders? Their stock stays reserved.",
+            "on_success": {
+              "message": "{result.summary}",
+              "refresh": "page"
+            }
+          }
+        },
+        "remove_and_release": {
+          "title": "Remove And Release Stock",
+          "display_mode": "ALWAYS",
+          "sort_order": 4,
+          "disabled_when": {
+            "source": "record",
+            "field": "remove_blocked",
+            "op": "not_empty"
+          },
+          "disabled_reason": "{record.remove_blocked}",
+          "action": {
+            "type": "operation",
+            "operation": "waves.remove_orders",
+            "selection": "multiple",
+            "input": {
+              "wave_id": {
+                "type": "url_param",
+                "value": "wave_id"
+              },
+              "order_ids": {
+                "type": "selected_rows",
+                "value": "order_id"
+              },
+              "deallocate": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            "confirm": "Remove the selected orders and release their reserved stock?",
+            "on_success": {
+              "message": "{result.summary}",
+              "refresh": "page"
+            }
+          }
         }
       },
       "columns": {
@@ -86,14 +162,14 @@
         "wave_id": {
           "link": "",
           "sort_order": 8,
-          "title": "wave_id",
+          "title": "Wave ID",
           "type": "int8",
           "visible": false
         },
         "wave_name": {
           "link": "",
           "sort_order": 1,
-          "title": "wave_name",
+          "title": "Wave",
           "type": "text",
           "visible": false
         },
@@ -112,7 +188,8 @@
           "link": ""
         }
       },
-      "sql": "WITH ot AS (\n    SELECT d.wave_id, ol.order_id, SUM(d.supply_quantity) AS total_quantity,\n        SUM(d.allocated_quantity) AS allocated_quantity, SUM(d.shipped_quantity) AS shipped_quantity,\n        SUM(d.unallocated_quantity) AS remaining_quantity, SUM(d.remaining_quantity) AS unshipped_quantity\n    FROM wms.wave_assignment_demand d JOIN orderlines ol ON ol.id = d.orderline_id\n    GROUP BY d.wave_id, ol.order_id\n)\nSELECT ot.order_id, o.customer, o.status AS order_status, ot.wave_id, w.name AS wave_name,\n    ot.total_quantity, ot.allocated_quantity, ot.shipped_quantity, ot.remaining_quantity,\n    CASE WHEN ot.total_quantity = 0 THEN 100.0 ELSE\n        ROUND(100.0 * (ot.total_quantity - ot.remaining_quantity) / ot.total_quantity, 2) END AS allocated_percent,\n    CASE WHEN ot.remaining_quantity < 0 THEN 'Quantity conflict'\n         WHEN ot.total_quantity = 0 THEN 'Finished without shipment'\n         WHEN ot.unshipped_quantity = 0 THEN 'Shipped'\n         WHEN ot.remaining_quantity = 0 THEN 'Fully allocated'\n         WHEN ot.allocated_quantity = 0 THEN 'Unallocated' ELSE 'Partially allocated' END AS allocation_status\nFROM ot JOIN waves w ON w.id = ot.wave_id JOIN orders o ON o.id = ot.order_id\nWHERE (NULLIF(BTRIM(:wave_id), '') IS NULL OR ot.wave_id = CAST(NULLIF(BTRIM(:wave_id), '') AS BIGINT))\nORDER BY w.name, ot.order_id"
+      "sql": "WITH ot AS (\n    SELECT d.wave_id, ol.order_id, SUM(d.supply_quantity) AS total_quantity,\n        SUM(d.allocated_quantity) AS allocated_quantity, SUM(d.shipped_quantity) AS shipped_quantity,\n        SUM(d.unallocated_quantity) AS remaining_quantity, SUM(d.remaining_quantity) AS unshipped_quantity\n    FROM wms.wave_assignment_demand d JOIN orderlines ol ON ol.id = d.orderline_id\n    GROUP BY d.wave_id, ol.order_id\n)\nSELECT ot.order_id, o.customer, o.status AS order_status, ot.wave_id, w.name AS wave_name,\n    ot.total_quantity, ot.allocated_quantity, ot.shipped_quantity, ot.remaining_quantity,\n    CASE WHEN ot.total_quantity = 0 THEN 100.0 ELSE\n        ROUND(100.0 * (ot.total_quantity - ot.remaining_quantity) / ot.total_quantity, 2) END AS allocated_percent,\n    CASE WHEN ot.remaining_quantity < 0 THEN 'Quantity conflict'\n         WHEN ot.total_quantity = 0 THEN 'Finished without shipment'\n         WHEN ot.unshipped_quantity = 0 THEN 'Shipped'\n         WHEN ot.remaining_quantity = 0 THEN 'Fully allocated'\n         WHEN ot.allocated_quantity = 0 THEN 'Unallocated' ELSE 'Partially allocated' END AS allocation_status\nFROM ot JOIN waves w ON w.id = ot.wave_id JOIN orders o ON o.id = ot.order_id\nWHERE (NULLIF(BTRIM(:wave_id), '') IS NULL OR ot.wave_id = CAST(NULLIF(BTRIM(:wave_id), '') AS BIGINT))\n  -- An order taken off a wave keeps an assignment of 0, shown only once the wave is over.\n  AND (ot.total_quantity > 0 OR w.cancelled_at IS NOT NULL OR w.closed_at IS NOT NULL)\nORDER BY w.name, ot.order_id",
+      "select_all": true
     }
   },
   "header": {

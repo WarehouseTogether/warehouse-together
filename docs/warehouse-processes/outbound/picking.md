@@ -96,7 +96,7 @@ As installed, the missing quantity goes back to be allocated for the same wave. 
 3. Uses **Retry Allocation** if the line has not found stock by itself.
 4. Opens **Manage Wave** and selects **Request Clustering** once every order is allocated. The new pick task is released straight away.
 
-If no stock is coming, use [**Defer Unpicked Balance**](split-orders-across-waves.md#split-after-release).
+If no stock is coming, use [**Defer Balance**](split-orders-across-waves.md#split-after-release).
 
 A site can choose other rules:
 

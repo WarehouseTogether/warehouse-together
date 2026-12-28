@@ -48,6 +48,7 @@ jobs:
       PAGE_POSTGRES_TESTS: "1"
       WT_INSPECTION_ENGINE_TEST_DATABASE_URL: postgresql+psycopg2://receipt_test:receipt_test@127.0.0.1:5432/inspection_engine_test
       WT_INSPECTION_TEST_DATABASE_URL: postgresql+psycopg2://receipt_test:receipt_test@127.0.0.1:5432/inspection_model_test
+      WT_ASSISTANT_TEST_DATABASE_URL: postgresql+psycopg2://receipt_test:receipt_test@127.0.0.1:5432/assistant_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,14 +62,14 @@ jobs:
           cache-dependency-path: gui/package-lock.json
       - run: python -m pip install --require-hashes -r requirements.lock
       - run: python -m pip install -r requirements-dev.txt
-      - name: Create isolated inspection and planning databases
+      - name: Create isolated test databases
         run: |
           python - <<'PY'
           import os
           import sqlalchemy as sa
           engine = sa.create_engine(os.environ['WT_RECEIPT_TEST_DATABASE_URL'], isolation_level='AUTOCOMMIT')
           with engine.connect() as connection:
-              for name in ('inspection_engine_test', 'inspection_model_test', 'planning_test'):
+              for name in ('inspection_engine_test', 'inspection_model_test', 'planning_test', 'assistant_test'):
                   connection.exec_driver_sql('CREATE DATABASE ' + name)
           engine.dispose()
           PY
@@ -99,6 +100,7 @@ jobs:
               "test_postgres_signals", "test_progress_postgres", "test_replenishment_reports_postgres",
               "tests.web.engine.inspection.test_service", "test_inspection_data_model",
               "tests.web.engine.waves.test_automation_postgres",
+              "test_assistant_safety_postgres",
           )
           cases = ET.parse('/tmp/pytest-results.xml').findall('.//testcase')
           for module in required:

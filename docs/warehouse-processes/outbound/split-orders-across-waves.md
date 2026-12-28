@@ -27,21 +27,21 @@ Deferring and finishing change the wave, not the customer order. The deferred qu
 | Method | When | What it does |
 | --- | --- | --- |
 | A **Selection SQL** quantity on the wave profile | When adding orders | Takes only the quantity your rule returns. |
-| **Defer Unallocated Balance** | Before release | Keeps the quantity that has stock. Hands back the rest. |
-| **Defer Unpicked Balance** | After release | Keeps the quantity that has been picked. Hands back the rest. |
+| **Defer Balance** | Before release | Keeps the quantity that has stock. Hands back the rest. |
+| **Defer Balance** | After release | Keeps the quantity that has been picked. Hands back the rest. |
 | **Finish Wave** | When all picked stock has shipped | Hands back everything left and closes the wave. |
 
-All the buttons are in **Pick → Waves → Waves → Manage Wave**.
+The buttons are in **Manage Wave**. Open it by selecting the wave's name in **Pick → Waves → Waves**.
 
 ## Split when stock is short
 
-1. Open **Manage Wave** and check **Units Alloc %** for each order.
+1. Open **Manage Wave** and check **Covered %** for each order on the **Orders** tab.
 2. Use **Pick → Orders → Problem Orders** to see which lines are short and why.
 3. If the stock will arrive in time, select **Retry Allocation** on that page and wait.
-4. If it will not, select **Defer Unallocated Balance** in **Manage Wave**.
+4. If it will not, select **Defer Balance** in **Manage Wave**.
 5. Read the confirmation. It lists each order line and the quantity to be deferred. Confirm it.
 6. Check that the wave is now `ALLOCATED`, then request clustering and release as usual. A wave with [automatic steps](waves-and-allocation.md#automatic-steps) carries on by itself.
-7. When stock arrives, create another wave and add the same order. **Selected units** shows only the balance.
+7. When stock arrives, create another wave and add the same order. **Units To Wave** shows only the balance.
 
 ## Split after release
 
@@ -49,13 +49,13 @@ Pickers may find less than the system expected, or time may run out.
 
 1. Check **Move Tasks → Open Work** to see who is still picking.
 2. Let them finish, or return their work to the queue.
-3. In **Manage Wave**, select **Defer Unpicked Balance**, check the list and confirm.
+3. In **Manage Wave**, select **Defer Balance**, check the list and confirm.
 4. Pack and ship what was picked.
 5. Add the order to another wave for the balance.
 
 Deferring after release cancels tasks that nobody has started and frees their stock. Picked stock is kept. It is not sent back to a location.
 
-To keep trying in the same wave, use **Retry Allocation**. When every order in the wave is fully allocated, **Request Clustering** creates the extra tasks. They are released straight away because the wave is already released.
+To keep trying in the same wave, select **Queue Allocation**. When every order in the wave is fully allocated, **Request Clustering** creates the extra tasks. They are released straight away because the wave is already released.
 
 ## Finish a wave
 
@@ -70,7 +70,7 @@ These figures are examples. An order line needs 10 units and only 4 are in stock
 | Step | Wave A | Wave B | Left for another wave | Shipped |
 | --- | --- | --- | --- | --- |
 | Add the order to wave A | 10 assigned, 4 allocated | | 0 | 0 |
-| Select **Defer Unallocated Balance** | 4 assigned, 4 allocated | | 6 | 0 |
+| Select **Defer Balance** | 4 assigned, 4 allocated | | 6 | 0 |
 | Release, pick, pack and ship wave A | 4 shipped | | 6 | 4 |
 | Six units arrive. Add the order to wave B | 4 shipped | 6 assigned, 6 allocated | 0 | 4 |
 | Release, pick, pack and ship wave B | 4 shipped | 6 shipped | 0 | 10 |
@@ -95,8 +95,8 @@ An administrator maintains this rule in [Wave Profiles](waves-and-allocation.md#
 
 ## Check the result
 
-- **Manage Wave** shows target, assigned and shipped units for each order.
-- **View Orders** on the **Waves** page shows covered and unallocated quantities. **See Line Level Status** shows each line.
+- The **Orders** tab of **Manage Wave** shows covered and unallocated quantities. Select an order and **See Line Level Status** to see each line.
+- The **Lines** tab shows what this wave supplies of each line.
 - **Pick → Allocation → Unallocated Orders** lists the balance that still needs stock, whether or not it is in a wave.
 - The order lines page shows that **To Fulfil** did not change.
 
@@ -108,7 +108,7 @@ An administrator maintains this rule in [Wave Profiles](waves-and-allocation.md#
 | "Assignment changed; refresh and retry" | Someone changed the wave while you were looking at it. Reload and check the new figures. |
 | "Picking changed the available quantity; refresh and retry" | More was picked since you opened the list. Reload and try again. |
 | "Picked stock or open shipments still need shipping before this wave can finish" | Pack and ship the picked stock, then finish the wave. |
-| "Cannot remove assignments with picking or shipment history; defer their unpicked balance instead" | Use **Defer Unpicked Balance**. |
+| "Cannot remove assignments with picking or shipment history; defer their unpicked balance instead" | Use **Defer Balance**. |
 | The order is not offered to the new wave | Check that it is not on hold, has a balance left, and has no unwaved pick work. Check the profile's rule too. |
 
 ## Limits

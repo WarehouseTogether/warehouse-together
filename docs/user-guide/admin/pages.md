@@ -58,9 +58,11 @@ A new or duplicated page has no groups, so only administrators can open it until
 | **Table** | A list from a database query, with filters and buttons. |
 | **Form** | Entering or changing one record. |
 | **Workbench (Form + Table)** | A form with a related list below or beside it. |
+| **Record (Details + Tabs)** | One thing, such as a wave, with its facts, progress, buttons and lists on one page. |
 | **Dashboard** and **Widget** | Several panels on one screen, and the panels themselves. |
 | **Report** | A printable document. |
 | **Label** | A label for a label printer. See [labels and printers](labels-and-printers.md). |
+| **AI Agent** | A chat that finds things in your other pages and prepares changes for approval. See [AI agents](../../components/ai-agent/agents.md). |
 
 The list also offers special screens for one job each, such as **Pack Bench**, **Inbound Schedule**, **Timeline**, **Matrix**, **Inspection** and **Warehouse 3D**. The quickest way to start one of those is to duplicate the supplied page.
 

@@ -525,12 +525,18 @@ class WaveOrdersView(MethodView):
     @blp.arguments(WaveMembershipSchema)
     @blp.response(200)
     def post(self, data, wave_id):
+        """Add up to 500 orders to a wave that has not been clustered or released.
+
+        Only lines the wave's profile selects, with quantity not already in another wave, are added; added_order_ids lists the
+        orders that were. Cancelled and held orders are refused. Allocation is queued too when the wave allocates automatically.
+        """
         return _command_response(change_membership, wave_id, data['order_ids'])
 
     @require_wave_operation
     @blp.arguments(WaveMembershipSchema)
     @blp.response(200)
     def delete(self, data, wave_id):
+        """Take orders out of a wave before clustering. deallocate also releases their reserved stock."""
         return _command_response(
             change_membership, wave_id, data['order_ids'], remove=True, deallocate=data['deallocate']
         )
@@ -542,6 +548,7 @@ class WaveReleaseView(MethodView):
     @blp.arguments(WaveCommandSchema)
     @blp.response(200)
     def post(self, data, wave_id):
+        """Release a wave's pick tasks to the floor, once it has been clustered."""
         _check_wave_operation()
         return _command_response(change_status, wave_id, 'RELEASED', **data)
 
@@ -552,6 +559,7 @@ class WaveCancelView(MethodView):
     @blp.arguments(WaveCommandSchema)
     @blp.response(200)
     def post(self, data, wave_id):
+        """Cancel a wave. Its orders can be waved again. Cancel any picking tasks first."""
         _check_wave_operation()
         return _command_response(change_status, wave_id, 'CANCELLED', **data)
 
@@ -562,6 +570,10 @@ class WaveAllocateView(MethodView):
     @blp.arguments(WaveQueueSchema)
     @blp.response(200)
     def post(self, data, wave_id):
+        """Queue a wave's orders for allocation, which reserves stock in the background.
+
+        retry_failed also tries again the lines that were short.
+        """
         _check_wave_operation()
         return _command_response(queue_wave, wave_id, **data)
 
@@ -612,5 +624,10 @@ class WaveStatusUpdateView(MethodView):
     @blp.arguments(WaveStatusUpdateSchema)
     @blp.response(200)
     def patch(self, data, wave_id):
+        """Move a wave on: CLUSTERING asks for pick tasks to be made once every line is allocated, RELEASED releases them.
+
+        READY clears a clustering request, DEFER_REMAINDER takes out what could not be allocated, FINISH closes the wave and
+        CANCELLED cancels it. preview shows what deferring or finishing would do.
+        """
         _check_wave_operation(clustering=str(data['status']).strip().upper() == 'CLUSTERING')
         return _command_response(change_status, wave_id, **data)

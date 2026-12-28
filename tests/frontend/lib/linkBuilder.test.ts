@@ -53,6 +53,14 @@ describe('configured page links preserve their destination and record identity',
     expect(result.params.get('show_views')).toBe('false')
   })
 
+  it('takes values from the record a list is shown in', () => {
+    const link = { link_page: 'add_orders', parameters: {
+      wave_id: { type: 'record_field', value: 'id' }, line: { type: 'table_column', value: 'id' }, none: { type: 'record_field', value: 'x' }
+    } } as any
+    window.location.hash = buildLinkHref(link, { id: 'L1' }, undefined, { id: 0 })
+    expect(Object.fromEntries(parseHash().params)).toMatchObject({ wave_id: '0', line: 'L1', none: '' })
+  })
+
   it('navigates with both embedded and explicit query parameters', () => {
     navigate({ type: 'dynamic', pageName: 'records?id=7', params: new URLSearchParams('receipt_id=12') })
     expect(parseHash()).toEqual({ type: 'dynamic', pageName: 'records', params: new URLSearchParams('id=7&receipt_id=12') })

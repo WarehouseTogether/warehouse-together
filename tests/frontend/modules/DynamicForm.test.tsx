@@ -10,10 +10,13 @@ vi.mock("../../../gui/src/lib/api", () => ({
   loadFormData: vi.fn(),
 }));
 
-const { showFlash } = vi.hoisted(() => ({ showFlash: vi.fn() }));
+const { closeAllOverlays, showFlash } = vi.hoisted(() => ({
+  closeAllOverlays: vi.fn(),
+  showFlash: vi.fn(),
+}));
 
 vi.mock("../../../gui/src/providers/PageSystemContext", () => ({
-  usePageSystem: () => ({ showFlash }),
+  usePageSystem: () => ({ closeAllOverlays, showFlash }),
 }));
 
 import {
@@ -158,6 +161,38 @@ describe("DynamicForm date action boundary", () => {
     expect((window as any).refreshAllDataTables).toHaveBeenCalledOnce();
     expect(showFlash).toHaveBeenCalledWith("Saved");
     expect(container?.textContent).not.toContain("Saved");
+  });
+
+  it("closes its pop-up before opening the next page", async () => {
+    vi.mocked(executePageButtonAction).mockResolvedValue({
+      status: "ok",
+      navigate: { page: "manage_order", params: { order_id: "SO-1" } },
+    });
+    act(() => {
+      root?.render(
+        <div data-overlay-id="overlay-1" data-overlay-mode="modal">
+          <DynamicForm pageName="create_order" />
+        </div>,
+      );
+    });
+    await flushEffects();
+
+    changeInput(
+      container?.querySelector('input[type="date"]') as HTMLInputElement,
+      "2026-08-09",
+    );
+    const submit = Array.from(container?.querySelectorAll("button") || []).find(
+      (button) => button.textContent?.includes("Create Order"),
+    );
+    await act(async () => {
+      submit?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+    await flushEffects();
+
+    expect(closeAllOverlays).toHaveBeenCalledOnce();
+    expect(window.location.hash).toContain("#/pages/manage_order?order_id=SO-1");
+    window.location.hash = "";
   });
 
   it("reloads shipped status after a standalone close-and-refresh action", async () => {

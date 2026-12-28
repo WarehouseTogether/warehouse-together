@@ -139,6 +139,7 @@ class OutboundShipmentsView(MethodView):
     @blp.arguments(OutboundShipmentCreateSchema)
     @blp.response(201, OutboundShipmentEnvelope)
     def post(self, data):
+        """Create an outbound shipment."""
         try:
             planning_fields = {
                 key: data[key]
@@ -193,6 +194,7 @@ class OutboundShipmentDetailView(MethodView):
     @blp.arguments(OutboundShipmentUpdateSchema)
     @blp.response(200, OutboundShipmentEnvelope)
     def patch(self, data, shipment_id):
+        """Change an outbound shipment's details, or plan it onto a journey."""
         try:
             base_fields = {
                 key: data[key]
@@ -264,6 +266,7 @@ class OutboundShipmentAddLinesView(MethodView):
     @blp.arguments(OutboundShipmentAddLinesSchema)
     @blp.response(200, OutboundShipmentEnvelope)
     def post(self, data, shipment_id):
+        """Add packed containers to an outbound shipment."""
         try:
             add_lines_from_containers(
                 shipment_id,
@@ -296,6 +299,7 @@ class OutboundShipmentAssignmentsView(MethodView):
     @require_operational_access("shipper", "supervisor")
     @blp.arguments(OutboundShipmentAssignmentSchema)
     def post(self, data, shipment_id):
+        """Plan orders or containers onto an outbound shipment, or take them off."""
         try:
             return wrap_data(
                 assign_shipment_work(
@@ -325,6 +329,7 @@ class OutboundShipmentAssignmentsView(MethodView):
 class OutboundShipmentLineDeleteView(MethodView):
     @require_operational_access("shipper", "supervisor")
     def delete(self, shipment_id, line_id):
+        """Remove a line from an outbound shipment."""
         try:
             delete_outbound_shipment_line(shipment_id, line_id)
             return "", 204
@@ -345,6 +350,7 @@ class OutboundShipmentShipView(MethodView):
     @blp.arguments(OutboundShipmentShipSchema)
     @blp.response(200, OutboundShipmentEnvelope)
     def post(self, data, shipment_id):
+        """Ship an outbound shipment. Its stock leaves the warehouse."""
         try:
             ship_outbound_shipment(
                 shipment_id,

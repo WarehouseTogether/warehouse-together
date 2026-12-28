@@ -15,9 +15,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from Web.api.sql_rule_common import normalize_rule_sql
 from Web.database import db
 from Web.models import GlobalSettings
-from Web.page_system import assistant_library
+from Web.page_system import assistant_library, assistant_run, assistant_sql
 from Web.page_system.config_validator import ConfigValidator
 from Web.page_system.dashboards import KINDS
+from Web.services import secret_settings
 from Web.page_system.rendering.helpers.param_utils import _cast
 
 RULES = {
@@ -33,6 +34,19 @@ RULES = {
     "[{value, label}]}. save_action is an sql action run per changed cell with :row_key, :col_key, :value and page "
     "parameters, or an operation called once with cells; all in one transaction. show_totals adds a row total "
     "(number cells). Parameters with label plus options or lookup_source show as filters.",
+    "agent": "Settings live in agent. instructions says what the agent is for. examples are up to 8 short requests. "
+    "pages lists the only page names it may use; leave it out to allow every page the user can open. can_change lets it "
+    "prepare changes for approval and can_open_handsets lets it offer handset processes; never turn either on unless asked. "
+    "can_ask is true to let it ask any other agent, or a list of agent page names. guides is {name: {description, text}}. model fixes the model and token_limit lowers the limit for each request. "
+    "Declared parameters are given to the agent, so another page can link here with a record.",
+    "record": "Settings live in record, for one thing such as a wave or an order. sql returns exactly one row, or source is an "
+    "operation. The row may hold more than fields shows. title is text such as 'Order {record.id}'. fields are set up like table "
+    "columns. steps is {field, items: [{title, values}]} and shows progress. buttons are table buttons with selection none. "
+    "sections is a list of {title, page, parameters}, Table or Form pages shown as tabs; parameters use {type: url_param, "
+    "record_field or literal, value}. refresh is seconds, and refresh_when limits it. Conditions here and in section pages may use "
+    "source record, values may use {type: record_field, value: name}, and text may use {record.name}. To explain why a button is "
+    "off, return the reason as a column, use disabled_when {source: record, field: x_blocked, op: not_empty} and disabled_reason "
+    "'{record.x_blocked}'.",
     "timeline": "Settings live in timeline. lanes_sql returns id, title, optional group_title. items_sql returns id, lane_id "
     "(null = Unassigned), start_at, end_at, title, optional subtitle and status, and should filter with :range_start/:range_end. "
     "status_values maps exact status text to {label, severity}. summary is {title, sql} returning start_at and value. "
@@ -82,19 +96,32 @@ class ProviderError(Exception):
     pass
 
 
-GEMINI_MODELS = ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash")
+GEMINI_MODELS = ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite")
+# "openai" is whatever WT_PAGE_AI_MODEL names. Reasoning effort is listed for the others.
+OPENAI_MODELS = {"gpt-6-luna": "low"}
+MODELS = (*GEMINI_MODELS, *OPENAI_MODELS, "openai")
 
 
-def generate(context, model_choice="openai"):
-    if model_choice not in (*GEMINI_MODELS, "openai"):
-        raise ValueError("Unknown page designer model.")
+def provider_key(model_choice):
+    """The saved key for a model, with the setting and provider it belongs to."""
+    if model_choice not in MODELS:
+        raise ValueError("This AI model is not available. Choose another one.")
     gemini = model_choice in GEMINI_MODELS
     provider = "Google Gemini" if gemini else "OpenAI"
     setting = "google_api_key" if gemini else "openai_api_key"
     with db.engine.connect() as conn:
-        key = (conn.scalar(select(GlobalSettings.value).where(GlobalSettings.key == setting)) or "").strip()
+        saved = conn.scalar(select(GlobalSettings.value).where(GlobalSettings.key == setting))
+    try:
+        key = secret_settings.reveal(setting, saved)
+    except secret_settings.SecretSettingError as exc:
+        raise ProviderError(str(exc)) from exc
     if not key:
         raise ProviderError(f"Set {setting} in Global Settings to use {provider}.")
+    return key, setting, provider
+
+
+def generate(context, model_choice="openai"):
+    access = provider_key(model_choice)
     full = "config" in context
     instructions = PATCH_INSTRUCTIONS if full else INSTRUCTIONS
     instructions += """
@@ -123,7 +150,7 @@ For action.on_success.navigate use page and params. For widgets use link, linkPa
 Match destination parameters and supply required inputs. Use only real destinations. If ambiguous, ask for the page name.
 """
     # Keep the editable document intact even on pages with very large database schemas.
-    limit = assistant_library.budget()
+    limit = assistant_library.window()
     for optional in ("layout", "schema", "parameters"):
         if assistant_library._size(context) <= limit:
             break
@@ -163,20 +190,41 @@ Stop looking up once you have enough information. For simple edits answer immedi
         raise ValueError(
             f"Request exceeds this model's {limit:,}-character context limit. Turn off Full JSON and Include SQL or use Configure page."
         )
-    interactions = model_choice == "gemini-3.8-flash"
-    if interactions:
-        model = model_choice
-        url = "https://generativelanguage.googleapis.com/v1beta/interactions"
-        headers = {"x-goog-api-key": key, "Api-Revision": "2026-05-20"}
-        payload = {
-            "model": model,
-            "store": False,
-            "system_instruction": instructions,
-            "input": content,
-            "generation_config": {"thinking_level": "medium", "max_output_tokens": 8192},
-            "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
-        }
-    elif gemini:
+
+    def valid(answer):
+        return isinstance(answer.get("edits"), list) and isinstance(answer.get("summary"), str)
+
+    return complete(content, instructions, schema, model_choice, access, valid)
+
+
+def _answers(text, valid):
+    """The usable objects in a model's text. Some models add a second object, or words around the first."""
+    # Strings may hold real line breaks, which strict parsing refuses.
+    decoder, found, at = json.JSONDecoder(strict=False), [], text.find("{")
+    while at >= 0:
+        try:
+            answer, end = decoder.raw_decode(text, at)
+        except json.JSONDecodeError:
+            break
+        if valid(answer):
+            found.append(answer)
+        at = text.find("{", end)
+    return found
+
+
+def complete(
+    content, instructions, schema, model_choice, access, valid, *, kept="Your last saved draft is intact.", wait=180, waits=1
+):
+    """Make one structured request to the chosen provider, counted against the current run.
+
+    ``valid`` checks the parsed object. ``kept`` tells the user what a failure did not affect. A call with no
+    response after ``wait`` seconds is sent again, up to ``waits`` times in all.
+    """
+    key, setting, provider = access
+    gemini = model_choice in GEMINI_MODELS
+    if key in content:
+        raise ProviderError(f"The request contained the saved {setting}, so it was not sent. Remove it from the page.")
+    if gemini:
         model = model_choice
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         headers = {"x-goog-api-key": key}
@@ -191,81 +239,109 @@ Stop looking up once you have enough information. For simple edits answer immedi
             },
         }
     else:
-        model = os.getenv("WT_PAGE_AI_MODEL") or "gpt-5.4-mini"
+        model = assistant_library.openai_model(model_choice)
         url = "https://api.openai.com/v1/responses"
         headers = {"Authorization": f"Bearer {key}"}
         payload = {
             "model": model,
             "store": False,
-            "reasoning": {"effort": "none"},
+            "reasoning": {"effort": OPENAI_MODELS.get(model, "none")},
             "instructions": instructions,
             "input": content,
             "max_output_tokens": 8192,
-            "text": {"format": {"type": "json_schema", "name": "page_edit", "strict": True, "schema": schema}},
+            "text": {"format": {"type": "json_schema", "name": "answer", "strict": True, "schema": schema}},
         }
-    endpoint = "interactions" if interactions else ("generateContent" if gemini else "responses")
+    endpoint = "generateContent" if gemini else "responses"
     started = monotonic()
 
     def report_failure(reason):
         # Provider messages can contain prompt fragments. Log only local metadata.
         logging.getLogger(__name__).warning(
-            "Page assistant model=%s endpoint=%s elapsed_ms=%d failure=%s",
+            "AI request model=%s endpoint=%s elapsed_ms=%d failure=%s",
             model,
             endpoint,
             (monotonic() - started) * 1000,
             reason,
         )
 
-    def request_once(payload):
-        response = requests.post(url, timeout=(10, 180), allow_redirects=False, headers=headers, json=payload)
+    def request_once(payload, max_output):
+        """Make one call, claiming its tokens from the run first and then recording what it really used."""
+        run = assistant_run.current()
+        if run is None:
+            return read_response(send(payload))
+        prompt = (len(content) + len(instructions) + assistant_library._size(schema)) // assistant_run.CHARS_PER_TOKEN
+        reserved = prompt + max_output
+        run.reserve(reserved)
+        spent = prompt  # Providers can charge for a call that times out or breaks off.
+        try:
+            response = send(payload)
+            if response.status_code != 200:
+                spent = 0
+            else:
+                actual = assistant_run.tokens_used(response.json())
+                spent = reserved if actual is None else actual
+            return read_response(response)
+        finally:
+            run.settle(reserved, spent)
+
+    def send(payload):
+        return requests.post(url, timeout=(10, wait), allow_redirects=False, headers=headers, json=payload)
+
+    def request_patiently(payload, max_output):
+        for _ in range(waits - 1):
+            try:
+                return request_once(payload, max_output)
+            except requests.Timeout as exc:
+                report_failure(f"{type(exc).__name__}, trying again")
+        return request_once(payload, max_output)
+
+    def read_response(response):
         if response.status_code != 200:
             report_failure(response.status_code)
             if response.status_code >= 500:
                 raise ProviderError(
                     f"{provider} ({model}) unavailable (HTTP {response.status_code}). "
-                    "Your draft is unchanged. Retry shortly or choose another model."
+                    f"{kept} Retry shortly or choose another model."
                 )
             raise ProviderError(
                 f"{provider} ({model}) returned HTTP {response.status_code}. Check model access, key and quota."
             )
         result = response.json()
-        if gemini and not interactions:
+        if gemini:
             candidate = next(iter(result.get("candidates") or []), {})
             reason = candidate.get("finishReason") or result.get("promptFeedback", {}).get("blockReason")
             if reason != "STOP":
                 return None, reason
-            output = "".join(part["text"] for part in candidate["content"]["parts"] if not part.get("thought"))
+            texts = ["".join(part["text"] for part in candidate["content"]["parts"] if not part.get("thought"))]
+            phases = ["none"]
         else:
             if result.get("status") != "completed":
                 details = result.get("incomplete_details") or {}
                 return None, details.get("reason") or result.get("status")
-            if interactions:
-                final = next(step for step in reversed(result["steps"]) if step["type"] == "model_output")
-                output = "".join(part["text"] for part in final["content"] if part["type"] == "text")
-            else:
-                output = next(
-                    part["text"]
-                    for item in result["output"]
-                    if item["type"] == "message"
-                    for part in item["content"]
-                    if part["type"] == "output_text"
-                )
-        try:
-            answer = json.loads(output)
-        except json.JSONDecodeError:
+            # A reply can hold working notes as well as the final answer, each as its own message.
+            messages = [item for item in result["output"] if item["type"] == "message"]
+            messages.sort(key=lambda item: item.get("phase") != "final_answer")
+            parts = [
+                (part["text"], item.get("phase"))
+                for item in messages for part in item["content"] if part["type"] == "output_text"
+            ]
+            if not parts:
+                raise ProviderError(f"{provider} ({model}) gave no answer. {kept} Try again or choose another model.")
+            texts = [text for text, _phase in parts]
+            phases = [phase if phase in ("commentary", "final_answer") else "none" for _text, phase in parts]
+        answers = [answer for text in texts for answer in _answers(text, valid)]
+        if not answers:
+            # The shape of the reply, never its words.
+            shape = ",".join(f"{phase}:{len(text)}:{text.count('{')}" for text, phase in zip(texts, phases))
+            logging.getLogger(__name__).warning("AI reply not usable model=%s parts(phase:length:braces)=%s", model, shape)
             return None, "INVALID_JSON"
-        if (
-            not isinstance(answer, dict)
-            or not isinstance(answer.get("edits"), list)
-            or not isinstance(answer.get("summary"), str)
-        ):
-            return None, "INVALID_JSON"
-        return answer, None
+        # An answer written in the same breath as a lookup was written without its result, so the lookup comes first.
+        return next((answer for answer in answers if answer.get("calls")), answers[0]), None
 
     try:
         # Regenerate the same turn, never concatenate partial patches or repeat a save.
         for attempt in range(2):
-            answer, reason = request_once(payload)
+            answer, reason = request_patiently(payload, 16384 if attempt else 8192)
             if answer is not None:
                 return answer, model
             reason = str(reason).upper()
@@ -295,19 +371,16 @@ Stop looking up once you have enough information. For simple edits answer immedi
                 )
                 report_failure(safe)
                 raise ProviderError(
-                    f"{provider} ({model}) stopped generation ({safe}). No edits applied from this response."
+                    f"{provider} ({model}) stopped generation ({safe}). Nothing was changed by this response."
                 )
             report_failure(reason)
             if attempt:
                 raise ProviderError(
-                    f"{provider} ({model}) could not finish after retry ({reason}). Your last saved draft is intact. Resume from that draft or choose another model."
+                    f"{provider} ({model}) could not finish after retry ({reason}). {kept} Try again or choose another model."
                 )
             payload = deepcopy(payload)
-            hint = " Return a compact response. Include only necessary edits or lookups, no unchanged JSON. Keep the summary to one sentence."
-            if interactions:
-                payload["generation_config"]["max_output_tokens"] = 16384
-                payload["system_instruction"] += hint
-            elif gemini:
+            hint = " Return a compact response. Include only what is necessary, no unchanged JSON. Keep any summary to one sentence."
+            if gemini:
                 payload["generationConfig"]["maxOutputTokens"] = 16384
                 payload["systemInstruction"]["parts"][0]["text"] += hint
             else:
@@ -315,7 +388,9 @@ Stop looking up once you have enough information. For simple edits answer immedi
                 payload["instructions"] += hint
     except requests.Timeout as exc:
         report_failure(type(exc).__name__)
-        raise ProviderError(f"{provider} ({model}) timed out. Retry or choose another model.") from exc
+        raise ProviderError(
+            f"{provider} ({model}) timed out. {kept} Try again, or choose another model."
+        ) from exc
     except (
         requests.RequestException,
         ValueError,
@@ -325,7 +400,7 @@ Stop looking up once you have enough information. For simple edits answer immedi
         IndexError,
         AttributeError,
     ) as exc:
-        raise ProviderError(f"Could not get a complete suggestion from {provider}. Try again.") from exc
+        raise ProviderError(f"Could not get a complete answer from {provider}. Try again.") from exc
 
 
 def query_config(config, kind):
@@ -421,10 +496,11 @@ def _guard_existing_behaviour(before, proposal, kind, body, page_name, pages):
     if kind == "form" and isinstance(page_params, dict):
         old_preview = assistant_library.preview_form(before, assistant_library.param_values(before, page_params))
         new_preview = assistant_library.preview_form(after, assistant_library.param_values(after, page_params))
+        loads = new_preview.get("fields") or {}
         stopped = [
             name
-            for name, value in (old_preview.get("fields") or {}).items()
-            if value is not None and (new_preview.get("fields") or {}).get(name) is None
+            for name, state in (old_preview.get("fields") or {}).items()
+            if state == "filled" and loads.get(name) not in ("filled", "not checked")
         ]
         if stopped:
             raise ValueError("This edit stops these fields loading: " + ", ".join(stopped))
@@ -435,7 +511,13 @@ def _guard_existing_behaviour(before, proposal, kind, body, page_name, pages):
 def propose(config, kind, body, *, page_name=None):
     # Size every request for the selected model's real context window.
     model = body.get("model", "openai") if isinstance(body, dict) else "openai"
-    with assistant_library.use_budget(assistant_library.context_chars(model)):
+    window = assistant_library.context_chars(model)
+    working = assistant_run.working_chars(window, assistant_library.DEFAULT_BUDGET)
+    run = assistant_run.current()
+    if run is not None and run.finishing:
+        # Leave room for a final answer instead of being cut off part way through a lookup.
+        body = {**body, "finishLookups": True}
+    with assistant_library.use_budget(working, window):
         return _propose(config, kind, body, page_name=page_name)
 
 
@@ -459,16 +541,18 @@ def _propose(config, kind, body, *, page_name=None):
         raise ValueError("Invalid layout snapshot.")
     context["layout"] = boxes
     if isinstance(body.get("repairHistory"), list):
-        notes = [n[:400] for n in body["repairHistory"][-3:] if isinstance(n, str)]
+        notes = [assistant_sql.hide_values(n)[:400] for n in body["repairHistory"][-3:] if isinstance(n, str)]
         if notes and assistant_library._size({**context, "config": config, "repairHistory": notes}) < assistant_library.budget() - 4000:
             context["repairHistory"] = notes
     if body.get("feedback"):
-        context["validationFeedback"] = str(body["feedback"])[:800]
+        context["validationFeedback"] = assistant_sql.hide_values(str(body["feedback"]))[:800]
     if isinstance(body.get("renderCheck"), dict):
         check = body["renderCheck"]
         context["renderCheck"] = {k: check.get(k) is True for k in ("hasAlert", "hasBadges", "workbenchReady")}
         if isinstance(check.get("errors"), list):
-            context["renderCheck"]["errors"] = [item[:400] for item in check["errors"][:3] if isinstance(item, str)]
+            context["renderCheck"]["errors"] = [
+                assistant_sql.hide_values(item)[:400] for item in check["errors"][:3] if isinstance(item, str)
+            ]
     if kind in ("table", "widget") and (body.get("includeSql") is True or body.get("fullJson") is True):
         if kind == "widget" and not isinstance(draft.get("widget"), dict):
             if body.get("fullJson") is not True:

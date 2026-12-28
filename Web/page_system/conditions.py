@@ -3,6 +3,16 @@ import math
 import re
 
 
+class _AnyField:
+    """The fields of a record: its row may hold more than its page lists, so names are not checked."""
+
+    def __contains__(self, name):
+        return isinstance(name, str) and bool(name.strip())
+
+
+ANY_FIELD = _AnyField()
+
+
 def _empty(value):
     return value is None or isinstance(value, str) and not value.strip()
 
@@ -56,9 +66,20 @@ def matches_condition(rule, context, depth=0):
         return False
 
 
+def uses_record(value):
+    """True for settings that need a record: a condition on it, or a value from it."""
+    if isinstance(value, dict):
+        if value.get('type') == 'record_field' or value.get('source') == 'record' and 'op' in value:
+            return True
+        return any(uses_record(item) for item in value.values())
+    return isinstance(value, list) and any(uses_record(item) for item in value)
+
+
 def behavior_state(config, context):
+    # Opened on its own, a section page has no record, so what depends on one is hidden.
+    missing_record = context.get('record') is None and uses_record(config)
     return {
-        'visible': 'visible_when' not in config or matches_condition(config['visible_when'], context),
+        'visible': not missing_record and ('visible_when' not in config or matches_condition(config['visible_when'], context)),
         'required': bool(config.get('required')) or ('required_when' in config and matches_condition(config['required_when'], context)),
         'disabled': bool(config.get('readOnly')) or ('disabled_when' in config and matches_condition(config['disabled_when'], context)),
     }
@@ -111,4 +132,7 @@ def validate_behavior(config, sources, path):
             check(config[key])
     if 'disabled_reason' in config and (not isinstance(config['disabled_reason'], str) or not config['disabled_reason'].strip()):
         errors.append(f'{path}: disabled_reason must be non-empty text')
+    elif 'disabled_reason' in config:
+        from Web.page_system.config_validator import ConfigValidator
+        errors.extend(ConfigValidator._validate_message_template(config['disabled_reason'], f'{path}: disabled_reason'))
     return errors

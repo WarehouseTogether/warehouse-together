@@ -346,6 +346,7 @@ class CountLocationSubmitView(MethodView):
     @blp.arguments(CountLocationSubmitSchema)
     @blp.response(200, CountLocationSubmitEnvelope)
     def post(self, args):
+        """Record what was physically counted in one location, and optionally adjust stock to match."""
         try:
             result, replayed = stock_command("count.location", args, lambda **options: submit_location_count(
                 task_header_id=args.get("task_header_id"),

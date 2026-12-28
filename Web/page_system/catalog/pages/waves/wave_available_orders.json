@@ -1,0 +1,86 @@
+{
+  "type": "Table",
+  "header": {
+    "title": "Add Orders To Wave",
+    "header_text": "Open orders that match the wave's profile and still have units to wave."
+  },
+  "parameters": {
+    "wave_id": {
+      "type": "string",
+      "required": true
+    }
+  },
+  "elements": {
+    "table": {
+      "source": {
+        "type": "operation",
+        "operation": "waves.available_orders"
+      },
+      "select_all": true,
+      "search_columns": [
+        "order_id",
+        "customer"
+      ],
+      "columns": {
+        "order_id": {
+          "title": "Order",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 1
+        },
+        "customer": {
+          "title": "Customer",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 2
+        },
+        "order_type": {
+          "title": "Order Type",
+          "type": "varchar",
+          "visible": true,
+          "sort_order": 3
+        },
+        "ship_by_date": {
+          "title": "Ship By",
+          "type": "date",
+          "visible": true,
+          "sort_order": 4,
+          "display_type": "date"
+        },
+        "proposed_units": {
+          "title": "Units To Wave",
+          "type": "int8",
+          "visible": true,
+          "sort_order": 5,
+          "display_type": "number"
+        }
+      },
+      "buttons": {
+        "add": {
+          "title": "Add To Wave",
+          "display_mode": "ALWAYS",
+          "sort_order": 1,
+          "action": {
+            "type": "operation",
+            "operation": "waves.add_orders",
+            "selection": "multiple",
+            "input": {
+              "wave_id": {
+                "type": "url_param",
+                "value": "wave_id"
+              },
+              "order_ids": {
+                "type": "selected_rows",
+                "value": "order_id"
+              }
+            },
+            "on_success": {
+              "message": "{result.summary}",
+              "refresh": "close_and_refresh"
+            }
+          }
+        }
+      }
+    }
+  }
+}
