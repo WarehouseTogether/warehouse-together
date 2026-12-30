@@ -712,7 +712,7 @@ def _live_settings_to_compare(
     newly_supplied = {key for key in added - extra if live[key] != supplied[key]}
     return [
         {key: entry for key, entry in live.items() if key not in left_out}
-        for left_out in (extra, set(), extra & added, extra | newly_supplied)
+        for left_out in (extra, set(), extra & added, extra & set(script), extra | newly_supplied)
     ]
 
 
@@ -821,6 +821,18 @@ def _sync_handset_installs(
             applied_hash = _catalog_state_hash(db, STATE_ITEM_HANDSET_INSTALL, item_key)
             if applied_hash in live_hashes:
                 live_hash = applied_hash
+                # Everything in the matching settings was supplied before. Drop what no longer is.
+                supplied_before = _live_settings_to_compare(live_settings, supplied, script)[
+                    live_hashes.index(applied_hash)
+                ]
+                still_read = {
+                    key: entry
+                    for key, entry in live_settings.items()
+                    if key in supplied or key in script or key not in supplied_before
+                }
+                desired["settings"] = json.dumps(
+                    _complete_settings({**still_read, **supplied}, supplied, script), sort_keys=True
+                )
             unmanaged_conflict = (
                 applied_hash is None and not os.getenv("WT_CATALOG_BOOTSTRAP") and live_hash != desired_hash
             )

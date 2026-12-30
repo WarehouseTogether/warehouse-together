@@ -577,9 +577,9 @@ async def start(client, user, config, **kwargs):
     task_subtype = _normalize_text(
         await config.get(
             "task_subtype",
-            default=count_mode,
+            default="",
             type="String",
-            description="Task subtype to dispatch in queue mode (defaults to count_mode).",
+            description="Task subtype to dispatch in queue mode. Leave blank to use count_mode.",
             category="General",
             order=20,
         )

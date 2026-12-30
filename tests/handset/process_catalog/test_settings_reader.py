@@ -99,8 +99,6 @@ def test_new_installs_start_with_the_settings_a_refresh_gives():
 
 
 def test_every_supplied_setting_is_found():
-    # Its default is another setting, so it is only known when the script runs.
-    worked_out = {("Stock/location_count.py", "task_subtype")}
     missed = set()
     for process in discover_processes():
         tree = ast.parse((PROCESSES_DIR / process.script_location).read_text(encoding="utf-8"))
@@ -115,4 +113,4 @@ def test_every_supplied_setting_is_found():
             declares = len(args) + len(node.keywords) >= 4
             if declares and isinstance(args[0], ast.Constant) and args[0].value not in process.settings:
                 missed.add((process.script_location, args[0].value))
-    assert missed == worked_out
+    assert not missed

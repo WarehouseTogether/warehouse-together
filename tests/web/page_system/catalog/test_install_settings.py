@@ -127,3 +127,32 @@ def test_a_saved_value_is_not_replaced_when_the_setting_becomes_supplied(site):
     supply_one_more(site.row)
     assert site.sync()[1] == 1
     assert values(site)["added"] == "MINE"
+
+
+def test_an_unchanged_site_loses_a_setting_that_nothing_uses(site):
+    site.row["settings"]["old"] = setting("X")
+    site.sync()
+    assert "old" in values(site)
+    del site.row["settings"]["old"]
+    assert site.sync()[1] == 0
+    assert values(site) == {"location": "INB", "added": "A", "other": "A"}
+    assert site.sync() == ([], 0)
+
+
+def test_a_value_saved_in_an_added_setting_does_not_keep_an_unused_one(site):
+    site.row["settings"]["old"] = setting("X")
+    site.sync()
+    site.install["settings"]["added"]["value"] = "MINE"
+    del site.row["settings"]["old"]
+    assert site.sync()[1] == 0
+    assert values(site) == {"location": "INB", "added": "MINE", "other": "A"}
+    assert site.sync() == ([], 0)
+
+
+def test_an_unused_setting_that_the_site_changed_is_kept(site):
+    site.row["settings"]["old"] = setting("X")
+    site.sync()
+    site.install["settings"]["old"]["value"] = "MINE"
+    del site.row["settings"]["old"]
+    site.sync()
+    assert values(site)["old"] == "MINE"
