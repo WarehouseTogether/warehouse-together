@@ -684,7 +684,59 @@ def _sync_install_roles(db, install_id: int, roles: List[str], result: EngineSet
         )
 
 
-def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResult, apply: bool) -> None:
+def _script_settings() -> Dict[str, Dict[str, Any]]:
+    """Every setting declared by each supplied handset script."""
+    from Handset_Server.process_catalog.core import discover_processes
+
+    return {process.script_location: process.settings for process in discover_processes()}
+
+
+def _complete_settings(settings: Dict[str, Any], supplied: Dict[str, Any], script: Dict[str, Any]) -> Dict[str, Any]:
+    """Add the settings this catalog does not supply, so the install lists everything its script reads."""
+    from Handset_Server.process_catalog.core import _merge_settings
+
+    missing = {key: entry for key, entry in script.items() if key not in supplied or key not in settings}
+    return _merge_settings(settings, missing)
+
+
+def _live_settings_to_compare(
+    live: Dict[str, Any], supplied: Dict[str, Any], script: Dict[str, Any]
+) -> List[Dict[str, Any]]:
+    """The settings this catalog may have written, without those added from the script.
+
+    An added setting is not a local change. Only a hash of the last supplied settings is kept, so
+    allow for this release supplying a setting that was added before, or no longer supplying one.
+    """
+    added = {key for key, entry in live.items() if entry == script.get(key)}
+    extra = set(live) - set(supplied)
+    newly_supplied = {key for key in added - extra if live[key] != supplied[key]}
+    return [
+        {key: entry for key, entry in live.items() if key not in left_out}
+        for left_out in (extra, set(), extra & added, extra | newly_supplied)
+    ]
+
+
+def _add_install_settings(
+    db, existing: Dict[str, Any], settings: Dict[str, Any], target: str, result: EngineSetupResult, apply: bool
+) -> None:
+    """An install that keeps its local changes still gets the settings it lacks."""
+    if _stable_json(existing.get("settings") or {}) == _stable_json(settings):
+        return
+    result.add("add_handset_install_settings", target)
+    if apply:
+        db.session.execute(
+            text("UPDATE engine.handset_process_installs SET settings = CAST(:settings AS json) WHERE id = :id"),
+            {"settings": json.dumps(settings, sort_keys=True), "id": existing["id"]},
+        )
+
+
+def _sync_handset_installs(
+    db,
+    manifest: Dict[str, Any],
+    result: EngineSetupResult,
+    apply: bool,
+    script_settings: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> None:
     if not _table_exists(db, ENGINE_SCHEMA, "handset_process_installs"):
         result.add("missing_table", "engine.handset_process_installs")
         return
@@ -708,7 +760,6 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
             "display_name": install_row.get("display_name"),
             "sort_order": int(install_row.get("sort_order") or 0),
             "active": bool(install_row.get("active", True)),
-            "settings": json.dumps(install_row.get("settings") or {}, sort_keys=True),
         }
         columns: List[str] = ["process_id", "menu_path", "display_name", "sort_order", "active", "settings"]
         if has_category:
@@ -716,13 +767,19 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
             columns.append("category")
 
         existing = _find_handset_install(db, process_id, install_row)
+        supplied = install_row.get("settings") or {}
+        script = (script_settings or {}).get(str(install_row.get("script_location")), {})
+        live_settings = (existing.get("settings") if existing is not None else None) or {}
+        desired["settings"] = json.dumps(
+            _complete_settings({**live_settings, **supplied}, supplied, script), sort_keys=True
+        )
         item_key = f"{install_row.get('process_key') or install_row.get('script_location')}::{install_row['menu_path']}"
         desired_payload = {
             "menu_path": desired["menu_path"],
             "display_name": desired["display_name"],
             "sort_order": desired["sort_order"],
             "active": desired["active"],
-            "settings": json.loads(desired["settings"]),
+            "settings": supplied,
             "roles": sorted((str(role) for role in install_row.get("roles") or []), key=str.casefold),
         }
         if has_category:
@@ -752,13 +809,18 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
                 "display_name": existing.get("display_name"),
                 "sort_order": existing.get("sort_order"),
                 "active": existing.get("active"),
-                "settings": existing.get("settings") or {},
                 "roles": existing_roles,
             }
             if has_category:
                 live_payload["category"] = existing.get("category")
-            live_hash = _metadata_hash(live_payload)
+            live_hashes = [
+                _metadata_hash({**live_payload, "settings": settings})
+                for settings in _live_settings_to_compare(live_settings, supplied, script)
+            ]
+            live_hash = live_hashes[0]
             applied_hash = _catalog_state_hash(db, STATE_ITEM_HANDSET_INSTALL, item_key)
+            if applied_hash in live_hashes:
+                live_hash = applied_hash
             unmanaged_conflict = (
                 applied_hash is None and not os.getenv("WT_CATALOG_BOOTSTRAP") and live_hash != desired_hash
             )
@@ -767,10 +829,12 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
                 and live_hash not in (applied_hash, desired_hash)
                 and desired_hash != applied_hash
             )
+            kept_settings = _complete_settings(live_settings, supplied, script)
             if (unmanaged_conflict or divergent_conflict) and os.getenv("WT_KEEP_LOCAL_CHANGES"):
                 # The supplied version becomes the baseline, so only its next change needs a decision.
                 result.add("keep_local_handset_install", target, "the supplied setup changed too")
                 desired_install_ids.add(int(existing["id"]))
+                _add_install_settings(db, existing, kept_settings, target, result, apply)
                 if apply:
                     catalog_version = str(manifest.get("catalog_version") or "unknown")
                     _upsert_catalog_state(db, STATE_ITEM_HANDSET_INSTALL, item_key, catalog_version, desired_hash)
@@ -787,6 +851,7 @@ def _sync_handset_installs(db, manifest: Dict[str, Any], result: EngineSetupResu
                 continue
             if applied_hash is not None and live_hash != applied_hash and desired_hash == applied_hash:
                 result.add("preserve_local_handset_install", target, "catalog unchanged")
+                _add_install_settings(db, existing, kept_settings, target, result, apply)
                 if existing.get("id") is not None:
                     desired_install_ids.add(int(existing["id"]))
                 continue
@@ -1215,7 +1280,7 @@ def sync_engine_setup(
         _sync_allocation_templates(db, manifest, result, apply)
         _sync_inventory_audit_automation(db, result, apply)
         _sync_handset_categories(db, manifest, result, apply)
-        _sync_handset_installs(db, manifest, result, apply)
+        _sync_handset_installs(db, manifest, result, apply, _script_settings())
         _sync_scheduled_jobs(db, manifest, result, apply)
 
         if result.conflicts:

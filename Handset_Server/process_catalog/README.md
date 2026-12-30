@@ -51,3 +51,11 @@ variants can have narrower grants. Declare `__default_roles__` for any new
 process that is not ordinary daily work. Custom group grants are preserved by
 sync and included in its recorded metadata hash. Conflicting local settings
 continue to require review.
+
+`settings_reader.py` reads the settings, here and for **Refresh From Script**.
+Sync adds missing settings to every process, including one that keeps local
+changes, and never changes a saved value. The recorded hash covers only the
+settings that releases up to 1.1.0 could read, so that a setting added to a
+script is not an upgrade conflict. Installs listed in
+`deployment/engine_setup/manifest.json` get their missing settings from the
+engine setup sync.

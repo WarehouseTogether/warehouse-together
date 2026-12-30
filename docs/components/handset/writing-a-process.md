@@ -165,7 +165,7 @@ show_client = await config.get(
 )
 ```
 
-- Keep the variable name `config`, and write literal values. The list of settings is built by reading the source.
+- Keep the variable name `config`. Write literal values, or constants set at the top of the same file. The list of settings is built by reading the source, and a setting whose default is only known when the script runs is not listed.
 - Always give `default`, `type` and `description` by name. A setting without all three is not listed.
 - The types are `Boolean`, `Integer`, `Float` and `String`. Add `options=[...]` for a fixed list.
 - Use a setting for anything that differs between sites, such as a location or container type.
