@@ -9,10 +9,11 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from sqlalchemy import text
 
+from .settings_reader import read_settings
 
 CATALOG_DIR = Path(__file__).resolve().parent
 HANDSET_ROOT = CATALOG_DIR.parent
@@ -20,6 +21,7 @@ REPO_ROOT = HANDSET_ROOT.parent
 WEB_ROOT = REPO_ROOT / "Web"
 PROCESSES_DIR = HANDSET_ROOT / "Handset" / "Processes"
 MANIFEST_PATH = CATALOG_DIR / "manifest.json"
+ENGINE_SETUP_MANIFEST_PATH = REPO_ROOT / "deployment" / "engine_setup" / "manifest.json"
 ENGINE_SCHEMA = "engine"
 STATE_TABLE = "handset_process_catalog_state"
 CATALOG_SOURCE = "handset_process_files"
@@ -78,6 +80,8 @@ class DiscoveredProcess:
     is_library: bool = False
     sort_order: int = 0
     roles: List[str] = field(default_factory=list)
+    # The settings that count when deciding whether a process has changed. None means all of them.
+    compared_settings: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -96,7 +100,14 @@ class DiscoveredProcess:
         }
 
 
-class SettingsVisitor(ast.NodeVisitor):
+class ComparedSettingsVisitor(ast.NodeVisitor):
+    """Read settings the way releases up to 1.1.0 did, for comparing processes only.
+
+    Every site has recorded hashes of what this finds, and it misses most settings. Reading more
+    here would make each process look changed by the release, so any site that had changed one too
+    would get a conflict. Everything else uses ``read_settings``.
+    """
+
     def __init__(self) -> None:
         self.settings: Dict[str, Dict[str, Any]] = {}
 
@@ -104,40 +115,20 @@ class SettingsVisitor(ast.NodeVisitor):
         try:
             return ast.literal_eval(node)
         except Exception:
-            if isinstance(node, ast.Constant):
-                return node.value
             return None
-
-    def visit_Await(self, node: ast.Await) -> None:
-        self.visit(node.value)
 
     def visit_Call(self, node: ast.Call) -> None:
         if isinstance(node.func, ast.Attribute) and node.func.attr == "get":
             if isinstance(node.func.value, ast.Name) and node.func.value.id == "config":
-                self._extract_config_get(node)
+                self._add_setting(node, node.args)
         elif isinstance(node.func, ast.Name) and node.func.id == "_config_get":
-            self._extract_wrapper_get(node)
+            self._add_setting(node, node.args[1:])
         self.generic_visit(node)
 
-    def _extract_config_get(self, node: ast.Call) -> None:
-        if len(node.args) < 4:
+    def _add_setting(self, node: ast.Call, args: List[ast.expr]) -> None:
+        if len(args) < 4:
             return
-        key = self._literal(node.args[0])
-        default = self._literal(node.args[1])
-        setting_type = self._literal(node.args[2])
-        description = self._literal(node.args[3])
-        self._add_setting(node, key, default, setting_type, description)
-
-    def _extract_wrapper_get(self, node: ast.Call) -> None:
-        if len(node.args) < 5:
-            return
-        key = self._literal(node.args[1])
-        default = self._literal(node.args[2])
-        setting_type = self._literal(node.args[3])
-        description = self._literal(node.args[4])
-        self._add_setting(node, key, default, setting_type, description)
-
-    def _add_setting(self, node: ast.Call, key: Any, default: Any, setting_type: Any, description: Any) -> None:
+        key, default, setting_type, description = (self._literal(arg) for arg in args[:4])
         if not key or setting_type is None or description is None:
             return
 
@@ -147,10 +138,7 @@ class SettingsVisitor(ast.NodeVisitor):
             "value": default,
             "description": description,
         }
-
         for keyword in node.keywords:
-            if keyword.arg is None:
-                continue
             name = "sort_order" if keyword.arg == "order" else keyword.arg
             value = self._literal(keyword.value)
             if name == "options" and isinstance(value, (list, tuple)):
@@ -206,7 +194,9 @@ def _stable_json(value: Any) -> str:
 
 
 def _metadata_hash(process: DiscoveredProcess) -> str:
-    payload = process.to_dict().copy()
+    payload = process.to_dict()
+    if process.compared_settings is not None:
+        payload["settings"] = process.compared_settings
     return "sha256:" + hashlib.sha256(_stable_json(payload).encode("utf-8")).hexdigest()
 
 
@@ -260,10 +250,29 @@ def _matches_exclude(script_location: str, patterns: Iterable[str]) -> bool:
     return any(fnmatch.fnmatchcase(script_location, pattern) for pattern in patterns)
 
 
-def _discover_settings(tree: ast.AST) -> Dict[str, Any]:
-    visitor = SettingsVisitor()
+def _compared_settings(tree: ast.AST) -> Dict[str, Any]:
+    visitor = ComparedSettingsVisitor()
     visitor.visit(tree)
     return visitor.settings
+
+
+def _live_settings_to_compare(live: Any, process: DiscoveredProcess) -> Dict[str, Any]:
+    """Leave out what the comparison does not track, and settings that match the script."""
+    live = dict(live or {})
+    compared = process.compared_settings
+    if compared is None:
+        return live
+    return {
+        key: compared[key] if entry == process.settings.get(key) else entry
+        for key, entry in live.items()
+        if key in compared
+    }
+
+
+def _engine_setup_installs() -> Set[Tuple[str, str]]:
+    """Installs whose settings are supplied, and completed, by the engine setup sync."""
+    rows = _read_json(ENGINE_SETUP_MANIFEST_PATH).get("handset_process_installs") or []
+    return {(str(row.get("script_location")), str(row.get("menu_path"))) for row in rows}
 
 
 def discover_processes(
@@ -307,7 +316,8 @@ def discover_processes(
                 default_menu_path=default_menu_path,
                 script_location=script_location,
                 process_key=_process_key(script_location, explicit_key),
-                settings=_discover_settings(tree),
+                settings=read_settings(tree),
+                compared_settings=_compared_settings(tree),
                 active=active,
                 is_library=is_library,
                 sort_order=_sort_order(default_menu_path),
@@ -405,7 +415,10 @@ def _merge_settings(existing: Any, desired: Dict[str, Any]) -> Dict[str, Any]:
             existing_entry = existing.get(key)
             next_entry = dict(desired_entry)
             if isinstance(existing_entry, dict) and "value" in existing_entry:
-                next_entry["value"] = existing_entry["value"]
+                # Earlier releases stored nothing for a default they could not read. Nobody chose that.
+                never_set = existing_entry["value"] is None and existing_entry.get("default") is None
+                if not never_set:
+                    next_entry["value"] = existing_entry["value"]
             merged[key] = next_entry
         else:
             merged[key] = desired_entry
@@ -484,10 +497,29 @@ def sync_catalog(
     Role = runtime["Role"]
     result = CatalogSyncResult(apply=apply)
     keep_local = bool(os.getenv("WT_KEEP_LOCAL_CHANGES"))
+    engine_setup_installs = _engine_setup_installs()
+
+    def install_settings(process, install):
+        if (process.script_location, install.menu_path) in engine_setup_installs:
+            return install.settings
+        return _merge_settings(install.settings, process.settings)
+
+    def add_settings(process, db_process, install):
+        # A process that is kept still gets the settings it lacks. Saved values stay as they are.
+        targets = [(db_process, _merge_settings(db_process.settings, process.settings))]
+        if install is not None:
+            targets.append((install, install_settings(process, install)))
+        changed = [(row, settings) for row, settings in targets if (row.settings or {}) != (settings or {})]
+        if changed:
+            result.add("add_process_settings", process.script_location)
+        if apply:
+            for row, settings in changed:
+                row.settings = settings
 
     def keep_process(process, metadata_hash, db_process, install):
         # The supplied version becomes the baseline, so only its next change needs a decision.
         result.add("keep_local_process", process.script_location, "the supplied process changed too")
+        add_settings(process, db_process, install)
         if apply:
             install_id = int(install.id) if install is not None else None
             _upsert_state(db, process, catalog_version, metadata_hash, int(db_process.id), install_id)
@@ -530,8 +562,8 @@ def sync_catalog(
                     ),
                     script_location=str(db_process.script_location or ""),
                     process_key=str(db_process.process_key or ""),
-                    settings=dict(
-                        existing_install.settings if existing_install is not None else db_process.settings or {}
+                    settings=_live_settings_to_compare(
+                        existing_install.settings if existing_install is not None else db_process.settings, process
                     ),
                     active=bool(existing_install.active if existing_install is not None else db_process.active),
                     is_template=bool(db_process.is_template),
@@ -556,6 +588,7 @@ def sync_catalog(
                         )
                     else:
                         result.add("preserve_local_process", process.script_location, "catalog unchanged")
+                        add_settings(process, db_process, existing_install)
                     continue
 
             if db_process is not None and state_row is None and not os.getenv("WT_CATALOG_BOOTSTRAP"):
@@ -568,8 +601,8 @@ def sync_catalog(
                     ),
                     script_location=str(db_process.script_location or ""),
                     process_key=str(db_process.process_key or ""),
-                    settings=dict(
-                        existing_install.settings if existing_install is not None else db_process.settings or {}
+                    settings=_live_settings_to_compare(
+                        existing_install.settings if existing_install is not None else db_process.settings, process
                     ),
                     active=bool(existing_install.active if existing_install is not None else db_process.active),
                     is_template=bool(db_process.is_template),
@@ -644,7 +677,7 @@ def sync_catalog(
                         "display_name": process.name,
                         "sort_order": process.sort_order,
                         "active": process.active,
-                        "settings": _merge_settings(install.settings, process.settings),
+                        "settings": install_settings(process, install),
                     }
                     install_changes = []
                     for field_name, desired_value in install_fields.items():

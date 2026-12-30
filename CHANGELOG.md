@@ -6,6 +6,10 @@ The public releases start at 0.2.0. Earlier versions were private, and most were
 
 ## [Unreleased]
 
+### Fixed
+
+- Handset apps are installed with all their settings, including the choices for each one. Until now most settings were missing until you pressed **Refresh From Script**. Upgrading adds the missing settings to supplied apps and keeps the values you saved.
+
 ## [1.1.0] - 2026-12-28
 
 Talk to your warehouse with AI agents, and shape Manage Wave and pages like it in the page editor.
