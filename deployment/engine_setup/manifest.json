@@ -50,7 +50,7 @@
     }
   ],
   "catalog_schema": 1,
-  "catalog_version": "2026.12.24",
+  "catalog_version": "2026.12.30",
   "directed_move_rules": [
     {
       "code": "findEmptyPutaway",
@@ -1288,6 +1288,18 @@
           "type": "Boolean",
           "value": false
         },
+        "count_mode": {
+          "category": "General",
+          "default": "COUNT_CHECK",
+          "description": "COUNT_CHECK never mutates inventory. COUNT posts variances into suspense.",
+          "options": [
+            "COUNT_CHECK",
+            "COUNT"
+          ],
+          "sort_order": 5,
+          "type": "String",
+          "value": "COUNT_CHECK"
+        },
         "default_owner_id": {
           "category": "Capture",
           "default": "",
@@ -1296,33 +1308,33 @@
           "type": "String",
           "value": ""
         },
-        "post_adjustments": {
-          "category": "Posting",
-          "default": false,
-          "description": "Post all non-zero variances when the location count is submitted.",
-          "sort_order": 30,
-          "type": "Boolean",
-          "value": true
-        },
         "reason_code": {
           "category": "Posting",
           "default": "",
-          "description": "Reason code to use when posting count variances.",
+          "description": "Reason code used when count_mode is COUNT.",
           "sort_order": 40,
           "type": "String",
           "value": "COUNT"
         },
-        "reconciliation_mode": {
-          "category": "Posting",
-          "default": "SUSPEND",
-          "description": "Reconciliation mode to use when posting count variances.",
-          "options": [
-            "DIRECT",
-            "SUSPEND"
-          ],
-          "sort_order": 50,
+        "task_subtype": {
+          "category": "General",
+          "default": "",
+          "description": "Task subtype to dispatch in queue mode. Leave blank to use count_mode.",
+          "sort_order": 20,
           "type": "String",
-          "value": "SUSPEND"
+          "value": ""
+        },
+        "work_mode": {
+          "category": "General",
+          "default": "ad_hoc",
+          "description": "Run ad hoc from a scanned location or dispatch the next queued count task.",
+          "options": [
+            "ad_hoc",
+            "task_queue"
+          ],
+          "sort_order": 10,
+          "type": "String",
+          "value": "ad_hoc"
         }
       },
       "sort_order": 0

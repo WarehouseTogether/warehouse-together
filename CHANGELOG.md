@@ -9,6 +9,12 @@ The public releases start at 0.2.0. Earlier versions were private, and most were
 ### Fixed
 
 - Handset apps are installed with all their settings, including the choices for each one. Until now most settings were missing until you pressed **Refresh From Script**. Upgrading adds the missing settings to supplied apps and keeps the values you saved.
+- **Location Count** showed settings that did nothing, including one that said counts correct stock when they only record differences. It now shows the settings it uses: `count_mode`, `work_mode` and `task_subtype`. The app works as before: it checks only, until you set `count_mode` to `COUNT`.
+- Upgrading removes settings that a supplied app no longer uses. If you changed one, it is kept.
+
+### Upgrading
+
+- If you changed the settings of **Location Count**, the dry run lists it as a conflict. Run the upgrade with `--keep-local-changes` to keep your values. See [when your changes and ours conflict](docs/operations/migration-policy.md#when-your-changes-and-ours-conflict).
 
 ## [1.1.0] - 2026-12-28
 
